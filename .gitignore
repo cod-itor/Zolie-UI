@@ -1,0 +1,43 @@
+# Secrets, Firebase & Signing
+local.properties
+**/google-services.json
+*firebase-adminsdk*.json
+*service-account*.json
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+.env
+.env.*
+*.env
+!.env.example
+
+# Build outputs & binaries
+/build/
+*/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Logs, memory dumps & OS junk
+*.log
+*.hprof
+.DS_Store
+Thumbs.db
+*~
+*.swp
