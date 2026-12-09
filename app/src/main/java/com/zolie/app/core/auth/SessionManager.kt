@@ -1,0 +1,189 @@
+package com.zolie.app.core.auth
+
+import androidx.annotation.StringRes
+import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.AppError
+import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.preferences.PreferencesRepository
+import com.zolie.app.core.preferences.ThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+
+sealed interface SessionState {
+    data object Loading : SessionState
+    data object Unauthenticated : SessionState
+    data object Guest : SessionState
+    data class NeedsProfileSync(val account: FirebaseAuthAccount) : SessionState
+    data class NeedsInterests(
+        val account: FirebaseAuthAccount,
+        val me: MeDto
+    ) : SessionState
+    data class Suspended(val me: MeDto?) : SessionState
+    data class Authenticated(
+        val account: FirebaseAuthAccount,
+        val me: MeDto
+    ) : SessionState
+    data class ConnectionError(
+        val message: String,
+        @param:StringRes val messageResId: Int? = null
+    ) : SessionState
+}
+
+class SessionManager(
+    private val authRepository: AuthRepository,
+    private val preferences: PreferencesRepository
+) {
+    private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
+    val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    suspend fun bootstrap(): SessionState {
+        _state.value = SessionState.Loading
+        val account = authRepository.currentAccount()
+        if (account == null) {
+            val next = if (preferences.isGuestNow()) SessionState.Guest else SessionState.Unauthenticated
+            _state.value = next
+            return next
+        }
+        return when (val resolved = resolveSignedInSession(account)) {
+            is ApiResult.Success -> resolved.data
+            is ApiResult.Failure -> SessionState.Unauthenticated
+        }
+    }
+
+    suspend fun onFirebaseSignedIn(account: FirebaseAuthAccount): ApiResult<SessionState> {
+        preferences.setGuest(false)
+        return resolveSignedInSession(account)
+    }
+
+    suspend fun onProfileSynced(me: MeDto, showInterests: Boolean = true): SessionState {
+        preferences.setGuest(false)
+        val syncedMe = syncLocalLocaleToServer(me)
+        val account = authRepository.currentAccount()
+        val next = when {
+            account == null -> SessionState.Unauthenticated
+            showInterests -> SessionState.NeedsInterests(account = account, me = syncedMe)
+            else -> SessionState.Authenticated(account = account, me = syncedMe)
+        }
+        _state.value = next
+        return next
+    }
+
+    fun finishInterestsOnboarding() {
+        val current = _state.value
+        if (current is SessionState.NeedsInterests) {
+            _state.value = SessionState.Authenticated(account = current.account, me = current.me)
+        }
+    }
+
+    fun updateCachedMe(me: MeDto) {
+        val current = _state.value
+        _state.value = when (current) {
+            is SessionState.Authenticated -> current.copy(me = me)
+            is SessionState.NeedsInterests -> current.copy(me = me)
+            else -> current
+        }
+    }
+
+    suspend fun refreshSession(): ApiResult<SessionState> {
+        val reloaded = authRepository.reloadAccount()
+        val account = when (reloaded) {
+            is ApiResult.Success -> reloaded.data ?: authRepository.currentAccount()
+            is ApiResult.Failure -> authRepository.currentAccount()
+        }
+        if (account == null) {
+            _state.value = SessionState.Unauthenticated
+            return ApiResult.Success(SessionState.Unauthenticated)
+        }
+        return when (val meResult = authRepository.fetchMe()) {
+            is ApiResult.Success -> {
+                val next = handleMeResponse(account, meResult.data)
+                ApiResult.Success(next)
+            }
+            is ApiResult.Failure -> ApiResult.Failure(meResult.error)
+        }
+    }
+
+    suspend fun enterGuestMode() {
+        authRepository.signOutFirebase()
+        preferences.setGuest(true)
+        _state.value = SessionState.Guest
+    }
+
+    suspend fun exitGuestToAuth() {
+        preferences.setGuest(false)
+        _state.value = SessionState.Unauthenticated
+    }
+
+    suspend fun logout(rememberLogin: Boolean, identifierToRemember: String? = null) {
+        if (rememberLogin) {
+            val fallback = (_state.value as? SessionState.Authenticated)?.me?.username
+            preferences.setRememberedLogin(identifierToRemember ?: fallback)
+        } else {
+            preferences.setRememberedLogin(null)
+        }
+        preferences.setGuest(false)
+        authRepository.signOutFirebase()
+        _state.value = SessionState.Unauthenticated
+    }
+
+    private suspend fun resolveSignedInSession(account: FirebaseAuthAccount): ApiResult<SessionState> {
+        return when (val meResult = authRepository.fetchMe()) {
+            is ApiResult.Success -> ApiResult.Success(handleMeResponse(account, meResult.data))
+            is ApiResult.Failure -> handleMeError(account, meResult.error)
+        }
+    }
+
+    private suspend fun handleMeResponse(account: FirebaseAuthAccount, me: MeDto): SessionState {
+        val next = if (me.status.equals("suspended", ignoreCase = true)) {
+            SessionState.Suspended(me)
+        } else {
+            syncThemeFromServer(me)
+            SessionState.Authenticated(account = account, me = me)
+        }
+        _state.value = next
+        return next
+    }
+
+    private suspend fun handleMeError(account: FirebaseAuthAccount, error: AppError): ApiResult<SessionState> {
+        return when {
+            error is AppError.Api && error.isProfileRequired -> {
+                val next = SessionState.NeedsProfileSync(account)
+                _state.value = next
+                ApiResult.Success(next)
+            }
+            error is AppError.Api && error.isAccountSuspended -> {
+                val next = SessionState.Suspended(null)
+                _state.value = next
+                ApiResult.Success(next)
+            }
+            error is AppError.Api && error.isAuthError -> {
+                authRepository.signOutFirebase()
+                preferences.setGuest(false)
+                _state.value = SessionState.Unauthenticated
+                ApiResult.Failure(error)
+            }
+            else -> {
+                val next = SessionState.ConnectionError(error.userMessage, error.messageResId)
+                _state.value = next
+                ApiResult.Success(next)
+            }
+        }
+    }
+
+    private suspend fun syncThemeFromServer(me: MeDto) {
+        preferences.setThemeMode(ThemeMode.fromApi(me.settings.theme))
+    }
+
+    private suspend fun syncLocalLocaleToServer(me: MeDto): MeDto {
+        val localLocale = preferences.locale.first()
+        if (me.settings.locale.equals(localLocale.tag, ignoreCase = true)) {
+            return me
+        }
+        return when (val updated = authRepository.updateLocaleSetting(localLocale.tag)) {
+            is ApiResult.Success -> me.copy(settings = updated.data)
+            is ApiResult.Failure -> me
+        }
+    }
+}

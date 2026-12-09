@@ -1,0 +1,73 @@
+package com.zolie.app.core.di
+
+import android.content.Context
+import com.zolie.app.BuildConfig
+import com.zolie.app.core.auth.AuthRepository
+import com.zolie.app.core.auth.FirebaseAuthGateway
+import com.zolie.app.core.auth.GoogleSignInHelper
+import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.network.NetworkClient
+import com.zolie.app.core.network.api.AccountApi
+import com.zolie.app.core.network.api.AuthApi
+import com.zolie.app.core.network.api.FeedApi
+import com.zolie.app.core.network.api.InterestsApi
+import com.zolie.app.core.network.api.MediaApi
+import com.zolie.app.core.network.api.PlacesApi
+import com.zolie.app.core.preferences.PreferencesRepository
+import com.zolie.app.core.preferences.UserPreferencesStore
+import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.profile.ProfileRepository
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val json: Json = NetworkClient.createJson()
+    val preferences: PreferencesRepository = UserPreferencesStore(appContext)
+    val authGateway: FirebaseAuthGateway = FirebaseAuthGateway()
+    val googleSignInHelper: GoogleSignInHelper = GoogleSignInHelper()
+
+    val apiClient: OkHttpClient = NetworkClient.createOkHttpClient(authGateway)
+    val uploadClient: OkHttpClient = NetworkClient.createUploadClient()
+
+    val retrofit: Retrofit = NetworkClient.createRetrofit(
+        baseUrl = BuildConfig.API_BASE_URL,
+        okHttpClient = apiClient,
+        json = json
+    )
+
+    val authApi: AuthApi = retrofit.create(AuthApi::class.java)
+    val accountApi: AccountApi = retrofit.create(AccountApi::class.java)
+    val interestsApi: InterestsApi = retrofit.create(InterestsApi::class.java)
+    val feedApi: FeedApi = retrofit.create(FeedApi::class.java)
+    val mediaApi: MediaApi = retrofit.create(MediaApi::class.java)
+    val placesApi: PlacesApi = retrofit.create(PlacesApi::class.java)
+
+    val authRepository: AuthRepository = AuthRepository(
+        authGateway = authGateway,
+        authApi = authApi,
+        accountApi = accountApi,
+        interestsApi = interestsApi,
+        json = json
+    )
+
+    val sessionManager: SessionManager = SessionManager(
+        authRepository = authRepository,
+        preferences = preferences
+    )
+
+    val feedRepository: FeedRepository = FeedRepository(
+        feedApi = feedApi,
+        json = json
+    )
+
+    val profileRepository: ProfileRepository = ProfileRepository(
+        accountApi = accountApi,
+        mediaApi = mediaApi,
+        placesApi = placesApi,
+        uploadClient = uploadClient,
+        json = json
+    )
+}
