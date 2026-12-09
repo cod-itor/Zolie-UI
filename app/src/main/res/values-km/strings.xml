@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <string name="app_name">Zolie</string>
+    <string name="brand_tagline">មនុស្សរបស់អ្នក។ កន្លែងរបស់អ្នក។</string>
+    <string name="brand_origin">ផលិតនៅកម្ពុជា</string>
+
+    <!-- Common Actions -->
+    <string name="action_continue">បន្ត</string>
+    <string name="action_cancel">បោះបង់</string>
+    <string name="action_done">រួចរាល់</string>
+    <string name="action_save">រក្សាទុក</string>
+    <string name="action_retry">ព្យាយាមម្តងទៀត</string>
+    <string name="action_back">ត្រឡប់ក្រោយ</string>
+    <string name="action_close">បិទ</string>
+    <string name="action_skip">រំលង</string>
+    <string name="action_show_password">បង្ហាញពាក្យសម្ងាត់</string>
+    <string name="action_hide_password">លាក់ពាក្យសម្ងាត់</string>
+    <string name="action_log_out">ចាកចេញ</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_home">ទំព័រដើម</string>
+    <string name="tab_clips">ឃ្លីប</string>
+    <string name="tab_sneh">ស្នេហ៍</string>
+    <string name="tab_me">ខ្ញុំ</string>
+
+    <!-- Theme & Language -->
+    <string name="theme_title">រចនាប័ទ្ម</string>
+    <string name="theme_light">ភ្លឺ</string>
+    <string name="theme_dark">ងងឹត</string>
+    <string name="theme_system">តាមប្រព័ន្ធ</string>
+    <string name="language_title">ភាសា</string>
+    <string name="language_english">English</string>
+    <string name="language_khmer">ខ្មែរ</string>
+
+    <!-- Generic States -->
+    <string name="state_loading">កំពុងផ្ទុក…</string>
+    <string name="state_coming_soon">មកដល់ឆាប់ៗនេះ</string>
+    <string name="state_error_generic">មានបញ្ហាអ្វីមួយបានកើតឡើង</string>
+    <string name="state_offline_title">គ្មានការតភ្ជាប់អ៊ីនធឺណិត</string>
+    <string name="state_offline_body">សូមពិនិត្យការតភ្ជាប់របស់អ្នក ហើយព្យាយាមម្តងទៀត។</string>
+
+    <!-- Welcome -->
+    <string name="welcome_headline">កម្ពុជារបស់អ្នក មនុស្សរបស់អ្នក។</string>
+    <string name="welcome_subtitle">ចែករំលែកពេលវេលា ស្វែងរកព្រឹត្តិការណ៍ជិតអ្នក និងជួបមនុស្សដែលយល់ចិត្ត។</string>
+    <string name="welcome_pill_siem_reap">📍 សៀមរាប</string>
+    <string name="welcome_pill_bon_om_touk">🚣 បុណ្យអុំទូក</string>
+    <string name="welcome_pill_reactions">🙏 2.4K</string>
+    <string name="welcome_continue_phone">បន្តដោយប្រើលេខទូរស័ព្ទ</string>
+    <string name="welcome_use_email">ប្រើអ៊ីមែលជំនួសវិញ</string>
+    <string name="welcome_already_member">មានគណនី Zolie រួចហើយ?</string>
+    <string name="welcome_log_in">ចូលគណនី</string>
+    <string name="welcome_browse_guest">ចូលមើលជាភ្ញៀវ</string>
+
+    <!-- Phone Login -->
+    <string name="phone_title">លេខទូរស័ព្ទរបស់អ្នក?</string>
+    <string name="phone_subtitle">យើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់ដើម្បីបញ្ជាក់ថាជាអ្នកពិតប្រាកដ។</string>
+    <string name="phone_prefix">KH +855</string>
+    <string name="phone_placeholder">12 345 678</string>
+    <string name="phone_helper">ដំណើរការជាមួយលេខ Smart, Cellcard និង Metfone</string>
+    <string name="phone_send_code">ផ្ញើលេខកូដ</string>
+    <string name="phone_enter_code">បញ្ចូលលេខកូដ</string>
+    <string name="phone_resend_in">ផ្ញើម្តងទៀតក្នុង 0:%02d</string>
+    <string name="phone_resend_now">ផ្ញើលេខកូដម្តងទៀត</string>
+    <string name="phone_sent_to">បានផ្ញើទៅ %1$s</string>
+    <string name="phone_invalid">សូមបញ្ចូលលេខទូរស័ព្ទកម្ពុជាត្រឹមត្រូវ (៨–១០ ខ្ទង់)។</string>
+
+    <!-- Login -->
+    <string name="login_title">សូមស្វាគមន៍មកវិញ 👋</string>
+    <string name="login_subtitle">ចូលដោយប្រើអ៊ីមែល ឬឈ្មោះអ្នកប្រើរបស់អ្នក។</string>
+    <string name="login_identifier_label">អ៊ីមែល ឬឈ្មោះអ្នកប្រើ</string>
+    <string name="login_identifier_placeholder">sreypich.k</string>
+    <string name="login_password_label">ពាក្យសម្ងាត់</string>
+    <string name="login_password_placeholder">••••••••</string>
+    <string name="login_forgot_password">ភ្លេចពាក្យសម្ងាត់?</string>
+    <string name="login_cta">ចូលគណនី</string>
+    <string name="login_or_continue">ឬបន្តជាមួយ</string>
+    <string name="login_google">Google</string>
+    <string name="login_new_to_zolie">ថ្មីនៅ Zolie?</string>
+    <string name="login_create_account">បង្កើតគណនី</string>
+
+    <!-- Sign Up & Complete Profile -->
+    <string name="signup_title">បង្កើតគណនី</string>
+    <string name="signup_complete_title">បំពេញប្រវត្តិរូបរបស់អ្នក</string>
+    <string name="signup_step_1">ជំហាន ១ នៃ ២</string>
+    <string name="signup_first_name">នាមខ្លួន</string>
+    <string name="signup_first_name_hint">ស្រីពេជ្រ</string>
+    <string name="signup_last_name">នាមត្រកូល</string>
+    <string name="signup_last_name_hint">គឹម</string>
+    <string name="signup_username">ឈ្មោះអ្នកប្រើ</string>
+    <string name="signup_username_hint">sreypich.k</string>
+    <string name="signup_username_checking">កំពុងពិនិត្យ…</string>
+    <string name="signup_username_available">ល្អណាស់ ឈ្មោះនេះអាចប្រើបាន</string>
+    <string name="signup_username_taken">ឈ្មោះអ្នកប្រើនេះមានអ្នកប្រើរួចហើយ</string>
+    <string name="signup_username_invalid">ប្រើអក្សរ លេខ សញ្ញាចុច ឬសញ្ញាគូសក្រោម ៣–៣០ តួ</string>
+    <string name="signup_username_check_failed">មិនអាចពិនិត្យឈ្មោះអ្នកប្រើបានទេ។ សូមពិនិត្យការតភ្ជាប់របស់អ្នក។</string>
+    <string name="signup_email">អ៊ីមែល</string>
+    <string name="signup_email_hint">sreypich.k@gmail.com</string>
+    <string name="signup_password">ពាក្យសម្ងាត់</string>
+    <string name="signup_password_hint">យ៉ាងតិច ៨ តួអក្សរ</string>
+    <string name="signup_confirm_password_hint">បញ្ចូលពាក្យសម្ងាត់ម្តងទៀត</string>
+    <string name="signup_birthday">ថ្ងៃខែឆ្នាំកំណើត</string>
+    <string name="signup_birthday_placeholder">ជ្រើសរើសថ្ងៃខែឆ្នាំកំណើត</string>
+    <string name="signup_birthday_helper">អ្នកត្រូវតែមានអាយុ ១៨+ ដើម្បីប្រើស្នេហ៍។ ថ្ងៃកំណើតរបស់អ្នកមិនត្រូវបានបង្ហាញលើប្រវត្តិរូបទេ។</string>
+    <string name="signup_terms">ដោយបន្ត អ្នកយល់ព្រមនឹងលក្ខខណ្ឌ និងគោលការណ៍ឯកជនភាព</string>
+    <string name="signup_error_name">សូមបញ្ចូលនាមខ្លួនរបស់អ្នក។</string>
+    <string name="signup_error_birthday">សូមជ្រើសរើសថ្ងៃខែឆ្នាំកំណើតរបស់អ្នក។</string>
+    <string name="signup_error_under_13">អ្នកត្រូវតែមានអាយុយ៉ាងតិច ១៣ ឆ្នាំដើម្បីចូលរួម Zolie។</string>
+
+    <!-- Interests -->
+    <string name="interests_title">តើអ្នកចូលចិត្តអ្វី?</string>
+    <string name="interests_subtitle">ជ្រើសរើសយ៉ាងតិច ៣។ យើងប្រើសម្រាប់ទំព័រដើម ឃ្លីប និងព្រឹត្តិការណ៍ជិតអ្នក។</string>
+    <string name="interests_picked">បានជ្រើសរើស %1$d</string>
+    <string name="interests_change_later">អ្នកអាចផ្លាស់ប្តូរពេលក្រោយបាន</string>
+    <string name="interests_lets_go">តោះចាប់ផ្តើម</string>
+
+    <!-- Forgot Password -->
+    <string name="forgot_title">ភ្លេចពាក្យសម្ងាត់មែនទេ?</string>
+    <string name="forgot_subtitle">កុំបារម្ភ។ បញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើ ហើយយើងនឹងផ្ញើតំណកំណត់ឡើងវិញ។</string>
+    <string name="forgot_info_hint">សូមពិនិត្យថត Spam ប្រសិនបើមិនឃើញអ៊ីមែលក្នុងរយៈពេល ១ នាទី។</string>
+    <string name="forgot_send_link">ផ្ញើតំណកំណត់ឡើងវិញ</string>
+    <string name="forgot_back_login">ត្រឡប់ទៅការចូលគណនី</string>
+    <string name="forgot_sent_title">បានផ្ញើតំណកំណត់ឡើងវិញ</string>
+    <string name="forgot_sent_body">យើងបានផ្ញើតំណកំណត់ពាក្យសម្ងាត់ទៅ %1$s។ សូមបើកវាដើម្បីបង្កើតពាក្យសម្ងាត់ថ្មី រួចត្រឡប់មកចូលគណនីវិញ។</string>
+    <string name="forgot_sent_body_generic">ប្រសិនបើមានគណនីត្រូវគ្នា យើងបានផ្ញើតំណកំណត់ពាក្យសម្ងាត់ទៅអ៊ីមែលរបស់គណនីនោះហើយ។ សូមពិនិត្យប្រអប់សារ និងថត Spam រួចត្រឡប់មកចូលគណនីវិញ។</string>
+
+    <!-- Guest Prompt Sheet -->
+    <string name="guest_prompt_title">ចូលរួម Zolie ដើម្បីចូលរួមសន្ទនា</string>
+    <string name="guest_prompt_body">ចុចចូលចិត្ត បញ្ចេញមតិ និងតាមដានមនុស្សទូទាំងប្រទេសកម្ពុជា។ ចំណាយពេលតែ ១ នាទីប៉ុណ្ណោះ។</string>
+    <string name="guest_prompt_create">បង្កើតគណនី</string>
+    <string name="guest_prompt_existing">ខ្ញុំមានគណនីរួចហើយ</string>
+
+    <!-- Account States -->
+    <string name="suspended_title">គណនីត្រូវបានផ្អាក</string>
+    <string name="suspended_body">គណនី Zolie របស់អ្នកត្រូវបានផ្អាកបណ្តោះអាសន្ន។ សូមទាក់ទងក្រុមគាំទ្រប្រសិនបើអ្នកគិតថានេះជាកំហុស។</string>
+
+    <!-- Home & Main Shell -->
+    <string name="home_greeting_morning">អរុណសួស្តី ☀️</string>
+    <string name="home_greeting_afternoon">ទិវាសួស្តី 🌤️</string>
+    <string name="home_greeting_evening">សាយ័ណ្ហសួស្តី 🌙</string>
+    <string name="home_tab_for_you">សម្រាប់អ្នក</string>
+    <string name="home_tab_friends">មិត្តភក្តិ</string>
+    <string name="home_tab_nearby">ជិតអ្នក</string>
+    <string name="home_empty_title">មិនទាន់មានប្រកាសទេ</string>
+    <string name="home_empty_body">ប្រកាសពីមនុស្សនៅលើ Zolie នឹងបង្ហាញនៅទីនេះ។ អូសចុះក្រោមដើម្បីផ្ទុកឡើងវិញ។</string>
+    <string name="home_offline_title">អ្នកគ្មានអ៊ីនធឺណិតទេ</string>
+    <string name="home_offline_body">សូមពិនិត្យ Wi-Fi ឬទិន្នន័យទូរស័ព្ទរបស់អ្នក ហើយព្យាយាមម្តងទៀត។</string>
+    <string name="home_offline_badge">គ្មានការតភ្ជាប់</string>
+    <string name="home_load_more">ផ្ទុកបន្ថែម</string>
+    <string name="home_coming_soon_search">មុខងារស្វែងរកនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_coming_soon_inbox">សារនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_coming_soon_activity">សកម្មភាពនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_coming_soon_create">ការបង្ហោះថ្មីនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_coming_soon_interact">ការឆ្លើយតបលើប្រកាសនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_coming_soon_tab">ផ្ទាំងនេះនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="home_poll_votes">%1$d សំឡេង</string>
+
+    <!-- Clips & Sneh Placeholders -->
+    <string name="clips_placeholder_title">មិនទាន់មានឃ្លីបទេ</string>
+    <string name="clips_placeholder_body">វីដេអូខ្លីបញ្ឈរពីអ្នកបង្កើតមាតិកាទូទាំងប្រទេសកម្ពុជានឹងបង្ហាញនៅទីនេះ។</string>
+    <string name="sneh_guest_title">ជួបមនុស្សថ្មីលើស្នេហ៍</string>
+    <string name="sneh_guest_body">សូមចូលគណនីដើម្បីពិនិត្យសិទ្ធិអាយុ ១៨+ និងប្រើមុខងារស្នេហ៍ពេលវាដំណើរការ។</string>
+    <string name="sneh_under18_badge">សម្រាប់ ១៨+ ប៉ុណ្ណោះ</string>
+    <string name="sneh_under18_title">ស្នេហ៍សម្រាប់មនុស្សពេញវ័យ (១៨+)</string>
+    <string name="sneh_under18_body">យោងតាមថ្ងៃខែឆ្នាំកំណើតរបស់អ្នក ស្នេហ៍ត្រូវបានចាក់សោបច្ចុប្បន្ន។ អ្នកនឹងអាចប្រើបានដោយស្វ័យប្រវត្តិពេលគ្រប់អាយុ ១៨ ឆ្នាំ។</string>
+    <string name="sneh_eligible_badge">មានសិទ្ធិ ១៨+</string>
+    <string name="sneh_eligible_title">មិនទាន់មានប្រវត្តិរូបទេ</string>
+    <string name="sneh_eligible_body">មនុស្សជិតអ្នកនៅលើស្នេហ៍នឹងបង្ហាញនៅទីនេះពេលមុខងារនេះដំណើរការ។</string>
+    <string name="sneh_tab_discover">ស្វែងរក</string>
+    <string name="sneh_tab_likes">ចូលចិត្ត</string>
+    <string name="sneh_tab_matches">ផ្គូផ្គង</string>
+    <string name="sneh_coming_soon_filters">តម្រងស្វែងរកនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="me_guest_title">ប្រវត្តិរូប Zolie របស់អ្នក</string>
+    <string name="me_guest_body">ចូលគណនី ឬបង្កើតគណនីដើម្បីមើលប្រវត្តិរូប ប្រកាស និងការកំណត់របស់អ្នក។</string>
+
+    <!-- Profile & Edit Profile -->
+    <string name="profile_edit">កែប្រែ</string>
+    <string name="profile_share">ចែករំលែកប្រវត្តិរូប</string>
+    <string name="profile_share_text">មើលប្រវត្តិរូប @%1$s នៅលើ Zolie!</string>
+    <string name="profile_followers">អ្នកតាមដាន</string>
+    <string name="profile_following">កំពុងតាមដាន</string>
+    <string name="profile_posts">ប្រកាស</string>
+    <string name="profile_places_title">កន្លែងដែលខ្ញុំចូលចិត្ត</string>
+    <string name="profile_new_title">ចែករំលែកប្រកាសដំបូងរបស់អ្នក</string>
+    <string name="profile_new_body">រូបភាព និងឃ្លីបដែលអ្នកចែករំលែកនឹងបង្ហាញនៅទីនេះ។</string>
+    <string name="profile_checklist_title">បំពេញប្រវត្តិរូបរបស់អ្នក</string>
+    <string name="profile_checklist_photo">បន្ថែមរូបភាពប្រវត្តិរូប</string>
+    <string name="profile_checklist_bio">បន្ថែមប្រវត្តិសង្ខេប</string>
+    <string name="profile_checklist_places">បន្ថែមកន្លែងដែលអ្នកចូលចិត្ត</string>
+    <string name="profile_saved_soon">ប្រកាសដែលបានរក្សាទុកនឹងមកដល់ឆាប់ៗនេះ</string>
+    <string name="profile_deletion_banner_title">គណនីត្រូវបានកំណត់លុប</string>
+    <string name="profile_deletion_banner_body">គ្រោងលុបនៅថ្ងៃ %1$s។ អ្នកអាចបោះបង់បានគ្រប់ពេលមុនថ្ងៃនោះ។</string>
+    <string name="profile_deletion_cancel">រក្សាគណនីរបស់ខ្ញុំ</string>
+    <string name="profile_deletion_cancelled">បានបោះបង់ការលុបគណនី</string>
+
+    <string name="edit_profile_title">កែប្រែប្រវត្តិរូប</string>
+    <string name="edit_profile_change_cover">ប្តូររូបគម្រប</string>
+    <string name="edit_profile_change_avatar">ប្តូររូបភាព</string>
+    <string name="edit_profile_name">ឈ្មោះ</string>
+    <string name="edit_profile_khmer_name">ឈ្មោះជាភាសាខ្មែរ (ស្រេចចិត្ត)</string>
+    <string name="edit_profile_khmer_name_hint">ស្រីពេជ្រ</string>
+    <string name="edit_profile_bio">ប្រវត្តិសង្ខេប</string>
+    <string name="edit_profile_bio_hint">ប្រាប់អ្នកដទៃបន្តិចអំពីខ្លួនអ្នក</string>
+    <string name="edit_profile_link">តំណភ្ជាប់</string>
+    <string name="edit_profile_link_hint">https://example.com</string>
+    <string name="edit_profile_city">ទីក្រុង</string>
+    <string name="edit_profile_city_hint">ភ្នំពេញ</string>
+    <string name="edit_profile_places_hint">ជ្រើសរើសរហូតដល់ ៦ កន្លែង</string>
+    <string name="edit_profile_private">គណនីឯកជន</string>
+    <string name="edit_profile_private_sub">មានតែអ្នកតាមដានដែលអ្នកអនុម័តប៉ុណ្ណោះអាចឃើញប្រកាស</string>
+    <string name="edit_profile_birthday_locked">បានចាក់សោ · មិនបង្ហាញលើប្រវត្តិរូបទេ</string>
+    <string name="edit_profile_saved">បានធ្វើបច្ចុប្បន្នភាពប្រវត្តិរូប</string>
+
+    <!-- Settings -->
+    <string name="settings_title">ការកំណត់</string>
+    <string name="settings_view_profile">មើលប្រវត្តិរូប</string>
+    <string name="settings_section_account">គណនី</string>
+    <string name="settings_section_app">កម្មវិធី</string>
+    <string name="settings_section_sneh">ស្នេហ៍</string>
+    <string name="settings_section_more">បន្ថែម</string>
+    <string name="settings_account_title">គណនី</string>
+    <string name="settings_account_sub">អ៊ីមែល ទូរស័ព្ទ ពាក្យសម្ងាត់</string>
+    <string name="settings_privacy_title">ឯកជនភាព</string>
+    <string name="settings_privacy_sub">គណនីឯកជន ស្ថានភាពអនឡាញ</string>
+    <string name="settings_close_friends">មិត្តជិតស្និទ្ធ</string>
+    <string name="settings_blocked">គណនីដែលបានទប់ស្កាត់</string>
+    <string name="settings_notifications">ការជូនដំណឹង</string>
+    <string name="settings_data_saver">សន្សំទិន្នន័យ</string>
+    <string name="settings_data_saver_sub">ផ្ទុករូបភាពទំហំតូចជាងមុនលើទិន្នន័យទូរស័ព្ទ</string>
+    <string name="settings_sneh_profile">ប្រវត្តិរូបស្នេហ៍</string>
+    <string name="settings_insights">ស្ថិតិរបស់អ្នក</string>
+    <string name="settings_help">ជំនួយ និងសុវត្ថិភាព</string>
+    <string name="settings_footer">Zolie 2.0 · ផលិតនៅកម្ពុជា</string>
+    <string name="theme_system_hint">តាមប្រព័ន្ធប្រើការកំណត់របៀបងងឹតរបស់ទូរស័ព្ទអ្នក។</string>
+
+    <!-- Account Settings -->
+    <string name="account_email">អ៊ីមែល</string>
+    <string name="account_verified">បានផ្ទៀងផ្ទាត់</string>
+    <string name="account_unverified">មិនទាន់ផ្ទៀងផ្ទាត់ · ចុចដើម្បីផ្ទៀងផ្ទាត់</string>
+    <string name="account_verify_sent">បានផ្ញើអ៊ីមែលផ្ទៀងផ្ទាត់។ សូមពិនិត្យប្រអប់សារ រួចចុចផ្ទុកឡើងវិញ។</string>
+    <string name="account_verify_refresh">ផ្ទុកឡើងវិញ</string>
+    <string name="account_verify_action">ផ្ទៀងផ្ទាត់</string>
+    <string name="account_phone">លេខទូរស័ព្ទ</string>
+    <string name="account_not_added">មិនទាន់បានបន្ថែម</string>
+    <string name="account_password">ពាក្យសម្ងាត់</string>
+    <string name="account_password_change">ប្តូរពាក្យសម្ងាត់</string>
+    <string name="account_password_provider_none">គ្រប់គ្រងដោយ Google ឬទូរស័ព្ទ</string>
+    <string name="account_age_group">ក្រុមអាយុ</string>
+    <string name="account_age_adult">មនុស្សពេញវ័យ (១៨+) · ប្រើសម្រាប់ពិនិត្យអាយុប៉ុណ្ណោះ</string>
+    <string name="account_age_teen">យុវវ័យ (១៣–១៧) · ប្រើសម្រាប់ពិនិត្យអាយុប៉ុណ្ណោះ</string>
+    <string name="account_login_section">ការចូលគណនី</string>
+    <string name="account_connected">បានភ្ជាប់</string>
+    <string name="account_not_connected">មិនទាន់ភ្ជាប់</string>
+    <string name="account_devices">ឧបករណ៍ដែលអ្នកកំពុងចូល</string>
+    <string name="account_devices_count">%1$d ឧបករណ៍</string>
+    <string name="account_delete">លុបគណនី</string>
+
+    <!-- Privacy Settings -->
+    <string name="privacy_title">ឯកជនភាព</string>
+    <string name="privacy_section_profile">ប្រវត្តិរូប</string>
+    <string name="privacy_section_interactions">អន្តរកម្ម</string>
+    <string name="privacy_online">បង្ហាញពេលខ្ញុំអនឡាញ</string>
+    <string name="privacy_online_sub">ប្រសិនបើបិទ អ្នកក៏មិនឃើញអ្នកដទៃដែរ</string>
+    <string name="privacy_read_receipts">បង្ហាញថាបានអាន</string>
+    <string name="privacy_who_message">អ្នកណាអាចផ្ញើសារមកខ្ញុំ</string>
+    <string name="privacy_who_mention">អ្នកណាអាច Mention ខ្ញុំ</string>
+    <string name="privacy_story_replies">ការឆ្លើយតប Moment</string>
+    <string name="privacy_hide_sneh">លាក់ស្នេហ៍ពីអ្នកតាមដានរបស់ខ្ញុំ</string>
+    <string name="privacy_hide_sneh_sub">មិត្តភក្តិដែលអ្នកតាមដាននឹងមិនឃើញអ្នកក្នុងស្នេហ៍ទេ</string>
+    <string name="privacy_approx_location">ទីតាំងប្រហាក់ប្រហែលប៉ុណ្ណោះ</string>
+    <string name="privacy_approx_location_sub">យើងមិនដែលបង្ហាញទីតាំងពិតប្រាកដរបស់អ្នកទេ</string>
+    <string name="audience_everyone">គ្រប់គ្នា</string>
+    <string name="audience_followers">អ្នកតាមដាន</string>
+    <string name="audience_nobody">គ្មានអ្នកណា</string>
+
+    <!-- Change Password -->
+    <string name="new_password_title">បង្កើតពាក្យសម្ងាត់ថ្មី</string>
+    <string name="new_password_subtitle">ប្រើយ៉ាងតិច ៨ តួអក្សរ។ លាយអក្សរ លេខ និងនិមិត្តសញ្ញា។</string>
+    <string name="new_password_current">ពាក្យសម្ងាត់បច្ចុប្បន្ន</string>
+    <string name="new_password_new">ពាក្យសម្ងាត់ថ្មី</string>
+    <string name="new_password_strong">ពាក្យសម្ងាត់រឹងមាំ</string>
+    <string name="new_password_confirm">បញ្ជាក់ពាក្យសម្ងាត់</string>
+    <string name="new_password_mismatch">ពាក្យសម្ងាត់មិនត្រូវគ្នាទេ។</string>
+    <string name="new_password_revoke">ចាកចេញពីឧបករណ៍ផ្សេងទៀត</string>
+    <string name="new_password_revoke_sub">ណែនាំប្រសិនបើអ្នកគិតថាមានអ្នកដទៃស្គាល់ពាក្យសម្ងាត់របស់អ្នក</string>
+    <string name="new_password_save">រក្សាទុកពាក្យសម្ងាត់</string>
+    <string name="new_password_saved">បានធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់</string>
+    <string name="new_password_saved_revoke_failed">បានធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់ ប៉ុន្តែមិនអាចចាកចេញពីឧបករណ៍ផ្សេងទៀតបានទេ។</string>
+
+    <!-- Log Out & Delete Account -->
+    <string name="logout_dialog_title">ចាកចេញពី Zolie មែនទេ?</string>
+    <string name="logout_dialog_body">អ្នកអាចចូលម្តងទៀតបានគ្រប់ពេលជាមួយ @%1$s។</string>
+    <string name="logout_remember">ចងចាំការចូលគណនីលើទូរស័ព្ទនេះ</string>
+
+    <string name="delete_title">លុបគណនី</string>
+    <string name="delete_headline">យើងសោកស្តាយដែលឃើញអ្នកចាកចេញ</string>
+    <string name="delete_body">ការលុបគណនីនឹងលុបប្រវត្តិរូប ប្រកាស ឃ្លីប សារ និងប្រវត្តិរូបស្នេហ៍របស់អ្នក។ អ្នកមានពេល ៣០ ថ្ងៃដើម្បីប្តូរចិត្តដោយចូលគណនីម្តងទៀត។</string>
+    <string name="delete_why">ហេតុអ្វីបានជាអ្នកចាកចេញ?</string>
+    <string name="delete_reason_time">ខ្ញុំចំណាយពេលច្រើនពេកនៅទីនេះ</string>
+    <string name="delete_reason_privacy">បារម្ភអំពីឯកជនភាព</string>
+    <string name="delete_reason_another">ខ្ញុំបានបង្កើតគណនីថ្មី</string>
+    <string name="delete_reason_other">មូលហេតុផ្សេងទៀត</string>
+    <string name="delete_password_label">វាយពាក្យសម្ងាត់របស់អ្នកដើម្បីបញ្ជាក់</string>
+    <string name="delete_cta">លុបគណនីរបស់ខ្ញុំ</string>
+    <string name="delete_keep">រក្សាទុក</string>
+    <string name="delete_scheduled_toast">គណនីត្រូវបានកំណត់លុបក្នុងរយៈពេល ៣០ ថ្ងៃ</string>
+
+    <!-- Auth & Network Errors -->
+    <string name="error_network">មិនអាចភ្ជាប់ទៅ Zolie បានទេ។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិតរបស់អ្នក។</string>
+    <string name="error_auth_enter_identifier">សូមបញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើរបស់អ្នក។</string>
+    <string name="error_auth_invalid_email">សូមបញ្ចូលអាសយដ្ឋានអ៊ីមែលត្រឹមត្រូវ។</string>
+    <string name="error_auth_invalid_identifier">សូមបញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើត្រឹមត្រូវ។</string>
+    <string name="error_auth_enter_password">សូមបញ្ចូលពាក្យសម្ងាត់របស់អ្នក។</string>
+    <string name="error_auth_password_short">ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៨ តួអក្សរ។</string>
+    <string name="error_auth_password_weak">ពាក្យសម្ងាត់ខ្សោយពេក។ សូមប្រើយ៉ាងតិច ៨ តួអក្សរ។</string>
+    <string name="error_auth_email_taken">អ៊ីមែលនេះមានគណនីរួចហើយ។</string>
+    <string name="error_auth_user_not_found">រកមិនឃើញគណនីជាមួយព័ត៌មាននេះទេ។</string>
+    <string name="error_auth_invalid_credentials">អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។</string>
+    <string name="error_auth_invalid_otp">លេខកូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ។</string>
+    <string name="error_auth_otp_expired">លេខកូដផ្ទៀងផ្ទាត់បានផុតកំណត់ហើយ។ សូមស្នើសុំម្តងទៀត។</string>
+    <string name="error_auth_enter_otp">សូមបញ្ចូលលេខកូដផ្ទៀងផ្ទាត់ ៦ ខ្ទង់។</string>
+    <string name="error_auth_recent_login">សូមចូលគណនីម្តងទៀតមុនពេលធ្វើការផ្លាស់ប្តូរនេះ។</string>
+    <string name="error_auth_too_many_requests">ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។</string>
+    <string name="error_auth_failed">ការផ្ទៀងផ្ទាត់បរាជ័យ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="error_auth_display_name_length">ឈ្មោះបង្ហាញត្រូវមានពី ១ ដល់ ៥០ តួអក្សរ។</string>
+    <string name="error_auth_terms_required">អ្នកត្រូវតែយល់ព្រមនឹងលក្ខខណ្ឌ និងគោលការណ៍ឯកជនភាព។</string>
+    <string name="error_auth_confirm_password">សូមបញ្ចូលពាក្យសម្ងាត់របស់អ្នកដើម្បីបញ្ជាក់។</string>
+    <string name="error_auth_pick_interests">សូមជ្រើសរើសចំណូលចិត្តយ៉ាងតិច ៣។</string>
+    <string name="error_auth_session_rejected">មិនអាចផ្ទៀងផ្ទាត់សម័យប្រើប្រាស់របស់អ្នកជាមួយ Zolie បានទេ។ សូមព្យាយាមចូលម្តងទៀត។</string>
+    <string name="error_phone_start_failed">មិនអាចចាប់ផ្តើមការផ្ទៀងផ្ទាត់លេខទូរស័ព្ទបានទេ។</string>
+    <string name="error_google_not_configured">ការចូលដោយ Google មិនទាន់ត្រូវបានកំណត់រចនាសម្ព័ន្ធទេ។</string>
+    <string name="error_google_cancelled">ការចូលដោយ Google ត្រូវបានបោះបង់។</string>
+    <string name="error_google_no_account">រកមិនឃើញគណនី Google លើឧបករណ៍នេះទេ។ សូមបន្ថែមគណនី Google ក្នុងការកំណត់ឧបករណ៍ជាមុនសិន។</string>
+    <string name="error_google_failed">ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="error_api_rate_limited">សំណើច្រើនពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។</string>
+    <string name="error_edit_profile_name">ឈ្មោះត្រូវមានពី ១ ដល់ ៥០ តួអក្សរ។</string>
+    <string name="error_edit_profile_username">ឈ្មោះអ្នកប្រើត្រូវមានពី ៣ ដល់ ៣០ តួអក្សរ លេខ ចំណុច ឬសញ្ញា _ ។</string>
+    <string name="error_edit_profile_website">សូមបញ្ចូលតំណភ្ជាប់គេហទំព័រត្រឹមត្រូវ (ឧ. zolie.app)។</string>
+    <string name="error_photo_unreadable">មិនអាចអានរូបភាពដែលបានជ្រើសរើសបានទេ។</string>
+    <string name="error_photo_upload_failed">ការបង្ហោះរូបភាពបរាជ័យ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="error_photo_upload_network">មានបញ្ហាបណ្តាញខណៈពេលបង្ហោះរូបភាព។</string>
+    <string name="edit_profile_places_failed">មិនអាចផ្ទុកទីកន្លែងពេញនិយមបានទេ។ ចុចដើម្បីព្យាយាមម្តងទៀត។</string>
+    <string name="account_devices_unavailable">មិនអាចផ្ទុកឧបករណ៍បានទេ</string>
+    <string name="settings_sync_local_only">បានរក្សាទុកលើឧបករណ៍នេះ ប៉ុន្តែមិនអាចធ្វើសមកាលកម្មទៅ Zolie បានទេ។</string>
+    <string name="profile_website_open_failed">មិនអាចបើកតំណភ្ជាប់នេះបានទេ។</string>
+    <string name="time_now">ឥឡូវនេះ</string>
+    <string name="time_minutes_short">%1$d នាទី</string>
+    <string name="time_hours_short">%1$d ម៉ោង</string>
+    <string name="time_days_short">%1$d ថ្ងៃ</string>
+    <string name="time_weeks_short">%1$d សប្តាហ៍</string>
+</resources>
