@@ -1,0 +1,235 @@
+package com.zolie.app
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zolie.app.core.auth.SessionState
+import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.components.ZolieButtonSize
+import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.components.ZolieEmptyState
+import com.zolie.app.core.designsystem.components.ZolieErrorState
+import com.zolie.app.core.designsystem.theme.ZolieMotion
+import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.preferences.AppLocale
+import com.zolie.app.core.preferences.LocaleController
+import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.feature.auth.AuthNavHost
+import com.zolie.app.feature.auth.AuthRoutes
+import com.zolie.app.feature.auth.InterestsScreen
+import com.zolie.app.feature.auth.SignUpScreen
+import com.zolie.app.feature.auth.SplashScreen
+import com.zolie.app.feature.main.MainShellScreen
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+fun ZolieRoot(container: AppContainer) {
+    val scope = rememberCoroutineScope()
+    val sessionState by container.sessionManager.state.collectAsStateWithLifecycle()
+    val themeMode by container.preferences.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
+    val rememberedLogin by container.preferences.rememberedLogin.collectAsStateWithLifecycle(null)
+    val currentLocale = LocaleController.current()
+    val latestLocale by rememberUpdatedState(currentLocale)
+
+    var splashDelayDone by rememberSaveable { mutableStateOf(false) }
+    var authStartRoute by rememberSaveable { mutableStateOf(AuthRoutes.WELCOME) }
+
+    LaunchedEffect(Unit) {
+        if (container.sessionManager.state.value !is SessionState.Loading) {
+            splashDelayDone = true
+            return@LaunchedEffect
+        }
+        val bootstrapJob = async { container.sessionManager.bootstrap() }
+        delay(500L)
+        bootstrapJob.await()
+        splashDelayDone = true
+    }
+
+    fun selectLocale(locale: AppLocale) {
+        if (locale == latestLocale) return
+        scope.launch { container.preferences.setLocale(locale) }
+        LocaleController.apply(locale)
+    }
+
+    val effectiveState = if (!splashDelayDone) SessionState.Loading else sessionState
+
+    AnimatedContent(
+        targetState = effectiveState,
+        contentKey = { state -> state::class },
+        transitionSpec = {
+            val transform = when {
+                initialState is SessionState.Loading -> {
+                    ZolieMotion.rootEnter() togetherWith ZolieMotion.rootExit()
+                }
+                targetState is SessionState.NeedsInterests -> {
+                    ZolieMotion.slideInForward() togetherWith ZolieMotion.slideOutForward()
+                }
+                initialState is SessionState.Guest && targetState is SessionState.Unauthenticated -> {
+                    ZolieMotion.modalEnter() togetherWith ZolieMotion.modalBackgroundExit()
+                }
+                initialState is SessionState.Authenticated && targetState is SessionState.Unauthenticated -> {
+                    ZolieMotion.logoutEnter() togetherWith ZolieMotion.logoutExit()
+                }
+                else -> {
+                    ZolieMotion.rootEnter() togetherWith ZolieMotion.rootExit()
+                }
+            }
+            ContentTransform(
+                targetContentEnter = transform.targetContentEnter,
+                initialContentExit = transform.initialContentExit,
+                targetContentZIndex = sessionZIndex(targetState)
+            )
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ZolieTheme.colors.surfaceBackground),
+        label = "rootSessionTransition"
+    ) { state ->
+        when (state) {
+            SessionState.Loading -> SplashScreen()
+
+            SessionState.Unauthenticated -> {
+                AuthNavHost(
+                    authRepository = container.authRepository,
+                    googleSignInHelper = container.googleSignInHelper,
+                    sessionManager = container.sessionManager,
+                    currentLocale = currentLocale,
+                    rememberedLogin = rememberedLogin,
+                    onSelectLocale = { selectLocale(it) },
+                    onBrowseAsGuest = {
+                        authStartRoute = AuthRoutes.WELCOME
+                        scope.launch { container.sessionManager.enterGuestMode() }
+                    },
+                    startDestination = authStartRoute
+                )
+            }
+
+            is SessionState.NeedsProfileSync -> {
+                SignUpScreen(
+                    authRepository = container.authRepository,
+                    sessionManager = container.sessionManager,
+                    existingFirebaseAccount = state.account,
+                    onBack = {
+                        authStartRoute = AuthRoutes.WELCOME
+                        scope.launch { container.sessionManager.logout(rememberLogin = false) }
+                    }
+                )
+            }
+
+            is SessionState.NeedsInterests -> {
+                InterestsScreen(
+                    authRepository = container.authRepository,
+                    onDone = { container.sessionManager.finishInterestsOnboarding() }
+                )
+            }
+
+            is SessionState.Suspended -> {
+                ZolieEmptyState(
+                    icon = Icons.Outlined.Block,
+                    title = stringResource(R.string.suspended_title),
+                    subtitle = stringResource(R.string.suspended_body),
+                    actionLabel = stringResource(R.string.action_log_out),
+                    onAction = {
+                        authStartRoute = AuthRoutes.WELCOME
+                        scope.launch { container.sessionManager.logout(rememberLogin = false) }
+                    },
+                    modifier = Modifier
+                        .background(ZolieTheme.colors.surfaceBackground)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                )
+            }
+
+            is SessionState.ConnectionError -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ZolieTheme.colors.surfaceBackground)
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ZolieErrorState(
+                        onRetry = { scope.launch { container.sessionManager.bootstrap() } },
+                        message = state.messageResId?.let { stringResource(it) } ?: state.message,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ZolieButton(
+                        text = stringResource(R.string.action_log_out),
+                        onClick = {
+                            authStartRoute = AuthRoutes.WELCOME
+                            scope.launch { container.sessionManager.logout(rememberLogin = false) }
+                        },
+                        style = ZolieButtonStyle.Tonal,
+                        size = ZolieButtonSize.Small,
+                        modifier = Modifier.padding(bottom = ZolieSpacing.xxl)
+                    )
+                }
+            }
+
+            SessionState.Guest -> {
+                MainShellScreen(
+                    container = container,
+                    account = null,
+                    me = null,
+                    themeMode = themeMode,
+                    onNavigateToAuth = { route ->
+                        authStartRoute = route
+                        scope.launch { container.sessionManager.exitGuestToAuth() }
+                    },
+                    onLogOut = {}
+                )
+            }
+
+            is SessionState.Authenticated -> {
+                MainShellScreen(
+                    container = container,
+                    account = state.account,
+                    me = state.me,
+                    themeMode = themeMode,
+                    onNavigateToAuth = { route ->
+                        authStartRoute = route
+                        scope.launch { container.sessionManager.logout(rememberLogin = true) }
+                    },
+                    onLogOut = { remember ->
+                        authStartRoute = AuthRoutes.WELCOME
+                        scope.launch { container.sessionManager.logout(rememberLogin = remember) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun sessionZIndex(state: SessionState): Float = when (state) {
+    SessionState.Loading -> 0f
+    SessionState.Guest, is SessionState.Authenticated -> 1f
+    SessionState.Unauthenticated -> 2f
+    is SessionState.NeedsProfileSync -> 3f
+    is SessionState.NeedsInterests -> 4f
+    is SessionState.Suspended, is SessionState.ConnectionError -> 5f
+}

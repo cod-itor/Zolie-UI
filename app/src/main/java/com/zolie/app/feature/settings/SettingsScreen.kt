@@ -1,0 +1,341 @@
+package com.zolie.app.feature.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.zolie.app.R
+import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.theme.ZolieRadius
+import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
+import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.core.preferences.AppLocale
+import com.zolie.app.core.preferences.LocaleController
+import com.zolie.app.core.preferences.PreferencesRepository
+import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.feature.profile.ProfileRepository
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    me: MeDto,
+    themeMode: ThemeMode,
+    preferences: PreferencesRepository,
+    profileRepository: ProfileRepository,
+    sessionManager: SessionManager,
+    onBack: () -> Unit,
+    onOpenAccount: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onLogOut: (rememberLogin: Boolean) -> Unit,
+    onShowMessage: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ZolieTheme.colors
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentLocale = LocaleController.current()
+
+    var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
+    var showLogOutDialog by rememberSaveable { mutableStateOf(false) }
+    var dataSaver by rememberSaveable(me.settings.dataSaver) { mutableStateOf(me.settings.dataSaver) }
+    var updatingDataSaver by rememberSaveable { mutableStateOf(false) }
+
+    val comingSoonMsg = stringResource(R.string.state_coming_soon)
+
+    val themeLabel = when (themeMode) {
+        ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+        ThemeMode.DARK -> stringResource(R.string.theme_dark)
+        ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+    }
+
+    val languageLabel = when (currentLocale) {
+        AppLocale.KHMER -> stringResource(R.string.language_khmer)
+        AppLocale.ENGLISH -> stringResource(R.string.language_english)
+    }
+
+    val screenBg = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(screenBg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        ZolieTopBar(
+            title = stringResource(R.string.settings_title),
+            containerColor = screenBg,
+            onBack = onBack
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ZolieSpacing.lg)
+                .padding(bottom = ZolieSpacing.xxxl)
+        ) {
+            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+
+            // Profile Summary Card
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(ZolieRadius.lg))
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.lg))
+                    .clickable(onClick = onBack)
+                    .padding(ZolieSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                UserAvatarCircle(
+                    avatarUrl = me.avatarUrl,
+                    displayName = me.displayName,
+                    size = 48.dp
+                )
+                Spacer(modifier = Modifier.width(ZolieSpacing.md))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = me.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = "@${me.username} · ${stringResource(R.string.settings_view_profile)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.textTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Account Section
+            SettingsSectionHeader(stringResource(R.string.settings_section_account))
+            SettingsCardGroup {
+                SettingsNavRow(
+                    icon = Icons.Outlined.PersonOutline,
+                    title = stringResource(R.string.settings_account_title),
+                    subtitle = stringResource(R.string.settings_account_sub),
+                    onClick = onOpenAccount
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.Lock,
+                    title = stringResource(R.string.settings_privacy_title),
+                    subtitle = stringResource(R.string.settings_privacy_sub),
+                    onClick = onOpenPrivacy
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.FavoriteBorder,
+                    title = stringResource(R.string.settings_close_friends),
+                    valueText = comingSoonMsg,
+                    onClick = { onShowMessage(comingSoonMsg) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.Block,
+                    title = stringResource(R.string.settings_blocked),
+                    valueText = comingSoonMsg,
+                    onClick = { onShowMessage(comingSoonMsg) }
+                )
+            }
+
+            // App Section
+            SettingsSectionHeader(stringResource(R.string.settings_section_app))
+            SettingsCardGroup {
+                SettingsNavRow(
+                    icon = Icons.Outlined.NotificationsNone,
+                    title = stringResource(R.string.settings_notifications),
+                    valueText = comingSoonMsg,
+                    onClick = { onShowMessage(comingSoonMsg) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.DarkMode,
+                    title = stringResource(R.string.theme_title),
+                    valueText = themeLabel,
+                    onClick = { showThemeSheet = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.Language,
+                    title = stringResource(R.string.language_title),
+                    valueText = languageLabel,
+                    onClick = { showLanguageSheet = true }
+                )
+                SettingsDivider()
+                SettingsToggleRow(
+                    icon = Icons.Outlined.WifiOff,
+                    title = stringResource(R.string.settings_data_saver),
+                    subtitle = stringResource(R.string.settings_data_saver_sub),
+                    checked = dataSaver,
+                    enabled = !updatingDataSaver,
+                    onCheckedChange = { next ->
+                        val previous = dataSaver
+                        dataSaver = next
+                        scope.launch {
+                            updatingDataSaver = true
+                            when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(dataSaver = next))) {
+                                is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
+                                is ApiResult.Failure -> {
+                                    dataSaver = previous
+                                    onShowMessage(result.error.resolveMessage(context))
+                                }
+                            }
+                            updatingDataSaver = false
+                        }
+                    }
+                )
+            }
+
+            // Sneh Section
+            SettingsSectionHeader(stringResource(R.string.settings_section_sneh))
+            SettingsCardGroup {
+                val snehBadge = if (me.dating.eligible) comingSoonMsg else stringResource(R.string.sneh_under18_badge)
+                SettingsNavRow(
+                    icon = Icons.Outlined.FavoriteBorder,
+                    title = stringResource(R.string.settings_sneh_profile),
+                    valueText = snehBadge,
+                    onClick = { onShowMessage(snehBadge) }
+                )
+            }
+
+            // More Section
+            SettingsSectionHeader(stringResource(R.string.settings_section_more))
+            SettingsCardGroup {
+                SettingsNavRow(
+                    icon = Icons.Outlined.BarChart,
+                    title = stringResource(R.string.settings_insights),
+                    valueText = comingSoonMsg,
+                    onClick = { onShowMessage(comingSoonMsg) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    title = stringResource(R.string.settings_help),
+                    valueText = comingSoonMsg,
+                    onClick = { onShowMessage(comingSoonMsg) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Outlined.Logout,
+                    title = stringResource(R.string.action_log_out),
+                    destructive = true,
+                    showChevron = false,
+                    onClick = { showLogOutDialog = true }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
+
+            Text(
+                text = stringResource(R.string.settings_footer),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    if (showThemeSheet) {
+        ThemePickerSheet(
+            selected = themeMode,
+            onSelect = { chosen ->
+                scope.launch {
+                    preferences.setThemeMode(chosen)
+                    when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(theme = chosen.apiValue))) {
+                        is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
+                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                    }
+                }
+            },
+            onDismiss = { showThemeSheet = false }
+        )
+    }
+
+    if (showLanguageSheet) {
+        LanguagePickerSheet(
+            selected = currentLocale,
+            onSelect = { chosen ->
+                scope.launch {
+                    preferences.setLocale(chosen)
+                    when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(locale = chosen.tag))) {
+                        is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
+                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                    }
+                }
+                if (chosen != currentLocale) {
+                    LocaleController.apply(chosen)
+                }
+            },
+            onDismiss = { showLanguageSheet = false }
+        )
+    }
+
+    if (showLogOutDialog) {
+        LogOutDialog(
+            username = me.username,
+            onDismiss = { showLogOutDialog = false },
+            onConfirmLogOut = { remember ->
+                showLogOutDialog = false
+                onLogOut(remember)
+            }
+        )
+    }
+}
