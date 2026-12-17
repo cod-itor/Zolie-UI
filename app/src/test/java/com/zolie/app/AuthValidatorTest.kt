@@ -64,7 +64,8 @@ class AuthValidatorTest {
     @Test
     fun internalSyntheticEmailsAreDetected() {
         assertTrue(AuthValidator.isInternalEmail("uid123@phone.zolie.app"))
-        assertTrue(AuthValidator.isInternalEmail("  UNKNOWN@LOGIN.ZOLIE.APP "))
+        assertTrue(AuthValidator.isInternalEmail("  UNKNOWN@PHONE.ZOLIE.APP "))
+        assertFalse(AuthValidator.isInternalEmail("unknown@login.zolie.app"))
         assertFalse(AuthValidator.isInternalEmail("sreypich@gmail.com"))
         assertFalse(AuthValidator.isInternalEmail("user@zolie.app"))
         assertFalse(AuthValidator.isInternalEmail(null))
@@ -81,5 +82,28 @@ class AuthValidatorTest {
         assertFalse(AuthValidator.isValidWebsiteUrl("not a url"))
         assertFalse(AuthValidator.isValidWebsiteUrl("javascript:alert(1)"))
         assertFalse(AuthValidator.isValidWebsiteUrl("https://zolie.app/" + "a".repeat(200)))
+    }
+
+    @Test
+    fun normalizeEmailCodeKeepsDigitsAndRequiresSixOfThem() {
+        assertEquals("123456", AuthValidator.normalizeEmailCode("123456"))
+        assertEquals("123456", AuthValidator.normalizeEmailCode(" 123 456 "))
+        assertEquals("123456", AuthValidator.normalizeEmailCode("123-456"))
+        assertEquals("012345", AuthValidator.normalizeEmailCode("012345"))
+        assertEquals("123456", AuthValidator.normalizeEmailCode("១២៣៤៥៦"))
+        assertEquals("123456", AuthValidator.normalizeEmailCode("12៣៤56"))
+        assertNull(AuthValidator.normalizeEmailCode(""))
+        assertNull(AuthValidator.normalizeEmailCode("12345"))
+        assertNull(AuthValidator.normalizeEmailCode("1234567"))
+        assertNull(AuthValidator.normalizeEmailCode("abcdef"))
+        assertEquals(6, AuthValidator.EMAIL_CODE_LENGTH)
+    }
+
+    @Test
+    fun asciiDigitsConvertsAnyScriptDigitsAndDropsEverythingElse() {
+        assertEquals("123456", AuthValidator.asciiDigits("១២៣ 456"))
+        assertEquals("0987", AuthValidator.asciiDigits("a0-9 8_7"))
+        assertEquals("", AuthValidator.asciiDigits("abc"))
+        assertEquals("", AuthValidator.asciiDigits(""))
     }
 }

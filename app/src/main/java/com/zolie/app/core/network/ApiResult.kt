@@ -33,6 +33,15 @@ object ApiErrorCode {
     const val RULE_VIOLATION = "RULE_VIOLATION"
     const val RATE_LIMITED = "RATE_LIMITED"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
+    const val INVALID_CODE = "INVALID_CODE"
+    const val CODE_EXPIRED = "CODE_EXPIRED"
+    const val TOO_MANY_ATTEMPTS = "TOO_MANY_ATTEMPTS"
+    const val INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
+    const val CONFLICT = "CONFLICT"
+    const val EMAIL_UNAVAILABLE = "EMAIL_UNAVAILABLE"
+    const val LOGIN_UNAVAILABLE = "LOGIN_UNAVAILABLE"
+    const val STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE"
+    const val HTTP_PREFIX = "HTTP_"
 }
 
 sealed interface AppError {
@@ -47,21 +56,40 @@ sealed interface AppError {
     ) : AppError {
         val isProfileRequired: Boolean get() = code == ApiErrorCode.PROFILE_REQUIRED
         val isAccountSuspended: Boolean get() = code == ApiErrorCode.ACCOUNT_SUSPENDED
+        val isInvalidCredentials: Boolean get() = code == ApiErrorCode.INVALID_CREDENTIALS
         val isAuthError: Boolean
-            get() = status == 401 || code == ApiErrorCode.AUTH_REQUIRED || code == ApiErrorCode.INVALID_TOKEN
+            get() = !isInvalidCredentials &&
+                (status == 401 || code == ApiErrorCode.AUTH_REQUIRED || code == ApiErrorCode.INVALID_TOKEN)
         val isUsernameTaken: Boolean get() = code == ApiErrorCode.USERNAME_TAKEN
         val isEmailTaken: Boolean get() = code == ApiErrorCode.EMAIL_TAKEN
         val isUnder13: Boolean get() = code == ApiErrorCode.UNDER_13
         val isUnder18: Boolean get() = code == ApiErrorCode.UNDER_18
         val isRateLimited: Boolean get() = status == 429 || code == ApiErrorCode.RATE_LIMITED
+        val isInvalidCode: Boolean get() = code == ApiErrorCode.INVALID_CODE
+        val isCodeExpired: Boolean get() = code == ApiErrorCode.CODE_EXPIRED
+        val isTooManyAttempts: Boolean get() = code == ApiErrorCode.TOO_MANY_ATTEMPTS
+        val requiresNewCode: Boolean get() = isCodeExpired || isTooManyAttempts
 
         override val messageResId: Int?
             get() = when {
                 isUsernameTaken -> R.string.signup_username_taken
                 isEmailTaken -> R.string.error_auth_email_taken
                 isUnder13 -> R.string.signup_error_under_13
+                isInvalidCode -> R.string.error_code_invalid
+                isCodeExpired -> R.string.error_code_expired
+                isTooManyAttempts -> R.string.error_code_too_many_attempts
+                isInvalidCredentials -> R.string.error_auth_invalid_credentials
+                isAccountSuspended -> R.string.error_account_suspended
+                code == ApiErrorCode.EMAIL_UNAVAILABLE -> R.string.error_email_unavailable
+                code == ApiErrorCode.LOGIN_UNAVAILABLE -> R.string.error_login_unavailable
+                code == ApiErrorCode.STORAGE_UNAVAILABLE -> R.string.error_storage_unavailable
+                code == ApiErrorCode.FILE_TOO_LARGE || status == 413 -> R.string.error_file_too_large
+                code == ApiErrorCode.CONFLICT -> R.string.error_conflict
+                code == ApiErrorCode.NOT_FOUND || status == 404 -> R.string.error_not_found
                 isRateLimited -> R.string.error_api_rate_limited
                 isAuthError -> R.string.error_auth_session_rejected
+                code == ApiErrorCode.INTERNAL_ERROR || status >= 500 -> R.string.error_server_unavailable
+                code.startsWith(ApiErrorCode.HTTP_PREFIX) -> R.string.state_error_generic
                 else -> null
             }
     }
@@ -159,7 +187,7 @@ fun parseErrorBody(
     }
     return AppError.Api(
         status = httpStatus,
-        code = "HTTP_$httpStatus",
+        code = "${ApiErrorCode.HTTP_PREFIX}$httpStatus",
         userMessage = "Request failed ($httpStatus).",
         retryAfterSeconds = retrySeconds
     )

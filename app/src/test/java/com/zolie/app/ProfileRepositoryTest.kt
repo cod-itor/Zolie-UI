@@ -9,6 +9,9 @@ import com.zolie.app.core.network.dto.DatingSummaryDto
 import com.zolie.app.core.network.dto.DeletionRequestDto
 import com.zolie.app.core.network.dto.DeletionResponseDto
 import com.zolie.app.core.network.dto.DeviceDto
+import com.zolie.app.core.network.dto.DeviceRegistrationDto
+import com.zolie.app.core.network.dto.EmailCodeSentDto
+import com.zolie.app.core.network.dto.EmailVerificationConfirmRequestDto
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.MediaResponseDto
 import com.zolie.app.core.network.dto.PlaceDto
@@ -67,7 +70,7 @@ class ProfileRepositoryTest {
                 lastProfilePatch = body
                 return baseMe.copy(displayName = body.displayName ?: baseMe.displayName, khmerName = body.khmerName)
             }
-            override suspend fun requestDeletion(body: DeletionRequestDto?) = DeletionResponseDto("2027-01-01T00:00:00Z")
+            override suspend fun requestDeletion(body: DeletionRequestDto) = DeletionResponseDto("2027-01-01T00:00:00Z")
             override suspend fun cancelDeletion(): Response<Unit> = Response.success(Unit)
             override suspend fun revokeOtherSessions(): Response<Unit> = Response.success(Unit)
             override suspend fun deleteAccountNow(): Response<Unit> = Response.success(Unit)
@@ -77,6 +80,11 @@ class ProfileRepositoryTest {
                 return baseSettings.copy(dataSaver = body.dataSaver ?: baseSettings.dataSaver)
             }
             override suspend fun listDevices(): List<DeviceDto> = listOf(DeviceDto("d1", "Pixel", "android", null))
+            override suspend fun registerDevice(body: DeviceRegistrationDto): Response<Unit> = Response.success(Unit)
+            override suspend fun removeDevice(token: String): Response<Unit> = Response.success(Unit)
+            override suspend fun requestEmailVerification(): EmailCodeSentDto = EmailCodeSentDto()
+            override suspend fun confirmEmailVerification(body: EmailVerificationConfirmRequestDto): Response<Unit> =
+                Response.success(Unit)
         }
 
         val fakeMediaApi = object : MediaApi {

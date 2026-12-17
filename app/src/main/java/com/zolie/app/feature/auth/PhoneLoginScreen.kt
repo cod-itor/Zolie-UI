@@ -35,9 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,10 +49,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.AuthValidator
-import com.zolie.app.core.auth.PhoneOtpEvent
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
@@ -64,10 +62,8 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.resolveMessage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun PhoneLoginScreen(
@@ -78,84 +74,39 @@ fun PhoneLoginScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel = viewModel { PhoneLoginViewModel(authRepository, sessionManager) }
+    val activity = context.findActivity()
 
     var localPhone by rememberSaveable { mutableStateOf("") }
-    var otpCode by rememberSaveable { mutableStateOf("") }
-    var verificationId by rememberSaveable { mutableStateOf<String?>(null) }
-    var sentPhoneE164 by rememberSaveable { mutableStateOf<String?>(null) }
-    var resendSeconds by rememberSaveable { mutableIntStateOf(0) }
-    var isSending by rememberSaveable { mutableStateOf(false) }
-    var isVerifying by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val otpCode = viewModel.code
+    val verificationId = viewModel.verificationId
+    val sentPhoneE164 = viewModel.sentPhoneE164
+    val resendSeconds = viewModel.countdown.seconds
+    val isSending = viewModel.isSending
+    val isVerifying = viewModel.isVerifying
+    val errorMessage = viewModel.error?.resolveMessage(context)
 
-    val invalidPhoneText = stringResource(R.string.phone_invalid)
-    val startFailedText = stringResource(R.string.error_phone_start_failed)
-
-    LaunchedEffect(resendSeconds) {
-        if (resendSeconds > 0) {
-            delay(1_000L)
-            resendSeconds -= 1
-        }
+    LaunchedEffect(activity) {
+        if (activity != null) viewModel.reattach(activity)
     }
 
     fun requestOtp(forceResend: Boolean = false) {
         val formatted = AuthValidator.formatCambodiaE164(localPhone)
         if (formatted == null) {
-            errorMessage = invalidPhoneText
+            viewModel.showError(AppError.Auth("Enter a valid Cambodia phone number.", messageResId = R.string.phone_invalid))
             return
         }
-        val activity = context.findActivity()
         if (activity == null) {
-            errorMessage = startFailedText
+            viewModel.showError(
+                AppError.Auth("Unable to start phone verification.", messageResId = R.string.error_phone_start_failed)
+            )
             return
         }
-        errorMessage = null
-        isSending = true
-        authRepository.sendPhoneOtp(activity, formatted, forceResend = forceResend) { event ->
-            when (event) {
-                is PhoneOtpEvent.CodeSent -> {
-                    isSending = false
-                    verificationId = event.verificationId
-                    sentPhoneE164 = event.phoneNumber
-                    resendSeconds = 60
-                }
-                is PhoneOtpEvent.AutoSignedIn -> {
-                    isSending = false
-                    scope.launch {
-                        isVerifying = true
-                        when (val sessionResult = sessionManager.onFirebaseSignedIn(event.account)) {
-                            is ApiResult.Success -> {}
-                            is ApiResult.Failure -> errorMessage = sessionResult.error.resolveMessage(context)
-                        }
-                        isVerifying = false
-                    }
-                }
-                is PhoneOtpEvent.Failed -> {
-                    isSending = false
-                    errorMessage = event.error.resolveMessage(context)
-                }
-            }
-        }
+        viewModel.sendCode(activity, formatted, forceResend)
     }
 
     fun verifyCode() {
-        val vid = verificationId ?: return
-        if (isVerifying) return
-        errorMessage = null
-        scope.launch {
-            isVerifying = true
-            when (val result = authRepository.verifyPhoneOtp(vid, otpCode)) {
-                is ApiResult.Success -> {
-                    when (val sessionResult = sessionManager.onFirebaseSignedIn(result.data)) {
-                        is ApiResult.Success -> {}
-                        is ApiResult.Failure -> errorMessage = sessionResult.error.resolveMessage(context)
-                    }
-                }
-                is ApiResult.Failure -> errorMessage = result.error.resolveMessage(context)
-            }
-            isVerifying = false
-        }
+        viewModel.verifyCode()
     }
 
     Column(
@@ -229,14 +180,11 @@ fun PhoneLoginScreen(
                     value = localPhone,
                     onValueChange = { updated ->
                         val cleaned = updated.filter { it.isDigit() || it == ' ' }.take(14)
-                        if (cleaned != localPhone && verificationId != null) {
-                            verificationId = null
-                            sentPhoneE164 = null
-                            otpCode = ""
-                            resendSeconds = 0
+                        if (cleaned != localPhone) {
+                            viewModel.onPhoneEdited()
                         }
                         localPhone = cleaned
-                        errorMessage = null
+                        viewModel.clearError()
                     },
                     modifier = Modifier.weight(1f),
                     enabled = !isSending && !isVerifying,
@@ -319,8 +267,7 @@ fun PhoneLoginScreen(
                     OtpSixBoxField(
                         code = otpCode,
                         onCodeChange = { updated ->
-                            otpCode = updated.filter { it.isDigit() }.take(6)
-                            errorMessage = null
+                            viewModel.updateCode(AuthValidator.asciiDigits(updated).take(6))
                         },
                         enabled = !isVerifying,
                         onDone = { if (otpCode.length == 6) verifyCode() }
@@ -376,11 +323,12 @@ fun PhoneLoginScreen(
 }
 
 @Composable
-private fun OtpSixBoxField(
+internal fun OtpSixBoxField(
     code: String,
     onCodeChange: (String) -> Unit,
     enabled: Boolean,
-    onDone: () -> Unit = {}
+    onDone: () -> Unit = {},
+    isError: Boolean = false
 ) {
     val colors = ZolieTheme.colors
 
@@ -408,6 +356,7 @@ private fun OtpSixBoxField(
                         else -> colors.surfaceContainer
                     }
                     val borderColor = when {
+                        isError -> colors.statusError
                         isFocused -> colors.brandPrimary
                         else -> boxColor
                     }

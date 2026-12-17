@@ -137,7 +137,7 @@ fun ProfileScreen(
             IconButton(onClick = { onShowMessage(savedSoonMsg) }) {
                 Icon(
                     imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.a11y_saved_posts),
                     tint = colors.iconDefault
                 )
             }

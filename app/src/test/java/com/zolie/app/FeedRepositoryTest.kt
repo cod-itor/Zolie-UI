@@ -6,7 +6,9 @@ import com.zolie.app.core.network.api.FeedApi
 import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.home.RelativeTime
 import com.zolie.app.feature.home.RelativeTimeFormatter
+import com.zolie.app.feature.home.RelativeTimeUnit
 import java.util.Calendar
 import java.util.TimeZone
 import kotlinx.coroutines.test.runTest
@@ -49,10 +51,10 @@ class FeedRepositoryTest {
             clear()
             set(2025, Calendar.DECEMBER, 3, 0, 0, 0)
         }.timeInMillis
-        assertEquals("now", RelativeTimeFormatter.format("2025-12-02T23:59:30Z", now))
-        assertEquals("5m", RelativeTimeFormatter.format("2025-12-02T23:54:30.123456Z", now))
-        assertEquals("3h", RelativeTimeFormatter.format("2025-12-02T21:00:00Z", now))
-        assertEquals("2d", RelativeTimeFormatter.format("2025-12-01T00:00:00Z", now))
-        assertEquals("", RelativeTimeFormatter.format("invalid-date", now))
+        assertEquals(RelativeTime(RelativeTimeUnit.NOW, 0), RelativeTimeFormatter.relativeTime("2025-12-02T23:59:30Z", now))
+        assertEquals(RelativeTime(RelativeTimeUnit.MINUTES, 5), RelativeTimeFormatter.relativeTime("2025-12-02T23:54:30.123456Z", now))
+        assertEquals(RelativeTime(RelativeTimeUnit.HOURS, 3), RelativeTimeFormatter.relativeTime("2025-12-02T21:00:00Z", now))
+        assertEquals(RelativeTime(RelativeTimeUnit.DAYS, 2), RelativeTimeFormatter.relativeTime("2025-12-01T00:00:00Z", now))
+        assertEquals(null, RelativeTimeFormatter.relativeTime("invalid-date", now))
     }
 }

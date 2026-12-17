@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,10 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,10 +63,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
@@ -83,14 +83,12 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import java.util.Calendar
-import kotlinx.coroutines.launch
 
 private enum class HomeBodyState { LOADING, OFFLINE, CONTENT }
 
@@ -107,16 +105,19 @@ fun HomeScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val isGuest = me == null
     val isKhmer = LocaleController.current() == AppLocale.KHMER
+    val viewModel = viewModel(key = if (isGuest) "home_guest" else "home_member") {
+        HomeViewModel(feedRepository, isGuest)
+    }
+    val listState = rememberLazyListState()
 
-    var posts by remember { mutableStateOf<List<PostDto>>(emptyList()) }
-    var nextCursor by rememberSaveable { mutableStateOf<String?>(null) }
-    var isInitialLoading by rememberSaveable { mutableStateOf(true) }
-    var isRefreshing by rememberSaveable { mutableStateOf(false) }
-    var isLoadingMore by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val posts = viewModel.posts
+    val nextCursor = viewModel.nextCursor
+    val isInitialLoading = viewModel.isInitialLoading
+    val isRefreshing = viewModel.isRefreshing
+    val isLoadingMore = viewModel.isLoadingMore
+    val errorMessage = viewModel.error?.resolveMessage(context)
 
     val searchMsg = stringResource(R.string.home_coming_soon_search)
     val inboxMsg = stringResource(R.string.home_coming_soon_inbox)
@@ -125,47 +126,18 @@ fun HomeScreen(
     val tabSoonMsg = stringResource(R.string.home_coming_soon_tab)
 
     fun loadInitial(refresh: Boolean) {
-        scope.launch {
-            if (refresh) {
-                isRefreshing = true
-            } else {
-                isInitialLoading = true
-            }
-            errorMessage = null
-            when (val result = feedRepository.loadFeed(isGuest = isGuest)) {
-                is ApiResult.Success -> {
-                    posts = result.data.items
-                    nextCursor = result.data.nextCursor
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = result.error.resolveMessage(context)
-                }
-            }
-            isInitialLoading = false
-            isRefreshing = false
-        }
+        viewModel.load(refresh)
     }
 
     fun loadMore() {
-        val cursor = nextCursor ?: return
-        if (isLoadingMore) return
-        scope.launch {
-            isLoadingMore = true
-            when (val result = feedRepository.loadFeed(isGuest = isGuest, cursor = cursor)) {
-                is ApiResult.Success -> {
-                    posts = posts + result.data.items
-                    nextCursor = result.data.nextCursor
-                }
-                is ApiResult.Failure -> {
-                    onShowMessage(result.error.resolveMessage(context))
-                }
-            }
-            isLoadingMore = false
-        }
+        viewModel.loadMore()
     }
 
-    LaunchedEffect(isGuest) {
-        loadInitial(refresh = false)
+    LaunchedEffect(viewModel.loadMoreError) {
+        viewModel.loadMoreError?.let {
+            onShowMessage(it.resolveMessage(context))
+            viewModel.consumeLoadMoreError()
+        }
     }
 
     val screenBackground = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
@@ -221,6 +193,7 @@ fun HomeScreen(
                     }
                     HomeBodyState.CONTENT -> {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
                                 start = ZolieSpacing.lg,
@@ -328,11 +301,23 @@ private fun SignedInHomeHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        ZolieHeaderIconButton(icon = Icons.Outlined.Search, onClick = onSearchClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.Search,
+            onClick = onSearchClick,
+            contentDescription = stringResource(R.string.a11y_search)
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        ZolieHeaderIconButton(icon = Icons.Outlined.MailOutline, onClick = onInboxClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.MailOutline,
+            onClick = onInboxClick,
+            contentDescription = stringResource(R.string.a11y_messages)
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        ZolieHeaderIconButton(icon = Icons.Outlined.NotificationsNone, onClick = onActivityClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.NotificationsNone,
+            onClick = onActivityClick,
+            contentDescription = stringResource(R.string.a11y_activity)
+        )
     }
 }
 
@@ -360,7 +345,11 @@ private fun GuestHomeHeader(
             color = colors.brandPrimary,
             modifier = Modifier.weight(1f)
         )
-        ZolieHeaderIconButton(icon = Icons.Outlined.Search, onClick = onSearchClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.Search,
+            onClick = onSearchClick,
+            contentDescription = stringResource(R.string.a11y_search)
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         ZolieButton(
             text = stringResource(R.string.welcome_log_in),
@@ -632,18 +621,21 @@ private fun HomePostCard(
         ) {
             PostActionChip(
                 icon = Icons.Outlined.FavoriteBorder,
+                label = stringResource(R.string.a11y_like),
                 count = if (post.hideLikeCount) null else post.likeCount,
                 onClick = onInteract
             )
             Spacer(modifier = Modifier.width(ZolieSpacing.md))
             PostActionChip(
                 icon = Icons.Outlined.ChatBubbleOutline,
+                label = stringResource(R.string.a11y_comment),
                 count = post.commentCount,
                 onClick = onInteract
             )
             Spacer(modifier = Modifier.width(ZolieSpacing.md))
             PostActionChip(
                 icon = Icons.Outlined.Share,
+                label = stringResource(R.string.a11y_share),
                 count = post.shareCount,
                 onClick = onInteract
             )
@@ -651,7 +643,7 @@ private fun HomePostCard(
             IconButton(onClick = onInteract) {
                 Icon(
                     imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.a11y_save_post),
                     tint = colors.iconInactive,
                     modifier = Modifier.size(22.dp)
                 )
@@ -663,6 +655,7 @@ private fun HomePostCard(
 @Composable
 private fun PostActionChip(
     icon: ImageVector,
+    label: String,
     count: Int?,
     onClick: () -> Unit
 ) {
@@ -671,13 +664,13 @@ private fun PostActionChip(
         modifier = Modifier
             .clip(CircleShape)
             .background(colors.surfaceContainer)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = label,
             tint = colors.iconInactive,
             modifier = Modifier.size(18.dp)
         )

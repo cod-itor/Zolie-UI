@@ -25,11 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,9 +33,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
-import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.AuthValidator
+import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
@@ -48,59 +45,37 @@ import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.resolveMessage
-import kotlinx.coroutines.launch
 
 @Composable
 fun ChangePasswordScreen(
-    authRepository: AuthRepository,
+    sessionManager: SessionManager,
     onBack: () -> Unit,
     onPasswordUpdated: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel = viewModel { ChangePasswordViewModel(sessionManager) }
 
-    var currentPassword by rememberSaveable { mutableStateOf("") }
-    var newPassword by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
-    var revokeOthers by rememberSaveable { mutableStateOf(true) }
-    var isSaving by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val currentPassword = viewModel.currentPassword
+    val newPassword = viewModel.newPassword
+    val confirmPassword = viewModel.confirmPassword
+    val revokeOthers = viewModel.revokeOthers
+    val isSaving = viewModel.isSaving
+    val errorMessage = viewModel.error?.resolveMessage(context)
 
     val mismatchText = stringResource(R.string.new_password_mismatch)
-    val savedToast = stringResource(R.string.new_password_saved)
-    val savedRevokeFailedToast = stringResource(R.string.new_password_saved_revoke_failed)
     val isStrong = AuthValidator.isStrongPassword(newPassword)
     val confirmMismatch = confirmPassword.isNotEmpty() && confirmPassword != newPassword
-    val canSubmit = currentPassword.isNotEmpty() &&
-        newPassword.length >= AuthValidator.MIN_PASSWORD_LENGTH &&
-        newPassword == confirmPassword
+    val canSubmit = viewModel.canSubmit
+
+    LaunchedEffect(viewModel.savedMessageResId) {
+        viewModel.savedMessageResId?.let { onPasswordUpdated(context.getString(it)) }
+    }
 
     fun submit() {
-        if (isSaving) return
-        if (newPassword != confirmPassword) {
-            errorMessage = mismatchText
-            return
-        }
-        errorMessage = null
-        scope.launch {
-            isSaving = true
-            when (val result = authRepository.changePassword(
-                currentPassword = currentPassword.takeIf { it.isNotEmpty() },
-                newPassword = newPassword,
-                revokeOtherDevices = revokeOthers
-            )) {
-                is ApiResult.Success -> {
-                    val toast = if (result.data.otherSessionsRevoked) savedToast else savedRevokeFailedToast
-                    onPasswordUpdated(toast)
-                }
-                is ApiResult.Failure -> errorMessage = result.error.resolveMessage(context)
-            }
-            isSaving = false
-        }
+        viewModel.submit()
     }
 
     Column(
@@ -138,10 +113,7 @@ fun ChangePasswordScreen(
 
             ZolieTextField(
                 value = currentPassword,
-                onValueChange = {
-                    currentPassword = it
-                    errorMessage = null
-                },
+                onValueChange = viewModel::updateCurrentPassword,
                 label = stringResource(R.string.new_password_current),
                 isPassword = true,
                 enabled = !isSaving,
@@ -158,10 +130,7 @@ fun ChangePasswordScreen(
 
             ZolieTextField(
                 value = newPassword,
-                onValueChange = {
-                    newPassword = it
-                    errorMessage = null
-                },
+                onValueChange = viewModel::updateNewPassword,
                 label = stringResource(R.string.new_password_new),
                 helperText = if (isStrong) stringResource(R.string.new_password_strong) else null,
                 helperColor = colors.statusSuccess,
@@ -181,10 +150,7 @@ fun ChangePasswordScreen(
 
             ZolieTextField(
                 value = confirmPassword,
-                onValueChange = {
-                    confirmPassword = it
-                    errorMessage = null
-                },
+                onValueChange = viewModel::updateConfirmPassword,
                 label = stringResource(R.string.new_password_confirm),
                 errorText = if (confirmMismatch) mismatchText else null,
                 reserveSupportingSpace = true,
@@ -207,13 +173,13 @@ fun ChangePasswordScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(ZolieRadius.md))
                     .background(colors.surfaceContainer)
-                    .clickable(enabled = !isSaving) { revokeOthers = !revokeOthers }
+                    .clickable(enabled = !isSaving) { viewModel.toggleRevokeOthers() }
                     .padding(ZolieSpacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     checked = revokeOthers,
-                    onCheckedChange = { revokeOthers = it },
+                    onCheckedChange = { viewModel.toggleRevokeOthers() },
                     enabled = !isSaving
                 )
                 Spacer(modifier = Modifier.width(ZolieSpacing.xs))

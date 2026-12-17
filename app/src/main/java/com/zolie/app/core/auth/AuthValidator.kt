@@ -53,6 +53,7 @@ object AuthValidator {
     const val MAX_USERNAME = 30
     const val MAX_EMAIL = 254
     const val MAX_WEBSITE = 200
+    const val EMAIL_CODE_LENGTH = 6
 
     private val USERNAME_REGEX = Regex("^[a-z0-9._]{3,30}$")
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -62,14 +63,13 @@ object AuthValidator {
     )
     private val KH_PHONE_DIGITS_REGEX = Regex("^[0-9]{8,10}$")
     private const val INTERNAL_PHONE_DOMAIN = "@phone.zolie.app"
-    private const val INTERNAL_LOGIN_DOMAIN = "@login.zolie.app"
 
     fun normalizeUsername(raw: String): String =
         raw.trim().removePrefix("@").lowercase(Locale.US)
 
     fun isInternalEmail(raw: String?): Boolean {
         val normalized = raw?.trim()?.lowercase(Locale.US).orEmpty()
-        return normalized.endsWith(INTERNAL_PHONE_DOMAIN) || normalized.endsWith(INTERNAL_LOGIN_DOMAIN)
+        return normalized.endsWith(INTERNAL_PHONE_DOMAIN)
     }
 
     fun isValidUsername(raw: String): Boolean =
@@ -92,6 +92,12 @@ object AuthValidator {
     }
 
     fun isValidPassword(raw: String): Boolean = raw.length >= MIN_PASSWORD_LENGTH
+
+    fun asciiDigits(raw: String): String =
+        raw.mapNotNull { char -> Character.digit(char, 10).takeIf { it >= 0 } }.joinToString("")
+
+    fun normalizeEmailCode(raw: String): String? =
+        asciiDigits(raw).takeIf { it.length == EMAIL_CODE_LENGTH }
 
     fun isStrongPassword(raw: String): Boolean {
         if (raw.length < MIN_PASSWORD_LENGTH) return false

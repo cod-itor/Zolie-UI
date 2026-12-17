@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.designsystem.components.ZolieButton
@@ -57,12 +57,9 @@ import com.zolie.app.core.designsystem.components.ZolieLoadingState
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
-import com.zolie.app.core.network.dto.InterestDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
-import kotlinx.coroutines.launch
 
 private enum class InterestsBodyState { LOADING, ERROR, READY }
 
@@ -75,41 +72,26 @@ fun InterestsScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val isKhmer = LocaleController.current() == AppLocale.KHMER
+    val viewModel = viewModel { InterestsViewModel(authRepository) }
 
-    var interests by remember { mutableStateOf<List<InterestDto>>(emptyList()) }
+    val interests = viewModel.interests
     var selectedIds by rememberSaveable { mutableStateOf(listOf<Int>()) }
-    var isLoading by rememberSaveable { mutableStateOf(true) }
-    var loadError by rememberSaveable { mutableStateOf<String?>(null) }
-    var isSaving by rememberSaveable { mutableStateOf(false) }
-    var saveError by rememberSaveable { mutableStateOf<String?>(null) }
+    val isLoading = viewModel.isLoading
+    val loadError = viewModel.loadError?.resolveMessage(context)
+    val isSaving = viewModel.isSaving
+    val saveError = viewModel.saveError?.resolveMessage(context)
 
-    fun loadInterests() {
-        scope.launch {
-            isLoading = true
-            loadError = null
-            when (val result = authRepository.listAllInterests()) {
-                is ApiResult.Success -> interests = result.data
-                is ApiResult.Failure -> loadError = result.error.resolveMessage(context)
-            }
-            isLoading = false
-        }
+    LaunchedEffect(viewModel.saved) {
+        if (viewModel.saved) onDone()
     }
 
-    LaunchedEffect(Unit) { loadInterests() }
+    fun loadInterests() {
+        viewModel.load()
+    }
 
     fun submit() {
-        if (isSaving || selectedIds.size < 3) return
-        scope.launch {
-            isSaving = true
-            saveError = null
-            when (val result = authRepository.saveMyInterests(selectedIds)) {
-                is ApiResult.Success -> onDone()
-                is ApiResult.Failure -> saveError = result.error.resolveMessage(context)
-            }
-            isSaving = false
-        }
+        viewModel.save(selectedIds)
     }
 
     Column(
@@ -194,7 +176,7 @@ fun InterestsScreen(
                                     label = "$emoji $label",
                                     selected = isSelected,
                                     onClick = {
-                                        saveError = null
+                                        viewModel.clearSaveError()
                                         selectedIds = if (isSelected) {
                                             selectedIds - interest.id
                                         } else {

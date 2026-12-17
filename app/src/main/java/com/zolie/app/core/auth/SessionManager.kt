@@ -1,15 +1,31 @@
 package com.zolie.app.core.auth
 
 import androidx.annotation.StringRes
+import com.zolie.app.R
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.AppError
+import com.zolie.app.core.network.SessionEvent
+import com.zolie.app.core.network.SessionEventBus
+import com.zolie.app.core.network.SessionExpiredException
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -33,10 +49,41 @@ sealed interface SessionState {
 
 class SessionManager(
     private val authRepository: AuthRepository,
-    private val preferences: PreferencesRepository
+    private val preferences: PreferencesRepository,
+    private val sessionEvents: SessionEventBus = SessionEventBus(),
+    private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    private val _notice = MutableStateFlow<Int?>(null)
+    val notice: StateFlow<Int?> = _notice.asStateFlow()
+
+    private val sessionCheckMutex = Mutex()
+    private val activeRenewals = AtomicInteger(0)
+    private val signOutHooks = CopyOnWriteArrayList<suspend () -> Unit>()
+
+    init {
+        appScope.launch {
+            sessionEvents.events.collect { event ->
+                when (event) {
+                    SessionEvent.Expired -> handlePossibleSessionEnd()
+                    SessionEvent.Suspended -> handleSuspendedEvent()
+                }
+            }
+        }
+        authRepository.setSignedOutListener {
+            appScope.launch { handlePossibleSessionEnd() }
+        }
+    }
+
+    fun consumeNotice() {
+        _notice.value = null
+    }
+
+    fun addSignOutHook(hook: suspend () -> Unit) {
+        signOutHooks += hook
+    }
 
     suspend fun bootstrap(): SessionState {
         _state.value = SessionState.Loading
@@ -52,13 +99,30 @@ class SessionManager(
         }
     }
 
+    fun launchSignIn(
+        signIn: suspend () -> ApiResult<FirebaseAuthAccount>
+    ): Deferred<ApiResult<SessionState>> = appScope.async {
+        when (val result = signIn()) {
+            is ApiResult.Success -> onFirebaseSignedIn(result.data)
+            is ApiResult.Failure -> result
+        }
+    }
+
+    suspend fun signIn(signIn: suspend () -> ApiResult<FirebaseAuthAccount>): ApiResult<SessionState> =
+        launchSignIn(signIn).await()
+
     suspend fun onFirebaseSignedIn(account: FirebaseAuthAccount): ApiResult<SessionState> {
         preferences.setGuest(false)
         return resolveSignedInSession(account)
     }
 
+    suspend fun markInterestsPending(userId: String) {
+        preferences.setPendingInterestsUserId(userId)
+    }
+
     suspend fun onProfileSynced(me: MeDto, showInterests: Boolean = true): SessionState {
         preferences.setGuest(false)
+        preferences.setPendingInterestsUserId(if (showInterests) me.id else null)
         val syncedMe = syncLocalLocaleToServer(me)
         val account = authRepository.currentAccount()
         val next = when {
@@ -75,6 +139,7 @@ class SessionManager(
         if (current is SessionState.NeedsInterests) {
             _state.value = SessionState.Authenticated(account = current.account, me = current.me)
         }
+        appScope.launch { preferences.setPendingInterestsUserId(null) }
     }
 
     fun updateCachedMe(me: MeDto) {
@@ -105,6 +170,23 @@ class SessionManager(
         }
     }
 
+    suspend fun changePassword(
+        currentPassword: String?,
+        newPassword: String,
+        revokeOtherDevices: Boolean
+    ): ApiResult<ChangePasswordResult> = appScope.async {
+        activeRenewals.incrementAndGet()
+        try {
+            val result = authRepository.changePassword(currentPassword, newPassword, revokeOtherDevices)
+            if (result is ApiResult.Success && result.data.needsLogin) {
+                sessionCheckMutex.withLock { endSession(R.string.notice_password_changed_login_again) }
+            }
+            result
+        } finally {
+            activeRenewals.decrementAndGet()
+        }
+    }.await()
+
     suspend fun enterGuestMode() {
         authRepository.signOutFirebase()
         preferences.setGuest(true)
@@ -124,8 +206,63 @@ class SessionManager(
             preferences.setRememberedLogin(null)
         }
         preferences.setGuest(false)
+        preferences.setPendingInterestsUserId(null)
+        runSignOutHooks()
         authRepository.signOutFirebase()
         _state.value = SessionState.Unauthenticated
+    }
+
+    private suspend fun runSignOutHooks() {
+        withTimeoutOrNull(SIGN_OUT_HOOK_TIMEOUT_MS) {
+            signOutHooks.forEach { hook ->
+                try {
+                    hook()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    private suspend fun handlePossibleSessionEnd() = sessionCheckMutex.withLock {
+        if (activeRenewals.get() > 0) return@withLock
+        if (!_state.value.isSignedIn()) return@withLock
+        if (isSessionDefinitelyEnded()) {
+            endSession(R.string.notice_session_expired)
+        }
+    }
+
+    private suspend fun isSessionDefinitelyEnded(): Boolean {
+        if (authRepository.currentAccount() == null) return true
+        return when (val me = authRepository.fetchMe()) {
+            is ApiResult.Success -> false
+            is ApiResult.Failure -> {
+                val error = me.error
+                (error is AppError.Api && error.isAuthError) ||
+                    (error is AppError.Network && error.cause is SessionExpiredException)
+            }
+        }
+    }
+
+    private suspend fun handleSuspendedEvent() = sessionCheckMutex.withLock {
+        val current = _state.value
+        if (current !is SessionState.Authenticated && current !is SessionState.NeedsInterests) return@withLock
+        val refreshed = refreshSession()
+        if (refreshed is ApiResult.Failure) {
+            val error = refreshed.error
+            if (error is AppError.Api && error.isAccountSuspended) {
+                _state.value = SessionState.Suspended(null)
+            }
+        }
+    }
+
+    private suspend fun endSession(@StringRes notice: Int) {
+        authRepository.signOutFirebase()
+        preferences.setGuest(false)
+        preferences.setPendingInterestsUserId(null)
+        _state.value = SessionState.Unauthenticated
+        _notice.value = notice
     }
 
     private suspend fun resolveSignedInSession(account: FirebaseAuthAccount): ApiResult<SessionState> {
@@ -140,7 +277,11 @@ class SessionManager(
             SessionState.Suspended(me)
         } else {
             syncThemeFromServer(me)
-            SessionState.Authenticated(account = account, me = me)
+            if (preferences.pendingInterestsUserId() == me.id) {
+                SessionState.NeedsInterests(account = account, me = me)
+            } else {
+                SessionState.Authenticated(account = account, me = me)
+            }
         }
         _state.value = next
         return next
@@ -159,6 +300,12 @@ class SessionManager(
                 ApiResult.Success(next)
             }
             error is AppError.Api && error.isAuthError -> {
+                authRepository.signOutFirebase()
+                preferences.setGuest(false)
+                _state.value = SessionState.Unauthenticated
+                ApiResult.Failure(error)
+            }
+            error is AppError.Network && error.cause is SessionExpiredException -> {
                 authRepository.signOutFirebase()
                 preferences.setGuest(false)
                 _state.value = SessionState.Unauthenticated
@@ -185,5 +332,18 @@ class SessionManager(
             is ApiResult.Success -> me.copy(settings = updated.data)
             is ApiResult.Failure -> me
         }
+    }
+
+    private companion object {
+        const val SIGN_OUT_HOOK_TIMEOUT_MS = 4_000L
+    }
+
+    private fun SessionState.isSignedIn(): Boolean = when (this) {
+        is SessionState.Authenticated,
+        is SessionState.NeedsInterests,
+        is SessionState.NeedsProfileSync,
+        is SessionState.Suspended,
+        is SessionState.ConnectionError -> true
+        SessionState.Loading, SessionState.Unauthenticated, SessionState.Guest -> false
     }
 }

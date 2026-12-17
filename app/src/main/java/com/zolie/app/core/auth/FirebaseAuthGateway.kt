@@ -20,6 +20,8 @@ import com.google.firebase.auth.PhoneAuthProvider
 import com.zolie.app.R
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.AppError
+import com.zolie.app.core.network.SessionExpiredException
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
@@ -30,17 +32,38 @@ class FirebaseAuthGateway(
 
     private var lastResendPhone: String? = null
     private var lastResendToken: PhoneAuthProvider.ForceResendingToken? = null
+    private var signedOutListener: (() -> Unit)? = null
+    private val authStateListener = FirebaseAuth.AuthStateListener { auth ->
+        if (auth.currentUser == null) {
+            signedOutListener?.invoke()
+        }
+    }
 
     override fun currentAccount(): FirebaseAuthAccount? = firebaseAuth.currentUser?.toAccount()
+
+    override fun hasSignedInUser(): Boolean = firebaseAuth.currentUser != null
 
     override suspend fun getIdToken(forceRefresh: Boolean): String? {
         val user = firebaseAuth.currentUser ?: return null
         return try {
             user.getIdToken(forceRefresh).await().token
+                ?: throw IOException("Firebase returned an empty sign-in token.")
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            null
+        } catch (e: IOException) {
+            throw e
+        } catch (e: FirebaseAuthInvalidUserException) {
+            throw SessionExpiredException(e)
+        } catch (e: Exception) {
+            throw IOException("Could not refresh the sign-in token.", e)
+        }
+    }
+
+    override fun setSignedOutListener(listener: (() -> Unit)?) {
+        firebaseAuth.removeAuthStateListener(authStateListener)
+        signedOutListener = listener
+        if (listener != null) {
+            firebaseAuth.addAuthStateListener(authStateListener)
         }
     }
 
@@ -50,14 +73,6 @@ class FirebaseAuthGateway(
             user.reload().await()
             firebaseAuth.currentUser?.toAccount()
         }
-    }
-
-    override suspend fun signInWithEmail(
-        email: String,
-        password: String
-    ): ApiResult<FirebaseAuthAccount> = runAuthCall {
-        val result = firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
-        result.user?.toAccount() ?: error("Firebase returned no user after sign-in.")
     }
 
     override suspend fun signUpWithEmail(
@@ -74,6 +89,13 @@ class FirebaseAuthGateway(
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         val result = firebaseAuth.signInWithCredential(credential).await()
         result.user?.toAccount() ?: error("Firebase returned no user after Google sign-in.")
+    }
+
+    override suspend fun signInWithCustomToken(
+        customToken: String
+    ): ApiResult<FirebaseAuthAccount> = runAuthCall {
+        val result = firebaseAuth.signInWithCustomToken(customToken).await()
+        result.user?.toAccount() ?: error("Firebase returned no user after code sign-in.")
     }
 
     override fun sendPhoneOtp(
@@ -142,21 +164,17 @@ class FirebaseAuthGateway(
         result.user?.toAccount() ?: error("Firebase returned no user after phone verification.")
     }
 
-    override suspend fun sendPasswordResetEmail(email: String): ApiResult<Unit> = runAuthCall {
-        firebaseAuth.sendPasswordResetEmail(email.trim()).await()
-    }
-
-    override suspend fun sendEmailVerification(): ApiResult<Unit> = runAuthCall {
-        val user = firebaseAuth.currentUser ?: error("Not signed in.")
-        user.sendEmailVerification().await()
-    }
-
     override suspend fun reauthenticateWithPassword(password: String): ApiResult<Unit> = runAuthCall {
         val user = firebaseAuth.currentUser ?: error("Not signed in.")
         val email = user.email?.takeIf { it.isNotBlank() }
             ?: error("This account does not use password sign-in.")
         val credential = EmailAuthProvider.getCredential(email, password)
         user.reauthenticate(credential).await()
+    }
+
+    override suspend fun reauthenticateWithGoogle(idToken: String): ApiResult<Unit> = runAuthCall {
+        val user = firebaseAuth.currentUser ?: error("Not signed in.")
+        user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
     }
 
     override suspend fun updatePassword(
@@ -200,7 +218,13 @@ class FirebaseAuthGateway(
             error,
             R.string.error_auth_email_taken
         )
-        is FirebaseAuthInvalidUserException -> AppError.Auth(
+        is FirebaseAuthInvalidUserException -> if (error.errorCode == "ERROR_USER_MISMATCH") {
+            AppError.Auth(
+                "That account doesn't match the one you're signed in with.",
+                error,
+                R.string.error_auth_user_mismatch
+            )
+        } else AppError.Auth(
             "No account found with those details.",
             error,
             R.string.error_auth_user_not_found
@@ -221,6 +245,16 @@ class FirebaseAuthGateway(
                     "Please enter a valid email address.",
                     error,
                     R.string.error_auth_invalid_email
+                )
+                "ERROR_USER_MISMATCH" -> AppError.Auth(
+                    "That account doesn't match the one you're signed in with.",
+                    error,
+                    R.string.error_auth_user_mismatch
+                )
+                "ERROR_INVALID_CUSTOM_TOKEN", "ERROR_CUSTOM_TOKEN_MISMATCH" -> AppError.Auth(
+                    "Couldn't finish signing in with this code. Request a new code and try again.",
+                    error,
+                    R.string.error_auth_custom_token
                 )
                 else -> AppError.Auth(
                     "Incorrect email or password.",

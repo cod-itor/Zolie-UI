@@ -60,6 +60,7 @@ data class MeDto(
     val accountType: String,
     val role: String,
     val status: String,
+    val suspendedUntil: String? = null,
     val ageGroup: String,
     val followerCount: Int = 0,
     val followingCount: Int = 0,
@@ -92,6 +93,12 @@ data class DeletionRequestDto(
 @Serializable
 data class DeletionResponseDto(
     val deleteAfter: String
+)
+
+@Serializable
+data class DeviceRegistrationDto(
+    val token: String,
+    val deviceName: String? = null
 )
 
 @Serializable

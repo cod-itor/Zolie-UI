@@ -28,9 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,9 +45,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
+import com.zolie.app.core.auth.DeletionConfirmation
+import com.zolie.app.core.auth.DeletionConfirmationKind
 import com.zolie.app.core.auth.FirebaseAuthAccount
+import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
@@ -56,12 +62,15 @@ import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.feature.auth.findActivity
 import kotlinx.coroutines.launch
 
 @Composable
 fun DeleteAccountScreen(
     account: FirebaseAuthAccount,
+    username: String,
     authRepository: AuthRepository,
+    googleSignInHelper: GoogleSignInHelper,
     onBack: () -> Unit,
     onDeletionScheduled: () -> Unit,
     modifier: Modifier = Modifier
@@ -80,23 +89,49 @@ fun DeleteAccountScreen(
 
     var selectedReasonIndex by rememberSaveable { mutableIntStateOf(0) }
     val selectedReason = reasons.getOrElse(selectedReasonIndex) { reasons.first() }
-    var password by rememberSaveable { mutableStateOf("") }
-    var isSubmitting by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val viewModel = viewModel { DeleteAccountViewModel(authRepository) }
+    var isPickingGoogleAccount by remember { mutableStateOf(false) }
+    val confirmationKind = account.deletionConfirmationKind
+    val password = viewModel.password
+    val isSubmitting = viewModel.isSubmitting || isPickingGoogleAccount
+    val errorMessage = viewModel.error?.resolveMessage(context)
+    val canSubmit = when (confirmationKind) {
+        DeletionConfirmationKind.PASSWORD -> password.isNotEmpty()
+        DeletionConfirmationKind.GOOGLE -> true
+        DeletionConfirmationKind.USERNAME -> viewModel.typedUsername.isNotBlank()
+    }
+
+    LaunchedEffect(viewModel.scheduled) {
+        if (viewModel.scheduled) onDeletionScheduled()
+    }
 
     fun submitDelete() {
         if (isSubmitting) return
-        errorMessage = null
-        scope.launch {
-            isSubmitting = true
-            when (val result = authRepository.requestAccountDeletion(
-                reason = selectedReason,
-                passwordConfirmation = if (account.hasPasswordProvider) password else null
-            )) {
-                is ApiResult.Success -> onDeletionScheduled()
-                is ApiResult.Failure -> errorMessage = result.error.resolveMessage(context)
+        when (confirmationKind) {
+            DeletionConfirmationKind.PASSWORD -> viewModel.requestDeletion(
+                selectedReason,
+                DeletionConfirmation.Password(password)
+            )
+            DeletionConfirmationKind.USERNAME -> viewModel.requestDeletion(
+                selectedReason,
+                DeletionConfirmation.Username(typed = viewModel.typedUsername, expected = username)
+            )
+            DeletionConfirmationKind.GOOGLE -> {
+                viewModel.clearError()
+                val activityContext = context.findActivity() ?: context
+                scope.launch {
+                    isPickingGoogleAccount = true
+                    val tokenResult = googleSignInHelper.requestIdToken(activityContext)
+                    isPickingGoogleAccount = false
+                    when (tokenResult) {
+                        is ApiResult.Success -> viewModel.requestDeletion(
+                            selectedReason,
+                            DeletionConfirmation.Google(tokenResult.data)
+                        )
+                        is ApiResult.Failure -> viewModel.showError(tokenResult.error)
+                    }
+                }
             }
-            isSubmitting = false
         }
     }
 
@@ -184,26 +219,55 @@ fun DeleteAccountScreen(
                 }
             }
 
-            if (account.hasPasswordProvider) {
-                Spacer(modifier = Modifier.height(ZolieSpacing.xl))
-                ZolieTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
-                        errorMessage = null
-                    },
-                    label = stringResource(R.string.delete_password_label),
-                    isPassword = true,
-                    enabled = !isSubmitting,
-                    leadingIcon = {
-                        Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
-                )
+            when (confirmationKind) {
+                DeletionConfirmationKind.PASSWORD -> {
+                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+                    ZolieTextField(
+                        value = password,
+                        onValueChange = viewModel::updatePassword,
+                        label = stringResource(R.string.delete_password_label),
+                        isPassword = true,
+                        enabled = !isSubmitting,
+                        leadingIcon = {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+                    )
+                }
+                DeletionConfirmationKind.USERNAME -> {
+                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+                    ZolieTextField(
+                        value = viewModel.typedUsername,
+                        onValueChange = viewModel::updateTypedUsername,
+                        label = stringResource(R.string.delete_username_label, username),
+                        placeholder = username,
+                        enabled = !isSubmitting,
+                        leadingIcon = {
+                            Text(
+                                text = "@",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textSecondary
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+                    )
+                }
+                DeletionConfirmationKind.GOOGLE -> {
+                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+                    Text(
+                        text = stringResource(R.string.delete_google_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
+                }
             }
 
             if (!errorMessage.isNullOrBlank()) {
@@ -229,7 +293,7 @@ fun DeleteAccountScreen(
                 style = ZolieButtonStyle.Destructive,
                 size = ZolieButtonSize.Pill,
                 loading = isSubmitting,
-                enabled = !account.hasPasswordProvider || password.isNotEmpty()
+                enabled = canSubmit
             )
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
             ZolieButton(

@@ -78,6 +78,14 @@
     <string name="login_google">Google</string>
     <string name="login_new_to_zolie">New to Zolie?</string>
     <string name="login_create_account">Create an account</string>
+    <string name="login_with_email_code">Log in with email code</string>
+
+    <!-- Email Code Login -->
+    <string name="email_code_login_title">Log in with a code</string>
+    <string name="email_code_login_subtitle">Enter your email or username and we\'ll email you a 6-digit code. No password needed.</string>
+    <string name="email_code_resend_in">Resend in %1$d:%2$02d</string>
+    <string name="email_code_sent_to">We sent a code to %1$s. It expires in %2$d minutes.</string>
+    <string name="email_code_sent_generic">We sent a code to the email on this account. It expires in %1$d minutes.</string>
 
     <!-- Sign Up & Complete Profile -->
     <string name="signup_title">Create account</string>
@@ -116,13 +124,14 @@
 
     <!-- Forgot Password -->
     <string name="forgot_title">Forgot your password?</string>
-    <string name="forgot_subtitle">No worries. Enter your email or username and we\'ll send you a reset link.</string>
+    <string name="forgot_subtitle">No worries. Enter your email or username and we\'ll email you a 6-digit code.</string>
     <string name="forgot_info_hint">Check your spam or promotions folder if the email doesn\'t arrive within a minute.</string>
-    <string name="forgot_send_link">Send reset link</string>
     <string name="forgot_back_login">Back to log in</string>
-    <string name="forgot_sent_title">Reset link sent</string>
-    <string name="forgot_sent_body">We sent a password reset link to %1$s. Open it to choose a new password, then come back to log in.</string>
-    <string name="forgot_sent_body_generic">If an account matches, we sent a password reset link to its email address. Check your inbox and spam folder, then come back to log in.</string>
+    <string name="forgot_code_title">Check your email</string>
+    <string name="forgot_reset_cta">Reset password</string>
+    <string name="forgot_different_account">Use a different email or username</string>
+    <string name="forgot_done_title">Your password is reset</string>
+    <string name="forgot_done_body">Log in with your new password. For your safety, we logged you out on your other devices.</string>
 
     <!-- Guest Prompt Sheet -->
     <string name="guest_prompt_title">Join Zolie to say something</string>
@@ -133,6 +142,9 @@
     <!-- Account States -->
     <string name="suspended_title">Account suspended</string>
     <string name="suspended_body">Your Zolie account is currently suspended. Contact support if you think this is a mistake.</string>
+    <string name="suspended_body_until">Your Zolie account is suspended until %1$s. Contact support if you think this is a mistake.</string>
+    <string name="notice_session_expired">Your session ended. Please log in again.</string>
+    <string name="notice_password_changed_login_again">Your password was changed. Please log in again with your new password.</string>
 
     <!-- Home & Main Shell -->
     <string name="home_greeting_morning">Good morning ☀️</string>
@@ -225,6 +237,13 @@
     <string name="settings_close_friends">Close friends</string>
     <string name="settings_blocked">Blocked accounts</string>
     <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_on">On</string>
+    <string name="settings_notifications_off">Off</string>
+    <string name="notification_channel_messages">Messages</string>
+    <string name="notification_channel_messages_desc">New chat messages</string>
+    <string name="notification_channel_activity">Activity</string>
+    <string name="notification_channel_activity_desc">Likes, comments, follows, matches and reminders</string>
+    <string name="notification_you">You</string>
     <string name="settings_data_saver">Data saver</string>
     <string name="settings_data_saver_sub">Load lighter photos on mobile data</string>
     <string name="settings_sneh_profile">Sneh profile</string>
@@ -237,9 +256,14 @@
     <string name="account_email">Email</string>
     <string name="account_verified">Verified</string>
     <string name="account_unverified">Not verified · Tap to verify</string>
-    <string name="account_verify_sent">Verification email sent. Check your inbox, then tap Refresh.</string>
     <string name="account_verify_refresh">Refresh</string>
     <string name="account_verify_action">Verify</string>
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_subtitle">We sent a 6-digit code to %1$s. Enter it below to confirm it\'s yours.</string>
+    <string name="verify_email_sending">Sending a code to %1$s…</string>
+    <string name="verify_email_cta">Verify email</string>
+    <string name="verify_email_later">Later</string>
+    <string name="verify_email_done">Email verified</string>
     <string name="account_phone">Phone number</string>
     <string name="account_not_added">Not added</string>
     <string name="account_password">Password</string>
@@ -253,6 +277,7 @@
     <string name="account_not_connected">Not connected</string>
     <string name="account_devices">Where you\'re logged in</string>
     <string name="account_devices_count">%1$d device(s)</string>
+    <string name="account_devices_this_device">This device</string>
     <string name="account_delete">Delete account</string>
 
     <!-- Privacy Settings -->
@@ -301,6 +326,8 @@
     <string name="delete_reason_another">I made another account</string>
     <string name="delete_reason_other">Something else</string>
     <string name="delete_password_label">Type your password to confirm</string>
+    <string name="delete_username_label">Type your username (@%1$s) to confirm</string>
+    <string name="delete_google_hint">When you tap Delete, we\'ll ask you to confirm with your Google account.</string>
     <string name="delete_cta">Delete my account</string>
     <string name="delete_keep">Keep</string>
     <string name="delete_scheduled_toast">Account scheduled for deletion in 30 days</string>
@@ -315,7 +342,7 @@
     <string name="error_auth_password_weak">Password is too weak. Use at least 8 characters.</string>
     <string name="error_auth_email_taken">An account with this email already exists.</string>
     <string name="error_auth_user_not_found">No account found with those details.</string>
-    <string name="error_auth_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_auth_invalid_credentials">Wrong username, email or password.</string>
     <string name="error_auth_invalid_otp">That verification code is incorrect.</string>
     <string name="error_auth_otp_expired">Verification code expired. Please request a new one.</string>
     <string name="error_auth_enter_otp">Enter the 6-digit verification code.</string>
@@ -333,6 +360,24 @@
     <string name="error_google_no_account">No Google account found on this device. Add a Google account in device Settings first.</string>
     <string name="error_google_failed">Google sign-in failed. Please try again.</string>
     <string name="error_api_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_code_invalid">That code is incorrect. Check the email and try again.</string>
+    <string name="error_code_expired">This code has expired. Tap Resend code to get a new one.</string>
+    <string name="error_code_too_many_attempts">Too many wrong tries. Request a new code to continue.</string>
+    <string name="error_auth_custom_token">Couldn\'t finish signing in with this code. Request a new code and try again.</string>
+    <string name="error_email_code_no_email">This account has no email address. Log in with your phone number instead.</string>
+    <string name="error_email_verify_no_email">This account has no email address to verify.</string>
+    <string name="error_email_verify_unavailable">This email can\'t be verified with a code right now.</string>
+    <string name="error_account_suspended">This account is suspended.</string>
+    <string name="error_email_unavailable">We couldn\'t send the email right now. Try again in a moment.</string>
+    <string name="error_login_unavailable">Logging in isn\'t available right now. Try again in a moment.</string>
+    <string name="error_storage_unavailable">Photo upload isn\'t available right now. Try again in a moment.</string>
+    <string name="error_file_too_large">This file is too big.</string>
+    <string name="error_not_found">We couldn\'t find that.</string>
+    <string name="error_conflict">This conflicts with something that already exists.</string>
+    <string name="error_server_unavailable">Zolie is having trouble right now. Try again in a moment.</string>
+    <string name="error_auth_user_mismatch">That account doesn\'t match the one you\'re signed in with.</string>
+    <string name="error_delete_google_required">Confirm with your Google account to continue.</string>
+    <string name="error_delete_username_mismatch">That username doesn\'t match your account.</string>
     <string name="error_edit_profile_name">Name must be 1–50 characters.</string>
     <string name="error_edit_profile_username">Username must be 3–30 letters, numbers, dots or underscores.</string>
     <string name="error_edit_profile_website">Enter a valid website link (e.g. zolie.app).</string>
@@ -348,4 +393,13 @@
     <string name="time_hours_short">%1$dh</string>
     <string name="time_days_short">%1$dd</string>
     <string name="time_weeks_short">%1$dw</string>
+    <string name="a11y_search">Search</string>
+    <string name="a11y_messages">Messages</string>
+    <string name="a11y_activity">Activity</string>
+    <string name="a11y_like">Like</string>
+    <string name="a11y_comment">Comment</string>
+    <string name="a11y_share">Share</string>
+    <string name="a11y_save_post">Save post</string>
+    <string name="a11y_saved_posts">Saved posts</string>
+    <string name="a11y_filters">Filters</string>
 </resources>

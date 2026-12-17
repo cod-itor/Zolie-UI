@@ -1,5 +1,6 @@
 package com.zolie.app.feature.auth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,24 +22,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,8 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
+import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
@@ -62,40 +62,53 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.resolveMessage
-import kotlinx.coroutines.launch
 
 @Composable
 fun ForgotPasswordScreen(
     authRepository: AuthRepository,
     onBack: () -> Unit,
+    onBackToLogin: (prefillIdentifier: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel = viewModel { ForgotPasswordViewModel(authRepository) }
 
     var identifier by rememberSaveable { mutableStateOf("") }
-    var resetSent by rememberSaveable { mutableStateOf(false) }
-    var displayEmail by rememberSaveable { mutableStateOf<String?>(null) }
-    var isLoading by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val step = viewModel.step
+    val sentIdentifier = viewModel.sentIdentifier
+    val code = viewModel.code
+    val newPassword = viewModel.newPassword
+    val confirmPassword = viewModel.confirmPassword
+    val resendSeconds = viewModel.countdown.seconds
+    val isSending = viewModel.isSending
+    val isResetting = viewModel.isResetting
+    val identifierError = viewModel.identifierError?.resolveMessage(context)
+    val codeError = viewModel.codeError?.resolveMessage(context)
+    val formError = viewModel.formError?.resolveMessage(context)
+    val canReset = viewModel.canReset
 
-    fun submitReset() {
-        if (isLoading) return
-        errorMessage = null
-        scope.launch {
-            isLoading = true
-            when (val result = authRepository.sendPasswordReset(identifier)) {
-                is ApiResult.Success -> {
-                    resetSent = true
-                    displayEmail = if (result.data.isDisplayableEmail) result.data.resolvedEmail else null
-                }
-                is ApiResult.Failure -> errorMessage = result.error.resolveMessage(context)
-            }
-            isLoading = false
-        }
+    val mismatchText = stringResource(R.string.new_password_mismatch)
+
+    fun backToIdentifier() {
+        viewModel.backToIdentifier()
+    }
+
+    BackHandler(enabled = step != ForgotStep.IDENTIFIER) {
+        if (step == ForgotStep.CODE) backToIdentifier() else onBackToLogin(sentIdentifier)
+    }
+
+    fun sendCode() {
+        viewModel.sendCode(identifier)
+    }
+
+    fun resendCode() {
+        viewModel.resend()
+    }
+
+    fun resetPassword() {
+        viewModel.resetPassword()
     }
 
     Column(
@@ -113,18 +126,26 @@ fun ForgotPasswordScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
-            ZolieCircleBackButton(onClick = onBack)
+            ZolieCircleBackButton(
+                onClick = {
+                    when (step) {
+                        ForgotStep.IDENTIFIER -> onBack()
+                        ForgotStep.CODE -> backToIdentifier()
+                        ForgotStep.DONE -> onBackToLogin(sentIdentifier)
+                    }
+                }
+            )
 
             Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
 
-            // Warm Icon Tile
+            val done = step == ForgotStep.DONE
             val iconTileBg by animateColorAsState(
-                targetValue = if (resetSent) colors.infoContainer else colors.sunContainer,
+                targetValue = if (done) colors.infoContainer else colors.sunContainer,
                 animationSpec = tween(ZolieMotion.STANDARD_MS),
                 label = "forgotIconTileBg"
             )
             val iconTint by animateColorAsState(
-                targetValue = if (resetSent) colors.statusSuccess else colors.textPrimary,
+                targetValue = if (done) colors.statusSuccess else colors.textPrimary,
                 animationSpec = tween(ZolieMotion.STANDARD_MS),
                 label = "forgotIconTint"
             )
@@ -136,14 +157,18 @@ fun ForgotPasswordScreen(
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
-                    targetState = resetSent,
+                    targetState = step,
                     transitionSpec = {
                         fadeIn(tween(ZolieMotion.TAB_MS)) togetherWith fadeOut(tween(ZolieMotion.FAST_MS))
                     },
                     label = "forgotIcon"
-                ) { sent ->
+                ) { current ->
                     Icon(
-                        imageVector = if (sent) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
+                        imageVector = when (current) {
+                            ForgotStep.IDENTIFIER -> Icons.Outlined.Lock
+                            ForgotStep.CODE -> Icons.Outlined.MarkEmailRead
+                            ForgotStep.DONE -> Icons.Outlined.CheckCircle
+                        },
                         contentDescription = null,
                         tint = iconTint,
                         modifier = Modifier.size(28.dp)
@@ -154,92 +179,156 @@ fun ForgotPasswordScreen(
             Spacer(modifier = Modifier.height(ZolieSpacing.xl))
 
             AnimatedContent(
-                targetState = resetSent,
+                targetState = step,
                 transitionSpec = {
                     (slideInVertically(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing)) { it / 8 } +
                         fadeIn(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing))) togetherWith
                         fadeOut(tween(ZolieMotion.FAST_MS, easing = FastOutSlowInEasing))
                 },
                 label = "forgotBody"
-            ) { sent ->
+            ) { current ->
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (sent) {
-                        Text(
-                            text = stringResource(R.string.forgot_sent_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = colors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-                        Text(
-                            text = if (!displayEmail.isNullOrBlank()) {
-                                stringResource(R.string.forgot_sent_body, displayEmail.orEmpty())
-                            } else {
-                                stringResource(R.string.forgot_sent_body_generic)
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.textSecondary
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.forgot_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = colors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-                        Text(
-                            text = stringResource(R.string.forgot_subtitle),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.textSecondary
-                        )
-
-                        Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
-
-                        ZolieTextField(
-                            value = identifier,
-                            onValueChange = {
-                                identifier = it
-                                errorMessage = null
-                            },
-                            label = stringResource(R.string.login_identifier_label),
-                            placeholder = stringResource(R.string.signup_email_hint),
-                            enabled = !isLoading,
-                            errorText = errorMessage,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Mail,
-                                    contentDescription = null,
-                                    tint = colors.textTertiary
-                                )
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Email,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(onDone = { submitReset() })
-                        )
-
-                        Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-
-                        // Info Tip Banner
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(ZolieRadius.md))
-                                .background(colors.infoContainer)
-                                .padding(ZolieSpacing.lg),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                                contentDescription = null,
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(ZolieSpacing.md))
+                    when (current) {
+                        ForgotStep.IDENTIFIER -> {
                             Text(
-                                text = stringResource(R.string.forgot_info_hint),
-                                style = MaterialTheme.typography.bodySmall,
+                                text = stringResource(R.string.forgot_title),
+                                style = MaterialTheme.typography.headlineMedium,
                                 color = colors.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                            Text(
+                                text = stringResource(R.string.forgot_subtitle),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textSecondary
+                            )
+
+                            Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
+
+                            ZolieTextField(
+                                value = identifier,
+                                onValueChange = {
+                                    identifier = it
+                                    viewModel.clearIdentifierError()
+                                },
+                                label = stringResource(R.string.login_identifier_label),
+                                placeholder = stringResource(R.string.signup_email_hint),
+                                enabled = !isSending,
+                                errorText = identifierError,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Mail,
+                                        contentDescription = null,
+                                        tint = colors.textTertiary
+                                    )
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Email,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = { if (identifier.isNotBlank()) sendCode() }
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(ZolieSpacing.lg))
+                            EmailCodeInfoBanner()
+                        }
+
+                        ForgotStep.CODE -> {
+                            Text(
+                                text = stringResource(R.string.forgot_code_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                            Text(
+                                text = emailCodeSentText(viewModel.displayEmail, viewModel.expiresMinutes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textSecondary
+                            )
+
+                            Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
+
+                            EmailCodeEntry(
+                                code = code,
+                                onCodeChange = viewModel::updateCode,
+                                resendSeconds = resendSeconds,
+                                onResend = ::resendCode,
+                                enabled = !isResetting,
+                                resendEnabled = !isSending && !isResetting,
+                                helperText = null,
+                                errorText = codeError,
+                                onDone = {}
+                            )
+
+                            Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+
+                            ZolieTextField(
+                                value = newPassword,
+                                onValueChange = viewModel::updateNewPassword,
+                                label = stringResource(R.string.new_password_new),
+                                placeholder = stringResource(R.string.signup_password_hint),
+                                helperText = if (AuthValidator.isStrongPassword(newPassword)) {
+                                    stringResource(R.string.new_password_strong)
+                                } else {
+                                    null
+                                },
+                                helperColor = colors.statusSuccess,
+                                reserveSupportingSpace = true,
+                                isPassword = true,
+                                enabled = !isResetting,
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Next
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(ZolieSpacing.xs))
+
+                            val confirmMismatch = confirmPassword.isNotEmpty() && confirmPassword != newPassword
+                            ZolieTextField(
+                                value = confirmPassword,
+                                onValueChange = viewModel::updateConfirmPassword,
+                                label = stringResource(R.string.new_password_confirm),
+                                placeholder = stringResource(R.string.signup_confirm_password_hint),
+                                errorText = if (confirmMismatch) mismatchText else null,
+                                reserveSupportingSpace = true,
+                                isPassword = true,
+                                enabled = !isResetting,
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { if (canReset) resetPassword() })
+                            )
+
+                            if (!formError.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(ZolieSpacing.md))
+                                Text(
+                                    text = formError.orEmpty(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.statusError
+                                )
+                            }
+                        }
+
+                        ForgotStep.DONE -> {
+                            Text(
+                                text = stringResource(R.string.forgot_done_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                            Text(
+                                text = stringResource(R.string.forgot_done_body),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textSecondary
                             )
                         }
                     }
@@ -247,9 +336,8 @@ fun ForgotPasswordScreen(
             }
         }
 
-        // Bottom Actions
         AnimatedContent(
-            targetState = resetSent,
+            targetState = step,
             transitionSpec = {
                 fadeIn(tween(ZolieMotion.STANDARD_MS)) togetherWith fadeOut(tween(ZolieMotion.FAST_MS))
             },
@@ -257,40 +345,66 @@ fun ForgotPasswordScreen(
                 .fillMaxWidth()
                 .padding(vertical = ZolieSpacing.lg),
             label = "forgotBottomActions"
-        ) { sent ->
+        ) { current ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (sent) {
-                    ZolieButton(
-                        text = stringResource(R.string.forgot_back_login),
-                        onClick = onBack,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ZolieButtonStyle.Primary,
-                        size = ZolieButtonSize.Pill
-                    )
-                } else {
-                    ZolieButton(
-                        text = stringResource(R.string.forgot_send_link),
-                        onClick = ::submitReset,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ZolieButtonStyle.Primary,
-                        size = ZolieButtonSize.Pill,
-                        loading = isLoading,
-                        enabled = identifier.isNotBlank()
-                    )
-                    Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-                    Text(
-                        text = stringResource(R.string.forgot_back_login),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textLink,
-                        modifier = Modifier
-                            .clickable(onClick = onBack)
-                            .padding(vertical = ZolieSpacing.xs)
-                    )
+                when (current) {
+                    ForgotStep.IDENTIFIER -> {
+                        ZolieButton(
+                            text = stringResource(R.string.phone_send_code),
+                            onClick = ::sendCode,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = ZolieButtonStyle.Primary,
+                            size = ZolieButtonSize.Pill,
+                            loading = isSending,
+                            enabled = identifier.isNotBlank()
+                        )
+                        Spacer(modifier = Modifier.height(ZolieSpacing.lg))
+                        BottomTextLink(text = stringResource(R.string.forgot_back_login), onClick = onBack)
+                    }
+
+                    ForgotStep.CODE -> {
+                        ZolieButton(
+                            text = stringResource(R.string.forgot_reset_cta),
+                            onClick = ::resetPassword,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = ZolieButtonStyle.Primary,
+                            size = ZolieButtonSize.Pill,
+                            loading = isResetting,
+                            enabled = canReset && !isSending
+                        )
+                        Spacer(modifier = Modifier.height(ZolieSpacing.lg))
+                        BottomTextLink(
+                            text = stringResource(R.string.forgot_different_account),
+                            onClick = { if (!isResetting) backToIdentifier() }
+                        )
+                    }
+
+                    ForgotStep.DONE -> {
+                        ZolieButton(
+                            text = stringResource(R.string.forgot_back_login),
+                            onClick = { onBackToLogin(sentIdentifier) },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = ZolieButtonStyle.Primary,
+                            size = ZolieButtonSize.Pill
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BottomTextLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+        color = ZolieTheme.colors.textLink,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = ZolieSpacing.xs)
+    )
 }

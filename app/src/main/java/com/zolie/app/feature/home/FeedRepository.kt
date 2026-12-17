@@ -29,37 +29,49 @@ class FeedRepository(
     }
 }
 
+enum class RelativeTimeUnit {
+    NOW,
+    MINUTES,
+    HOURS,
+    DAYS,
+    WEEKS
+}
+
+data class RelativeTime(
+    val unit: RelativeTimeUnit,
+    val value: Long
+)
+
 object RelativeTimeFormatter {
     private val ISO_PATTERNS = listOf(
         "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
         "yyyy-MM-dd'T'HH:mm:ss'Z'"
     )
 
-    fun format(isoInstant: String, nowMillis: Long = System.currentTimeMillis()): String {
-        val parsedMillis = parseIsoMillis(isoInstant) ?: return ""
+    fun relativeTime(isoInstant: String, nowMillis: Long = System.currentTimeMillis()): RelativeTime? {
+        val parsedMillis = parseIsoMillis(isoInstant) ?: return null
         val diffSeconds = ((nowMillis - parsedMillis) / 1000L).coerceAtLeast(0L)
         return when {
-            diffSeconds < 60L -> "now"
-            diffSeconds < 3600L -> "${diffSeconds / 60L}m"
-            diffSeconds < 86_400L -> "${diffSeconds / 3600L}h"
-            diffSeconds < 604_800L -> "${diffSeconds / 86_400L}d"
-            else -> "${diffSeconds / 604_800L}w"
+            diffSeconds < 60L -> RelativeTime(RelativeTimeUnit.NOW, 0L)
+            diffSeconds < 3600L -> RelativeTime(RelativeTimeUnit.MINUTES, diffSeconds / 60L)
+            diffSeconds < 86_400L -> RelativeTime(RelativeTimeUnit.HOURS, diffSeconds / 3600L)
+            diffSeconds < 604_800L -> RelativeTime(RelativeTimeUnit.DAYS, diffSeconds / 86_400L)
+            else -> RelativeTime(RelativeTimeUnit.WEEKS, diffSeconds / 604_800L)
         }
     }
 
     fun format(context: Context, isoInstant: String, nowMillis: Long = System.currentTimeMillis()): String {
-        val parsedMillis = parseIsoMillis(isoInstant) ?: return ""
-        val diffSeconds = ((nowMillis - parsedMillis) / 1000L).coerceAtLeast(0L)
-        return when {
-            diffSeconds < 60L -> context.getString(R.string.time_now)
-            diffSeconds < 3600L -> context.getString(R.string.time_minutes_short, diffSeconds / 60L)
-            diffSeconds < 86_400L -> context.getString(R.string.time_hours_short, diffSeconds / 3600L)
-            diffSeconds < 604_800L -> context.getString(R.string.time_days_short, diffSeconds / 86_400L)
-            else -> context.getString(R.string.time_weeks_short, diffSeconds / 604_800L)
+        val time = relativeTime(isoInstant, nowMillis) ?: return ""
+        return when (time.unit) {
+            RelativeTimeUnit.NOW -> context.getString(R.string.time_now)
+            RelativeTimeUnit.MINUTES -> context.getString(R.string.time_minutes_short, time.value)
+            RelativeTimeUnit.HOURS -> context.getString(R.string.time_hours_short, time.value)
+            RelativeTimeUnit.DAYS -> context.getString(R.string.time_days_short, time.value)
+            RelativeTimeUnit.WEEKS -> context.getString(R.string.time_weeks_short, time.value)
         }
     }
 
-    private fun parseIsoMillis(raw: String): Long? {
+    fun parseIsoMillis(raw: String): Long? {
         val trimmed = raw.trim()
         // Trim fractional nanoseconds down to milliseconds for SimpleDateFormat on API 24+
         val normalized = trimmed.replace(Regex("\\.(\\d{3})\\d+Z$"), ".$1Z")

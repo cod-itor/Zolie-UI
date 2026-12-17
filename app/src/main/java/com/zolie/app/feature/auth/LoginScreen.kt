@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.GoogleSignInHelper
@@ -68,19 +71,24 @@ fun LoginScreen(
     rememberedLogin: String?,
     onBack: () -> Unit,
     onForgotPassword: () -> Unit,
+    onLogInWithEmailCode: (typedIdentifier: String) -> Unit,
     onCreateAccount: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    prefillIdentifier: String? = null,
+    onPrefillConsumed: () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val viewModel = viewModel { LoginViewModel(authRepository, sessionManager) }
 
     var identifier by rememberSaveable { mutableStateOf("") }
     var initializedRemembered by rememberSaveable { mutableStateOf(false) }
-    var password by rememberSaveable { mutableStateOf("") }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    var isLoading by rememberSaveable { mutableStateOf(false) }
-    var isGoogleLoading by rememberSaveable { mutableStateOf(false) }
+    var isPickingGoogleAccount by remember { mutableStateOf(false) }
+    val password = viewModel.password
+    val isLoading = viewModel.isLoading
+    val isGoogleLoading = viewModel.isGoogleLoading || isPickingGoogleAccount
+    val errorMessage = viewModel.error?.resolveMessage(context)
 
     LaunchedEffect(rememberedLogin) {
         if (!initializedRemembered && !rememberedLogin.isNullOrBlank()) {
@@ -89,49 +97,32 @@ fun LoginScreen(
         }
     }
 
-    fun submitLogin() {
-        if (isLoading || isGoogleLoading) return
-        errorMessage = null
-        scope.launch {
-            isLoading = true
-            when (val result = authRepository.loginWithIdentifier(identifier, password)) {
-                is ApiResult.Success -> {
-                    when (val sessionResult = sessionManager.onFirebaseSignedIn(result.data)) {
-                        is ApiResult.Success -> {}
-                        is ApiResult.Failure -> errorMessage = sessionResult.error.resolveMessage(context)
-                    }
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = result.error.resolveMessage(context)
-                }
-            }
-            isLoading = false
+    LaunchedEffect(prefillIdentifier) {
+        if (!prefillIdentifier.isNullOrBlank()) {
+            identifier = prefillIdentifier
+            viewModel.clearPassword()
+            viewModel.clearError()
+            initializedRemembered = true
+            onPrefillConsumed()
         }
+    }
+
+    fun submitLogin() {
+        viewModel.login(identifier)
     }
 
     fun submitGoogleLogin() {
         if (isLoading || isGoogleLoading) return
-        errorMessage = null
+        viewModel.clearError()
         val activityContext = context.findActivity() ?: context
         scope.launch {
-            isGoogleLoading = true
-            when (val tokenResult = googleSignInHelper.requestIdToken(activityContext)) {
-                is ApiResult.Success -> {
-                    when (val authResult = authRepository.signInWithGoogleIdToken(tokenResult.data)) {
-                        is ApiResult.Success -> {
-                            when (val sessionResult = sessionManager.onFirebaseSignedIn(authResult.data)) {
-                                is ApiResult.Success -> {}
-                                is ApiResult.Failure -> errorMessage = sessionResult.error.resolveMessage(context)
-                            }
-                        }
-                        is ApiResult.Failure -> errorMessage = authResult.error.resolveMessage(context)
-                    }
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = tokenResult.error.resolveMessage(context)
-                }
+            isPickingGoogleAccount = true
+            val tokenResult = googleSignInHelper.requestIdToken(activityContext)
+            isPickingGoogleAccount = false
+            when (tokenResult) {
+                is ApiResult.Success -> viewModel.signInWithGoogle(tokenResult.data)
+                is ApiResult.Failure -> viewModel.showError(tokenResult.error)
             }
-            isGoogleLoading = false
         }
     }
 
@@ -172,7 +163,7 @@ fun LoginScreen(
                 value = identifier,
                 onValueChange = {
                     identifier = it
-                    errorMessage = null
+                    viewModel.clearError()
                 },
                 label = stringResource(R.string.login_identifier_label),
                 placeholder = stringResource(R.string.login_identifier_placeholder),
@@ -194,10 +185,7 @@ fun LoginScreen(
 
             ZolieTextField(
                 value = password,
-                onValueChange = {
-                    password = it
-                    errorMessage = null
-                },
+                onValueChange = viewModel::updatePassword,
                 label = stringResource(R.string.login_password_label),
                 placeholder = stringResource(R.string.login_password_placeholder),
                 enabled = !isLoading && !isGoogleLoading,
@@ -246,6 +234,25 @@ fun LoginScreen(
                 size = ZolieButtonSize.Pill,
                 loading = isLoading,
                 enabled = !isGoogleLoading && identifier.isNotBlank() && password.isNotEmpty()
+            )
+
+            Spacer(modifier = Modifier.height(ZolieSpacing.md))
+
+            ZolieButton(
+                text = stringResource(R.string.login_with_email_code),
+                onClick = { onLogInWithEmailCode(identifier) },
+                modifier = Modifier.fillMaxWidth(),
+                style = ZolieButtonStyle.Tonal,
+                size = ZolieButtonSize.Pill,
+                enabled = !isLoading && !isGoogleLoading,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Mail,
+                        contentDescription = null,
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             )
 
             Spacer(modifier = Modifier.height(ZolieSpacing.xxl))

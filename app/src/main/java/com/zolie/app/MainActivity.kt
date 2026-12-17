@@ -1,5 +1,6 @@
 package com.zolie.app
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -10,12 +11,17 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.core.push.PushIntents
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ZolieApp).container
+        container.pushNotifier.ensureChannels(this)
+        if (savedInstanceState == null) {
+            handlePushIntent(intent)
+        }
 
         setContent {
             val themeMode by container.preferences.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
@@ -23,6 +29,18 @@ class MainActivity : AppCompatActivity() {
                 ZolieRoot(container = container)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePushIntent(intent)
+    }
+
+    private fun handlePushIntent(intent: Intent?) {
+        val payload = PushIntents.read(intent) ?: return
+        (application as ZolieApp).container.pushRouter.open(payload)
+        intent?.let(PushIntents::clear)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

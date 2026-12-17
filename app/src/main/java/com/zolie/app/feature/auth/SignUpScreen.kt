@@ -45,7 +45,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.AuthValidator
@@ -81,7 +81,6 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private enum class UsernameStatus {
     IDLE,
@@ -104,9 +103,9 @@ fun SignUpScreen(
     val colors = ZolieTheme.colors
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
-    val scope = rememberCoroutineScope()
     val isKhmer = LocaleController.current() == AppLocale.KHMER
     val isCompleteProfile = existingFirebaseAccount != null
+    val viewModel = viewModel { SignUpViewModel(authRepository, sessionManager, isCompleteProfile) }
 
     val prefillParts = existingFirebaseAccount?.displayName
         ?.trim()
@@ -119,32 +118,48 @@ fun SignUpScreen(
     var usernameStatus by rememberSaveable { mutableStateOf(UsernameStatus.IDLE) }
     var usernameCheckTrigger by rememberSaveable { mutableIntStateOf(0) }
     var email by rememberSaveable { mutableStateOf(existingFirebaseAccount?.email.orEmpty()) }
-    var password by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var birthYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var birthMonth by rememberSaveable { mutableStateOf<Int?>(null) }
     var birthDay by rememberSaveable { mutableStateOf<Int?>(null) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    var isSubmitting by rememberSaveable { mutableStateOf(false) }
-    var hasUnsyncedFirebaseAccount by rememberSaveable {
-        mutableStateOf(isCompleteProfile || authRepository.currentAccount() != null)
-    }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    val password = viewModel.password
+    val confirmPassword = viewModel.confirmPassword
+    val isSubmitting = viewModel.isSubmitting
+    val hasUnsyncedFirebaseAccount = viewModel.hasUnsyncedFirebaseAccount
+    val errorMessage = localError ?: viewModel.error?.resolveMessage(context)
 
     val errorNameText = stringResource(R.string.signup_error_name)
     val errorBirthdayText = stringResource(R.string.signup_error_birthday)
     val errorPasswordMismatchText = stringResource(R.string.new_password_mismatch)
 
+    fun clearErrors() {
+        localError = null
+        viewModel.clearError()
+    }
+
     fun handleBack() {
-        if (!isCompleteProfile && (hasUnsyncedFirebaseAccount || authRepository.currentAccount() != null)) {
-            authRepository.signOutFirebase()
-            hasUnsyncedFirebaseAccount = false
-        }
+        viewModel.abandonUnsyncedAccount()
         onBack()
     }
 
-    BackHandler(enabled = !isCompleteProfile && hasUnsyncedFirebaseAccount) {
+    BackHandler(enabled = !isCompleteProfile && hasUnsyncedFirebaseAccount && !viewModel.awaitingEmailVerification) {
         handleBack()
+    }
+
+    if (viewModel.awaitingEmailVerification) {
+        BackHandler(enabled = !viewModel.isFinishing) {
+            viewModel.finishSignUp()
+        }
+        EmailVerificationScreen(
+            authRepository = authRepository,
+            onVerified = viewModel::finishSignUp,
+            onLater = viewModel::finishSignUp,
+            hostError = viewModel.finishError?.resolveMessage(context),
+            hostBusy = viewModel.isFinishing,
+            modifier = modifier
+        )
+        return
     }
 
     // Live Debounced Username Check
@@ -182,15 +197,15 @@ fun SignUpScreen(
             .filter { it.isNotEmpty() }
             .joinToString(" ")
         if (fullName.isEmpty()) {
-            errorMessage = errorNameText
+            localError = errorNameText
             return
         }
         if (selectedBirthDate == null) {
-            errorMessage = errorBirthdayText
+            localError = errorBirthdayText
             return
         }
         if (!isCompleteProfile && authRepository.currentAccount() == null && password != confirmPassword) {
-            errorMessage = errorPasswordMismatchText
+            localError = errorPasswordMismatchText
             return
         }
         val profileValidationError = authRepository.validateProfileSync(
@@ -200,39 +215,11 @@ fun SignUpScreen(
             termsAccepted = true
         )
         if (profileValidationError != null) {
-            errorMessage = profileValidationError.resolveMessage(context)
+            localError = profileValidationError.resolveMessage(context)
             return
         }
-
-        errorMessage = null
-        scope.launch {
-            isSubmitting = true
-            // Step 1: Ensure Firebase account exists (only after all local Step 2 checks pass)
-            if (authRepository.currentAccount() == null) {
-                val created = authRepository.signUpWithEmail(email, password)
-                if (created is ApiResult.Failure) {
-                    errorMessage = created.error.resolveMessage(context)
-                    isSubmitting = false
-                    return@launch
-                }
-                hasUnsyncedFirebaseAccount = true
-            }
-            // Step 2: Sync profile to Zolie-Api
-            when (val synced = authRepository.syncProfile(
-                username = username,
-                displayName = fullName,
-                birthDate = selectedBirthDate,
-                termsAccepted = true
-            )) {
-                is ApiResult.Success -> {
-                    sessionManager.onProfileSynced(synced.data, showInterests = true)
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = synced.error.resolveMessage(context)
-                }
-            }
-            isSubmitting = false
-        }
+        clearErrors()
+        viewModel.submit(username = username, fullName = fullName, email = email, birthDate = selectedBirthDate)
     }
 
     Column(
@@ -284,7 +271,7 @@ fun SignUpScreen(
                     value = firstName,
                     onValueChange = {
                         firstName = it
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.signup_first_name),
                     placeholder = stringResource(R.string.signup_first_name_hint),
@@ -296,7 +283,7 @@ fun SignUpScreen(
                     value = lastName,
                     onValueChange = {
                         lastName = it
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.signup_last_name),
                     placeholder = stringResource(R.string.signup_last_name_hint),
@@ -325,7 +312,7 @@ fun SignUpScreen(
                 value = username,
                 onValueChange = {
                     username = it.replace(" ", "")
-                    errorMessage = null
+                    clearErrors()
                 },
                 label = stringResource(R.string.signup_username),
                 placeholder = stringResource(R.string.signup_username_hint),
@@ -379,7 +366,7 @@ fun SignUpScreen(
                     value = email,
                     onValueChange = {
                         email = it
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.signup_email),
                     placeholder = stringResource(R.string.signup_email_hint),
@@ -402,8 +389,8 @@ fun SignUpScreen(
                 ZolieTextField(
                     value = password,
                     onValueChange = {
-                        password = it
-                        errorMessage = null
+                        viewModel.updatePassword(it)
+                        localError = null
                     },
                     label = stringResource(R.string.signup_password),
                     placeholder = stringResource(R.string.signup_password_hint),
@@ -428,8 +415,8 @@ fun SignUpScreen(
                 ZolieTextField(
                     value = confirmPassword,
                     onValueChange = {
-                        confirmPassword = it
-                        errorMessage = null
+                        viewModel.updateConfirmPassword(it)
+                        localError = null
                     },
                     label = stringResource(R.string.new_password_confirm),
                     placeholder = stringResource(R.string.signup_confirm_password_hint),
@@ -565,7 +552,7 @@ fun SignUpScreen(
                             birthYear = picked.year
                             birthMonth = picked.month
                             birthDay = picked.day
-                            errorMessage = null
+                            clearErrors()
                         }
                         showDatePicker = false
                     }

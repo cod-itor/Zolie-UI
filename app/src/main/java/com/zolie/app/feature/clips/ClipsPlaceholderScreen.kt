@@ -64,7 +64,8 @@ fun ClipsPlaceholderScreen(
             )
             ZolieHeaderIconButton(
                 icon = Icons.Outlined.Search,
-                onClick = { onShowMessage(searchMsg) }
+                onClick = { onShowMessage(searchMsg) },
+                contentDescription = stringResource(R.string.a11y_search)
             )
         }
 
