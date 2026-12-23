@@ -184,7 +184,7 @@ fun ZolieDock(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.home_coming_soon_create),
+                contentDescription = stringResource(R.string.composer_title),
                 tint = colors.brandOnPrimary,
                 modifier = Modifier.size(28.dp)
             )

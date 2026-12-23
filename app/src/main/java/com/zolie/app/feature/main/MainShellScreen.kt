@@ -15,6 +15,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.R
 import com.zolie.app.core.auth.FirebaseAuthAccount
 import com.zolie.app.core.designsystem.theme.ZolieMotion
@@ -30,11 +32,17 @@ import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.preferences.ThemeMode
 import com.zolie.app.feature.auth.AuthRoutes
 import com.zolie.app.feature.auth.GuestPromptSheet
 import com.zolie.app.feature.clips.ClipsPlaceholderScreen
+import com.zolie.app.feature.home.ActivityScreen
+import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
+import com.zolie.app.feature.home.MessagesScreen
+import com.zolie.app.feature.home.SearchScreen
+import com.zolie.app.feature.home.StoryViewerOverlay
 import com.zolie.app.feature.profile.EditProfileScreen
 import com.zolie.app.feature.profile.ProfileScreen
 import com.zolie.app.feature.settings.AccountScreen
@@ -45,8 +53,12 @@ import com.zolie.app.feature.settings.SettingsScreen
 import com.zolie.app.feature.sneh.SnehPlaceholderScreen
 import kotlinx.coroutines.launch
 
-private enum class MainOverlay(val depth: Int) {
-    NONE(0),
+private enum class MainOverlay(val depth: Int, val allowGuest: Boolean = false) {
+    NONE(0, allowGuest = true),
+    SEARCH(1, allowGuest = true),
+    MESSAGES(1),
+    ACTIVITY(1),
+    CREATE_POST(1),
     EDIT_PROFILE(1),
     SETTINGS(1),
     ACCOUNT(2),
@@ -67,12 +79,18 @@ fun MainShellScreen(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val demoState by container.demoStore.state.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var overlay by rememberSaveable { mutableStateOf(MainOverlay.NONE) }
     var showGuestPrompt by rememberSaveable { mutableStateOf(false) }
+    var openStoryIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var initialChatId by rememberSaveable { mutableStateOf<String?>(null) }
+    var newestCreatedPost by remember { mutableStateOf<PostDto?>(null) }
+    var postsRefreshKey by rememberSaveable { mutableIntStateOf(0) }
 
-    val createSoonMsg = stringResource(R.string.home_coming_soon_create)
+    val postedToast = stringResource(R.string.composer_posted_toast)
+    val storyReplyToast = stringResource(R.string.story_reply_sent)
     val deleteScheduledMsg = stringResource(R.string.delete_scheduled_toast)
 
     fun showMessage(message: String) {
@@ -83,19 +101,31 @@ fun MainShellScreen(
     }
 
     fun navigateOverlayBack() {
+        if (openStoryIndex != null) {
+            openStoryIndex = null
+            return
+        }
         overlay = when (overlay) {
             MainOverlay.CHANGE_PASSWORD, MainOverlay.DELETE_ACCOUNT -> MainOverlay.ACCOUNT
             MainOverlay.ACCOUNT, MainOverlay.PRIVACY -> MainOverlay.SETTINGS
-            MainOverlay.SETTINGS, MainOverlay.EDIT_PROFILE -> MainOverlay.NONE
+            MainOverlay.SETTINGS,
+            MainOverlay.EDIT_PROFILE,
+            MainOverlay.CREATE_POST,
+            MainOverlay.SEARCH,
+            MainOverlay.MESSAGES,
+            MainOverlay.ACTIVITY -> {
+                initialChatId = null
+                MainOverlay.NONE
+            }
             MainOverlay.NONE -> MainOverlay.NONE
         }
     }
 
-    BackHandler(enabled = overlay != MainOverlay.NONE) {
+    BackHandler(enabled = overlay != MainOverlay.NONE || openStoryIndex != null) {
         navigateOverlayBack()
     }
 
-    val activeOverlay = if (me == null) MainOverlay.NONE else overlay
+    val activeOverlay = if (me == null && !overlay.allowGuest) MainOverlay.NONE else overlay
 
     Box(
         modifier = modifier
@@ -105,11 +135,13 @@ fun MainShellScreen(
         AnimatedContent(
             targetState = activeOverlay,
             transitionSpec = {
+                val isModalTarget = targetState == MainOverlay.EDIT_PROFILE || targetState == MainOverlay.CREATE_POST
+                val isModalInitial = initialState == MainOverlay.EDIT_PROFILE || initialState == MainOverlay.CREATE_POST
                 val transform = when {
-                    targetState == MainOverlay.EDIT_PROFILE -> {
+                    isModalTarget -> {
                         ZolieMotion.modalEnter() togetherWith ZolieMotion.modalBackgroundExit()
                     }
-                    initialState == MainOverlay.EDIT_PROFILE -> {
+                    isModalInitial -> {
                         ZolieMotion.modalBackgroundEnter() togetherWith ZolieMotion.modalExit()
                     }
                     targetState.depth > initialState.depth -> {
@@ -128,7 +160,7 @@ fun MainShellScreen(
             modifier = Modifier.fillMaxSize(),
             label = "mainOverlayTransition"
         ) { currentOverlay ->
-            if (currentOverlay == MainOverlay.NONE || me == null) {
+            if (currentOverlay == MainOverlay.NONE) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // 4-Tab Root Shell
                     AnimatedContent(
@@ -140,18 +172,30 @@ fun MainShellScreen(
                             MainTab.HOME -> {
                                 HomeScreen(
                                     feedRepository = container.feedRepository,
+                                    demoStore = container.demoStore,
                                     me = me,
+                                    newestCreatedPost = newestCreatedPost,
                                     onLogInClick = { onNavigateToAuth(AuthRoutes.LOGIN) },
                                     onRequireAuth = { showGuestPrompt = true },
                                     onProfileClick = { selectedTab = MainTab.ME },
+                                    onOpenSearch = { overlay = MainOverlay.SEARCH },
+                                    onOpenMessages = {
+                                        initialChatId = null
+                                        overlay = MainOverlay.MESSAGES
+                                    },
+                                    onOpenActivity = { overlay = MainOverlay.ACTIVITY },
+                                    onOpenStory = { idx -> openStoryIndex = idx },
                                     onShowMessage = ::showMessage
                                 )
                             }
 
                             MainTab.CLIPS -> {
                                 ClipsPlaceholderScreen(
-                                    isGuest = me == null,
+                                    me = me,
+                                    feedRepository = container.feedRepository,
+                                    demoStore = container.demoStore,
                                     onRequireAuth = { showGuestPrompt = true },
+                                    onOpenSearch = { overlay = MainOverlay.SEARCH },
                                     onShowMessage = ::showMessage
                                 )
                             }
@@ -159,7 +203,12 @@ fun MainShellScreen(
                             MainTab.SNEH -> {
                                 SnehPlaceholderScreen(
                                     me = me,
+                                    demoStore = container.demoStore,
                                     onRequireAuth = { showGuestPrompt = true },
+                                    onOpenSnehChat = { convId ->
+                                        initialChatId = convId
+                                        overlay = MainOverlay.MESSAGES
+                                    },
                                     onShowMessage = ::showMessage
                                 )
                             }
@@ -168,7 +217,10 @@ fun MainShellScreen(
                                 ProfileScreen(
                                     me = me,
                                     authRepository = container.authRepository,
+                                    feedRepository = container.feedRepository,
+                                    demoStore = container.demoStore,
                                     sessionManager = container.sessionManager,
+                                    postsRefreshKey = postsRefreshKey,
                                     onRequireAuth = { showGuestPrompt = true },
                                     onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
                                     onOpenSettings = { overlay = MainOverlay.SETTINGS },
@@ -192,45 +244,97 @@ fun MainShellScreen(
                             selectedTab = selectedTab,
                             onSelectTab = { selectedTab = it },
                             onCreateClick = {
-                                if (me == null) showGuestPrompt = true else showMessage(createSoonMsg)
+                                if (me == null) showGuestPrompt = true else overlay = MainOverlay.CREATE_POST
                             }
                         )
                     }
                 }
             } else {
-                // Full-Screen Profile / Settings Overlays (no Dock)
+                // Full-Screen Overlays (no Dock)
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (currentOverlay) {
-                        MainOverlay.EDIT_PROFILE -> {
-                            EditProfileScreen(
-                                me = me,
+                        MainOverlay.SEARCH -> {
+                            SearchScreen(
+                                feedRepository = container.feedRepository,
                                 profileRepository = container.profileRepository,
-                                sessionManager = container.sessionManager,
-                                onClose = { overlay = MainOverlay.NONE },
-                                onSaved = { msg ->
+                                demoStore = container.demoStore,
+                                isGuest = me == null,
+                                onRequireAuth = { showGuestPrompt = true },
+                                onBack = { overlay = MainOverlay.NONE }
+                            )
+                        }
+
+                        MainOverlay.MESSAGES -> {
+                            MessagesScreen(
+                                demoStore = container.demoStore,
+                                initialConversationId = initialChatId,
+                                onBack = {
+                                    initialChatId = null
                                     overlay = MainOverlay.NONE
-                                    showMessage(msg)
                                 }
                             )
                         }
 
-                        MainOverlay.SETTINGS -> {
-                            SettingsScreen(
-                                me = me,
-                                themeMode = themeMode,
-                                preferences = container.preferences,
-                                profileRepository = container.profileRepository,
-                                sessionManager = container.sessionManager,
-                                onBack = { overlay = MainOverlay.NONE },
-                                onOpenAccount = { overlay = MainOverlay.ACCOUNT },
-                                onOpenPrivacy = { overlay = MainOverlay.PRIVACY },
-                                onLogOut = onLogOut,
-                                onShowMessage = ::showMessage
+                        MainOverlay.ACTIVITY -> {
+                            ActivityScreen(
+                                demoStore = container.demoStore,
+                                onBack = { overlay = MainOverlay.NONE }
                             )
                         }
 
+                        MainOverlay.CREATE_POST -> {
+                            if (me != null) {
+                                CreatePostScreen(
+                                    me = me,
+                                    feedRepository = container.feedRepository,
+                                    profileRepository = container.profileRepository,
+                                    onClose = { overlay = MainOverlay.NONE },
+                                    onPostCreated = { created ->
+                                        newestCreatedPost = created
+                                        postsRefreshKey += 1
+                                        overlay = MainOverlay.NONE
+                                        selectedTab = MainTab.HOME
+                                        showMessage(postedToast)
+                                        scope.launch { container.sessionManager.refreshSession() }
+                                    }
+                                )
+                            }
+                        }
+
+                        MainOverlay.EDIT_PROFILE -> {
+                            if (me != null) {
+                                EditProfileScreen(
+                                    me = me,
+                                    profileRepository = container.profileRepository,
+                                    sessionManager = container.sessionManager,
+                                    onClose = { overlay = MainOverlay.NONE },
+                                    onSaved = { msg ->
+                                        overlay = MainOverlay.NONE
+                                        showMessage(msg)
+                                    }
+                                )
+                            }
+                        }
+
+                        MainOverlay.SETTINGS -> {
+                            if (me != null) {
+                                SettingsScreen(
+                                    me = me,
+                                    themeMode = themeMode,
+                                    preferences = container.preferences,
+                                    profileRepository = container.profileRepository,
+                                    sessionManager = container.sessionManager,
+                                    onBack = { overlay = MainOverlay.NONE },
+                                    onOpenAccount = { overlay = MainOverlay.ACCOUNT },
+                                    onOpenPrivacy = { overlay = MainOverlay.PRIVACY },
+                                    onLogOut = onLogOut,
+                                    onShowMessage = ::showMessage
+                                )
+                            }
+                        }
+
                         MainOverlay.ACCOUNT -> {
-                            if (account != null) {
+                            if (account != null && me != null) {
                                 AccountScreen(
                                     account = account,
                                     me = me,
@@ -248,13 +352,15 @@ fun MainShellScreen(
                         }
 
                         MainOverlay.PRIVACY -> {
-                            PrivacyScreen(
-                                me = me,
-                                profileRepository = container.profileRepository,
-                                sessionManager = container.sessionManager,
-                                onBack = { overlay = MainOverlay.SETTINGS },
-                                onShowMessage = ::showMessage
-                            )
+                            if (me != null) {
+                                PrivacyScreen(
+                                    me = me,
+                                    profileRepository = container.profileRepository,
+                                    sessionManager = container.sessionManager,
+                                    onBack = { overlay = MainOverlay.SETTINGS },
+                                    onShowMessage = ::showMessage
+                                )
+                            }
                         }
 
                         MainOverlay.CHANGE_PASSWORD -> {
@@ -299,6 +405,19 @@ fun MainShellScreen(
                     )
                 }
             }
+        }
+
+        val storyIdx = openStoryIndex
+        if (storyIdx != null) {
+            StoryViewerOverlay(
+                stories = demoState.stories,
+                initialIndex = storyIdx,
+                isGuest = me == null,
+                onMarkSeen = { container.demoStore.markStorySeen(it) },
+                onRequireAuth = { showGuestPrompt = true },
+                onSendReply = { showMessage(storyReplyToast) },
+                onClose = { openStoryIndex = null }
+            )
         }
     }
 

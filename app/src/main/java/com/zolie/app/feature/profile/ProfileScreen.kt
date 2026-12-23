@@ -34,14 +34,18 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,10 +58,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.designsystem.components.DeletionPendingCard
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
@@ -72,17 +78,24 @@ import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
+import com.zolie.app.feature.home.CommentsSheet
+import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.home.HomePostCard
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     me: MeDto?,
     authRepository: AuthRepository,
+    feedRepository: FeedRepository,
+    demoStore: DemoContentStore,
     sessionManager: SessionManager,
+    postsRefreshKey: Int,
     onRequireAuth: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -108,10 +121,32 @@ fun ProfileScreen(
         return
     }
 
+    val demoState by demoStore.state.collectAsStateWithLifecycle()
     var cancellingDeletion by rememberSaveable { mutableStateOf(false) }
-    val savedSoonMsg = stringResource(R.string.profile_saved_soon)
+    var myPosts by remember(me.id) { mutableStateOf<List<PostDto>>(emptyList()) }
+    var savedApiPosts by remember(me.id) { mutableStateOf<List<PostDto>>(emptyList()) }
+    var showSavedSheet by rememberSaveable { mutableStateOf(false) }
+    var commentTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+
     val shareTemplate = stringResource(R.string.profile_share_text, me.username)
     val deletionCancelledMsg = stringResource(R.string.profile_deletion_cancelled)
+    val postDeletedMsg = stringResource(R.string.post_deleted_toast)
+
+    LaunchedEffect(me.id, postsRefreshKey) {
+        when (val res = feedRepository.listUserPosts(me.id)) {
+            is ApiResult.Success -> myPosts = res.data.items
+            is ApiResult.Failure -> {}
+        }
+    }
+
+    LaunchedEffect(showSavedSheet) {
+        if (showSavedSheet) {
+            when (val res = feedRepository.listSaved()) {
+                is ApiResult.Success -> savedApiPosts = res.data.items.mapNotNull { it.post }
+                is ApiResult.Failure -> {}
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -134,10 +169,10 @@ fun ProfileScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { onShowMessage(savedSoonMsg) }) {
+            IconButton(onClick = { showSavedSheet = true }) {
                 Icon(
                     imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.profile_saved_title),
                     tint = colors.iconDefault
                 )
             }
@@ -352,7 +387,7 @@ fun ProfileScreen(
                 ) {
                     ProfileStat(count = me.followerCount, label = stringResource(R.string.profile_followers))
                     ProfileStat(count = me.followingCount, label = stringResource(R.string.profile_following))
-                    ProfileStat(count = me.postCount, label = stringResource(R.string.profile_posts))
+                    ProfileStat(count = maxOf(me.postCount, myPosts.size), label = stringResource(R.string.profile_posts))
                 }
 
                 // Places I Love
@@ -395,8 +430,83 @@ fun ProfileScreen(
                     }
                 }
 
-                // New Profile Empty State & Onboarding Checklist
-                if (me.postCount == 0) {
+                // User's Real Posts or Onboarding Checklist
+                if (myPosts.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+                    Text(
+                        text = stringResource(R.string.profile_posts_section),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary
+                    )
+                    Spacer(modifier = Modifier.height(ZolieSpacing.md))
+                    Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
+                        myPosts.forEach { post ->
+                            HomePostCard(
+                                post = post,
+                                isKhmer = isKhmer,
+                                onLikeClick = {
+                                    scope.launch {
+                                        when (val res = feedRepository.toggleLike(post.id, post.likedByMe)) {
+                                            is ApiResult.Success -> {
+                                                myPosts = myPosts.map {
+                                                    if (it.id == post.id) it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount) else it
+                                                }
+                                            }
+                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+                                        }
+                                    }
+                                },
+                                onCommentClick = { commentTargetId = post.id },
+                                onShareClick = {
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            context.getString(R.string.post_share_text, post.author.username, post.caption.orEmpty())
+                                        )
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, null))
+                                },
+                                onBookmarkClick = {
+                                    scope.launch {
+                                        when (val res = feedRepository.toggleSave(post.id, post.savedByMe)) {
+                                            is ApiResult.Success -> {
+                                                myPosts = myPosts.map {
+                                                    if (it.id == post.id) it.copy(savedByMe = res.data.saved) else it
+                                                }
+                                            }
+                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+                                        }
+                                    }
+                                },
+                                onVotePollOption = { optId ->
+                                    scope.launch {
+                                        when (val res = feedRepository.votePoll(post.id, optId)) {
+                                            is ApiResult.Success -> {
+                                                myPosts = myPosts.map {
+                                                    if (it.id == post.id) it.copy(poll = res.data) else it
+                                                }
+                                            }
+                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+                                        }
+                                    }
+                                },
+                                onDeleteClick = {
+                                    scope.launch {
+                                        when (val res = feedRepository.deletePost(post.id)) {
+                                            is ApiResult.Success -> {
+                                                myPosts = myPosts.filterNot { it.id == post.id }
+                                                sessionManager.refreshSession()
+                                                onShowMessage(postDeletedMsg)
+                                            }
+                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
                     Spacer(modifier = Modifier.height(ZolieSpacing.xl))
                     Column(
                         modifier = Modifier
@@ -455,6 +565,84 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    if (showSavedSheet) {
+        val mergedSaved = (savedApiPosts + demoState.posts.filter { it.savedByMe }).distinctBy { it.id }
+        ModalBottomSheet(
+            onDismissRequest = { showSavedSheet = false },
+            containerColor = colors.surfaceDefault
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ZolieSpacing.lg)
+                    .padding(bottom = ZolieSpacing.xxl)
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_saved_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary
+                )
+                Spacer(modifier = Modifier.height(ZolieSpacing.md))
+                if (mergedSaved.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.profile_saved_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(vertical = ZolieSpacing.xl)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+                    ) {
+                        mergedSaved.forEach { savedPost ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(ZolieRadius.lg))
+                                    .background(colors.surfaceContainer)
+                                    .padding(ZolieSpacing.md)
+                            ) {
+                                Text(
+                                    text = "${savedPost.author.displayName} · @${savedPost.author.username}",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.textPrimary
+                                )
+                                if (!savedPost.caption.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = savedPost.caption,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val activeCommentId = commentTargetId
+    if (activeCommentId != null) {
+        CommentsSheet(
+            targetId = activeCommentId,
+            me = me,
+            feedRepository = feedRepository,
+            demoStore = demoStore,
+            onRequireAuth = onRequireAuth,
+            onCommentAdded = {
+                myPosts = myPosts.map {
+                    if (it.id == activeCommentId) it.copy(commentCount = it.commentCount + 1) else it
+                }
+            },
+            onDismiss = { commentTargetId = null }
+        )
     }
 }
 

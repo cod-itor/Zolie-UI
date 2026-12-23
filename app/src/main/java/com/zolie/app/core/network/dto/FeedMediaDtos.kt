@@ -111,3 +111,69 @@ data class EligibilityDto(
     val eligible: Boolean,
     val reason: String? = null
 )
+
+@Serializable
+data class PollRequestDto(
+    val options: List<String>,
+    val allowMultiple: Boolean = false,
+    val showResultsBeforeVoting: Boolean = false
+)
+
+@Serializable
+data class CreatePostRequestDto(
+    val type: String,
+    val caption: String? = null,
+    val mediaIds: List<String>? = null,
+    val poll: PollRequestDto? = null,
+    val visibility: String = "public",
+    val placeId: String? = null
+)
+
+@Serializable
+data class ReactionRequestDto(
+    val reaction: String? = null
+)
+
+@Serializable
+data class LikeResponseDto(
+    val liked: Boolean = false,
+    val reaction: String? = null,
+    val likeCount: Int = 0
+)
+
+@Serializable
+data class SaveResponseDto(
+    val saved: Boolean = false
+)
+
+@Serializable
+data class CommentDto(
+    val id: String,
+    val author: UserSummaryDto,
+    val text: String,
+    val parentId: String? = null,
+    val replyCount: Int = 0,
+    val likeCount: Int = 0,
+    val likedByMe: Boolean = false,
+    val isMine: Boolean = false,
+    val isAuthor: Boolean = false,
+    val createdAt: String
+)
+
+@Serializable
+data class CreateCommentRequestDto(
+    val text: String,
+    val parentId: String? = null
+)
+
+@Serializable
+data class PollVoteRequestDto(
+    val optionId: String
+)
+
+@Serializable
+data class SavedItemDto(
+    val type: String,
+    val post: PostDto? = null,
+    val addedAt: String? = null
+)

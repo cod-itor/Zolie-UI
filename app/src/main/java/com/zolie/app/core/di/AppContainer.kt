@@ -6,6 +6,7 @@ import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.FirebaseAuthGateway
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.network.NetworkClient
 import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.AuthApi
@@ -13,6 +14,8 @@ import com.zolie.app.core.network.api.FeedApi
 import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.api.MediaApi
 import com.zolie.app.core.network.api.PlacesApi
+import com.zolie.app.core.network.api.PostsApi
+import com.zolie.app.core.network.api.SearchApi
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.UserPreferencesStore
 import com.zolie.app.feature.home.FeedRepository
@@ -42,8 +45,12 @@ class AppContainer(context: Context) {
     val accountApi: AccountApi = retrofit.create(AccountApi::class.java)
     val interestsApi: InterestsApi = retrofit.create(InterestsApi::class.java)
     val feedApi: FeedApi = retrofit.create(FeedApi::class.java)
+    val postsApi: PostsApi = retrofit.create(PostsApi::class.java)
+    val searchApi: SearchApi = retrofit.create(SearchApi::class.java)
     val mediaApi: MediaApi = retrofit.create(MediaApi::class.java)
     val placesApi: PlacesApi = retrofit.create(PlacesApi::class.java)
+
+    val demoStore: DemoContentStore = DemoContentStore(appContext.packageName)
 
     val authRepository: AuthRepository = AuthRepository(
         authGateway = authGateway,
@@ -60,7 +67,9 @@ class AppContainer(context: Context) {
 
     val feedRepository: FeedRepository = FeedRepository(
         feedApi = feedApi,
-        json = json
+        json = json,
+        postsApi = postsApi,
+        searchApi = searchApi
     )
 
     val profileRepository: ProfileRepository = ProfileRepository(

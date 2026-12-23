@@ -1,12 +1,15 @@
 package com.zolie.app.feature.home
 
+import android.content.Intent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +28,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.LocationOn
@@ -64,13 +72,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.demo.DemoContentStore
+import com.zolie.app.core.demo.DemoStory
+import com.zolie.app.core.demo.HomeFeedFilter
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
@@ -98,10 +111,16 @@ private enum class HomeBodyState { LOADING, OFFLINE, CONTENT }
 @Composable
 fun HomeScreen(
     feedRepository: FeedRepository,
+    demoStore: DemoContentStore,
     me: MeDto?,
+    newestCreatedPost: PostDto?,
     onLogInClick: () -> Unit,
     onRequireAuth: () -> Unit,
     onProfileClick: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenMessages: () -> Unit,
+    onOpenActivity: () -> Unit,
+    onOpenStory: (Int) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -110,19 +129,26 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val isGuest = me == null
     val isKhmer = LocaleController.current() == AppLocale.KHMER
+    val demoState by demoStore.state.collectAsStateWithLifecycle()
 
-    var posts by remember { mutableStateOf<List<PostDto>>(emptyList()) }
+    var apiPosts by remember { mutableStateOf<List<PostDto>>(emptyList()) }
     var nextCursor by rememberSaveable { mutableStateOf<String?>(null) }
     var isInitialLoading by rememberSaveable { mutableStateOf(true) }
     var isRefreshing by rememberSaveable { mutableStateOf(false) }
     var isLoadingMore by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeFilter by rememberSaveable { mutableStateOf(HomeFeedFilter.FOR_YOU) }
+    var commentTargetId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val searchMsg = stringResource(R.string.home_coming_soon_search)
-    val inboxMsg = stringResource(R.string.home_coming_soon_inbox)
-    val activityMsg = stringResource(R.string.home_coming_soon_activity)
-    val interactMsg = stringResource(R.string.home_coming_soon_interact)
-    val tabSoonMsg = stringResource(R.string.home_coming_soon_tab)
+    val savedToast = stringResource(R.string.post_saved_toast)
+    val unsavedToast = stringResource(R.string.post_unsaved_toast)
+    val deletedToast = stringResource(R.string.post_deleted_toast)
+
+    LaunchedEffect(newestCreatedPost?.id) {
+        if (newestCreatedPost != null && apiPosts.none { it.id == newestCreatedPost.id }) {
+            apiPosts = listOf(newestCreatedPost) + apiPosts
+        }
+    }
 
     fun loadInitial(refresh: Boolean) {
         scope.launch {
@@ -134,7 +160,7 @@ fun HomeScreen(
             errorMessage = null
             when (val result = feedRepository.loadFeed(isGuest = isGuest)) {
                 is ApiResult.Success -> {
-                    posts = result.data.items
+                    apiPosts = result.data.items
                     nextCursor = result.data.nextCursor
                 }
                 is ApiResult.Failure -> {
@@ -153,7 +179,7 @@ fun HomeScreen(
             isLoadingMore = true
             when (val result = feedRepository.loadFeed(isGuest = isGuest, cursor = cursor)) {
                 is ApiResult.Success -> {
-                    posts = posts + result.data.items
+                    apiPosts = (apiPosts + result.data.items).distinctBy { it.id }
                     nextCursor = result.data.nextCursor
                 }
                 is ApiResult.Failure -> {
@@ -164,11 +190,125 @@ fun HomeScreen(
         }
     }
 
+    fun handleLike(post: PostDto) {
+        if (isGuest) {
+            onRequireAuth()
+            return
+        }
+        if (demoStore.isDemoId(post.id)) {
+            demoStore.toggleDemoPostLike(post.id)
+            return
+        }
+        val prev = post
+        val optimistic = post.copy(
+            likedByMe = !post.likedByMe,
+            likeCount = (post.likeCount + if (post.likedByMe) -1 else 1).coerceAtLeast(0)
+        )
+        apiPosts = apiPosts.map { if (it.id == post.id) optimistic else it }
+        scope.launch {
+            when (val res = feedRepository.toggleLike(post.id, currentlyLiked = prev.likedByMe)) {
+                is ApiResult.Success -> {
+                    apiPosts = apiPosts.map {
+                        if (it.id == post.id) it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount) else it
+                    }
+                }
+                is ApiResult.Failure -> {
+                    apiPosts = apiPosts.map { if (it.id == post.id) prev else it }
+                    onShowMessage(res.error.resolveMessage(context))
+                }
+            }
+        }
+    }
+
+    fun handleSave(post: PostDto) {
+        if (isGuest) {
+            onRequireAuth()
+            return
+        }
+        if (demoStore.isDemoId(post.id)) {
+            val willSave = !post.savedByMe
+            demoStore.toggleDemoPostSave(post.id)
+            onShowMessage(if (willSave) savedToast else unsavedToast)
+            return
+        }
+        val prev = post
+        val willSave = !post.savedByMe
+        apiPosts = apiPosts.map { if (it.id == post.id) it.copy(savedByMe = willSave) else it }
+        scope.launch {
+            when (val res = feedRepository.toggleSave(post.id, currentlySaved = prev.savedByMe)) {
+                is ApiResult.Success -> {
+                    apiPosts = apiPosts.map { if (it.id == post.id) it.copy(savedByMe = res.data.saved) else it }
+                    onShowMessage(if (res.data.saved) savedToast else unsavedToast)
+                }
+                is ApiResult.Failure -> {
+                    apiPosts = apiPosts.map { if (it.id == post.id) prev else it }
+                    onShowMessage(res.error.resolveMessage(context))
+                }
+            }
+        }
+    }
+
+    fun handleVotePoll(post: PostDto, optionId: String) {
+        if (isGuest) {
+            onRequireAuth()
+            return
+        }
+        if (demoStore.isDemoId(post.id)) {
+            demoStore.voteDemoPoll(post.id, optionId)
+            return
+        }
+        scope.launch {
+            when (val res = feedRepository.votePoll(post.id, optionId)) {
+                is ApiResult.Success -> {
+                    apiPosts = apiPosts.map { if (it.id == post.id) it.copy(poll = res.data) else it }
+                }
+                is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+            }
+        }
+    }
+
+    fun handleDeletePost(post: PostDto) {
+        if (demoStore.isDemoId(post.id)) return
+        scope.launch {
+            when (val res = feedRepository.deletePost(post.id)) {
+                is ApiResult.Success -> {
+                    apiPosts = apiPosts.filterNot { it.id == post.id }
+                    onShowMessage(deletedToast)
+                }
+                is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+            }
+        }
+    }
+
+    fun handleShare(post: PostDto) {
+        val shareBody = context.getString(
+            R.string.post_share_text,
+            post.author.username,
+            post.caption.orEmpty().take(120)
+        )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareBody)
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+
     LaunchedEffect(isGuest) {
         loadInitial(refresh = false)
     }
 
+    val combinedPosts = remember(apiPosts, demoState.posts, activeFilter, demoState.followedUsernames) {
+        val all = (apiPosts + demoState.posts).distinctBy { it.id }
+        when (activeFilter) {
+            HomeFeedFilter.FOR_YOU -> all
+            HomeFeedFilter.FRIENDS -> all.filter { it.isMine || it.author.username in demoState.followedUsernames }
+            HomeFeedFilter.NEARBY -> all.filter { it.place != null }
+        }
+    }
+
     val screenBackground = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
+    val hasUnreadMessages = demoState.conversations.any { it.unreadCount > 0 }
+    val hasUnreadActivity = demoState.notifications.any { it.unread }
 
     Column(
         modifier = modifier
@@ -180,14 +320,16 @@ fun HomeScreen(
         if (me != null) {
             SignedInHomeHeader(
                 me = me,
+                hasUnreadMessages = hasUnreadMessages,
+                hasUnreadActivity = hasUnreadActivity,
                 onAvatarClick = onProfileClick,
-                onSearchClick = { onShowMessage(searchMsg) },
-                onInboxClick = { onShowMessage(inboxMsg) },
-                onActivityClick = { onShowMessage(activityMsg) }
+                onSearchClick = onOpenSearch,
+                onInboxClick = onOpenMessages,
+                onActivityClick = onOpenActivity
             )
         } else {
             GuestHomeHeader(
-                onSearchClick = { onShowMessage(searchMsg) },
+                onSearchClick = onOpenSearch,
                 onLogInClick = onLogInClick
             )
         }
@@ -199,8 +341,8 @@ fun HomeScreen(
             modifier = Modifier.weight(1f)
         ) {
             val bodyState = when {
-                isInitialLoading && posts.isEmpty() -> HomeBodyState.LOADING
-                errorMessage != null && posts.isEmpty() -> HomeBodyState.OFFLINE
+                isInitialLoading && apiPosts.isEmpty() -> HomeBodyState.LOADING
+                errorMessage != null && apiPosts.isEmpty() && demoState.posts.isEmpty() -> HomeBodyState.OFFLINE
                 else -> HomeBodyState.CONTENT
             }
 
@@ -210,41 +352,48 @@ fun HomeScreen(
                 label = "homeBodyCrossfade"
             ) { state ->
                 when (state) {
-                    HomeBodyState.LOADING -> {
-                        HomeLoadingSkeleton()
-                    }
-                    HomeBodyState.OFFLINE -> {
-                        HomeOfflineState(
-                            message = errorMessage.orEmpty(),
-                            onRetry = { loadInitial(refresh = false) }
-                        )
-                    }
+                    HomeBodyState.LOADING -> HomeLoadingSkeleton()
+                    HomeBodyState.OFFLINE -> HomeOfflineState(
+                        message = errorMessage.orEmpty(),
+                        onRetry = { loadInitial(refresh = false) }
+                    )
                     HomeBodyState.CONTENT -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
                                 start = ZolieSpacing.lg,
                                 end = ZolieSpacing.lg,
-                                top = ZolieSpacing.sm,
+                                top = ZolieSpacing.xs,
                                 bottom = 120.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
                         ) {
-                            item(key = "feed_tabs") {
-                                FeedFilterBar(
-                                    onFriendsClick = {
-                                        if (isGuest) onRequireAuth() else onShowMessage(tabSoonMsg)
-                                    },
-                                    onNearbyClick = { onShowMessage(tabSoonMsg) }
+                            item(key = "stories_row") {
+                                StoriesStrip(
+                                    stories = demoState.stories,
+                                    onStoryClick = onOpenStory
                                 )
                             }
 
-                            if (posts.isEmpty()) {
+                            item(key = "feed_tabs") {
+                                FeedFilterBar(
+                                    selected = activeFilter,
+                                    onSelect = { filter ->
+                                        if (filter == HomeFeedFilter.FRIENDS && isGuest) {
+                                            onRequireAuth()
+                                        } else {
+                                            activeFilter = filter
+                                        }
+                                    }
+                                )
+                            }
+
+                            if (combinedPosts.isEmpty()) {
                                 item(key = "empty_feed") {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(360.dp)
+                                            .height(320.dp)
                                     ) {
                                         ZolieEmptyState(
                                             icon = Icons.Outlined.Forum,
@@ -256,13 +405,18 @@ fun HomeScreen(
                                     }
                                 }
                             } else {
-                                items(items = posts, key = { it.id }) { post ->
+                                items(items = combinedPosts, key = { it.id }) { post ->
                                     HomePostCard(
                                         post = post,
                                         isKhmer = isKhmer,
-                                        onInteract = {
-                                            if (isGuest) onRequireAuth() else onShowMessage(interactMsg)
-                                        }
+                                        onLikeClick = { handleLike(post) },
+                                        onCommentClick = { commentTargetId = post.id },
+                                        onShareClick = { handleShare(post) },
+                                        onBookmarkClick = { handleSave(post) },
+                                        onVotePollOption = { optId -> handleVotePoll(post, optId) },
+                                        onDeleteClick = if (post.isMine && !demoStore.isDemoId(post.id)) {
+                                            { handleDeletePost(post) }
+                                        } else null
                                     )
                                 }
 
@@ -285,11 +439,84 @@ fun HomeScreen(
             }
         }
     }
+
+    val activeCommentId = commentTargetId
+    if (activeCommentId != null) {
+        CommentsSheet(
+            targetId = activeCommentId,
+            me = me,
+            feedRepository = feedRepository,
+            demoStore = demoStore,
+            onRequireAuth = onRequireAuth,
+            onCommentAdded = {
+                if (!demoStore.isDemoId(activeCommentId)) {
+                    apiPosts = apiPosts.map {
+                        if (it.id == activeCommentId) it.copy(commentCount = it.commentCount + 1) else it
+                    }
+                }
+            },
+            onDismiss = { commentTargetId = null }
+        )
+    }
+}
+
+@Composable
+private fun StoriesStrip(
+    stories: List<DemoStory>,
+    onStoryClick: (Int) -> Unit
+) {
+    val colors = ZolieTheme.colors
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md),
+        contentPadding = PaddingValues(vertical = ZolieSpacing.xs)
+    ) {
+        itemsIndexed(stories, key = { _, s -> s.id }) { index, story ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(68.dp)
+                    .clip(RoundedCornerShape(ZolieRadius.md))
+                    .clickable { onStoryClick(index) }
+                    .padding(vertical = 2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .border(
+                            width = 2.5.dp,
+                            color = if (story.seen) colors.borderDefault else colors.brandPrimary,
+                            shape = CircleShape
+                        )
+                        .padding(4.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = story.imageRes),
+                        contentDescription = story.author.displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = story.author.displayName.substringBefore(" "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
 }
 
 @Composable
 private fun SignedInHomeHeader(
     me: MeDto,
+    hasUnreadMessages: Boolean,
+    hasUnreadActivity: Boolean,
     onAvatarClick: () -> Unit,
     onSearchClick: () -> Unit,
     onInboxClick: () -> Unit,
@@ -330,9 +557,39 @@ private fun SignedInHomeHeader(
         }
         ZolieHeaderIconButton(icon = Icons.Outlined.Search, onClick = onSearchClick)
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        ZolieHeaderIconButton(icon = Icons.Outlined.MailOutline, onClick = onInboxClick)
+        BadgedHeaderIcon(
+            icon = Icons.Outlined.MailOutline,
+            showDot = hasUnreadMessages,
+            onClick = onInboxClick
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        ZolieHeaderIconButton(icon = Icons.Outlined.NotificationsNone, onClick = onActivityClick)
+        BadgedHeaderIcon(
+            icon = Icons.Outlined.NotificationsNone,
+            showDot = hasUnreadActivity,
+            onClick = onActivityClick
+        )
+    }
+}
+
+@Composable
+private fun BadgedHeaderIcon(
+    icon: ImageVector,
+    showDot: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = ZolieTheme.colors
+    Box {
+        ZolieHeaderIconButton(icon = icon, onClick = onClick)
+        if (showDot) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(colors.brandAccent)
+            )
+        }
     }
 }
 
@@ -373,8 +630,8 @@ private fun GuestHomeHeader(
 
 @Composable
 private fun FeedFilterBar(
-    onFriendsClick: () -> Unit,
-    onNearbyClick: () -> Unit
+    selected: HomeFeedFilter,
+    onSelect: (HomeFeedFilter) -> Unit
 ) {
     val colors = ZolieTheme.colors
     Row(
@@ -386,67 +643,85 @@ private fun FeedFilterBar(
             .padding(ZolieSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .clip(CircleShape)
-                .background(colors.brandPrimary)
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.home_tab_for_you),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.brandOnPrimary,
-                maxLines = 1
-            )
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .clip(CircleShape)
-                .clickable(onClick = onFriendsClick)
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.home_tab_friends),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.textSecondary,
-                maxLines = 1
-            )
-        }
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .clip(CircleShape)
-                .clickable(onClick = onNearbyClick)
-                .padding(vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.LocationOn,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.home_tab_nearby),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.textSecondary,
-                maxLines = 1
-            )
-        }
+        FeedFilterItem(
+            label = stringResource(R.string.home_tab_for_you),
+            selected = selected == HomeFeedFilter.FOR_YOU,
+            onClick = { onSelect(HomeFeedFilter.FOR_YOU) },
+            modifier = Modifier.weight(1f)
+        )
+        FeedFilterItem(
+            label = stringResource(R.string.home_tab_friends),
+            selected = selected == HomeFeedFilter.FRIENDS,
+            onClick = { onSelect(HomeFeedFilter.FRIENDS) },
+            modifier = Modifier.weight(1f)
+        )
+        FeedFilterItem(
+            label = stringResource(R.string.home_tab_nearby),
+            selected = selected == HomeFeedFilter.NEARBY,
+            leadingIcon = Icons.Outlined.LocationOn,
+            onClick = { onSelect(HomeFeedFilter.NEARBY) },
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
 @Composable
-private fun HomePostCard(
+private fun FeedFilterItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null
+) {
+    val colors = ZolieTheme.colors
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.brandPrimary else Color.Transparent,
+        animationSpec = tween(ZolieMotion.FAST_MS),
+        label = "feedFilterBg"
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) colors.brandOnPrimary else colors.textSecondary,
+        animationSpec = tween(ZolieMotion.FAST_MS),
+        label = "feedFilterContent"
+    )
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = content,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun HomePostCard(
     post: PostDto,
     isKhmer: Boolean,
-    onInteract: () -> Unit
+    onLikeClick: () -> Unit,
+    onCommentClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onBookmarkClick: () -> Unit,
+    onVotePollOption: (String) -> Unit,
+    onDeleteClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -456,7 +731,7 @@ private fun HomePostCard(
     val placeLabel = post.place?.let { if (isKhmer) it.nameKm else it.nameEn }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .background(colors.surfaceDefault)
@@ -505,6 +780,24 @@ private fun HomePostCard(
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = colors.textPrimary,
                             maxLines = 1
+                        )
+                    }
+                }
+                if (onDeleteClick != null) {
+                    IconButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(ZolieSpacing.sm)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceDefault.copy(alpha = 0.9f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(R.string.account_delete),
+                            tint = colors.statusError,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -571,6 +864,16 @@ private fun HomePostCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (onDeleteClick != null) {
+                    IconButton(onClick = onDeleteClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(R.string.account_delete),
+                            tint = colors.statusError,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -584,24 +887,30 @@ private fun HomePostCard(
             )
         }
 
-        // Poll Options Preview (if present)
+        // Interactive Poll Options
         if (post.poll != null && post.poll.options.isNotEmpty()) {
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
             Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
                 post.poll.options.forEach { option ->
+                    val isVoted = option.id in post.poll.votedOptionIds
+                    val optionBg = if (isVoted) colors.brandPrimaryContainer else colors.surfaceContainer
+                    val optionBorder = if (isVoted) colors.brandPrimary else Color.Transparent
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(ZolieRadius.md))
-                            .background(colors.surfaceContainer)
-                            .clickable(onClick = onInteract)
+                            .background(optionBg)
+                            .border(1.dp, optionBorder, RoundedCornerShape(ZolieRadius.md))
+                            .clickable { onVotePollOption(option.id) }
                             .padding(horizontal = ZolieSpacing.md, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = option.text,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = if (isVoted) FontWeight.SemiBold else FontWeight.Normal
+                            ),
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f)
                         )
@@ -631,28 +940,31 @@ private fun HomePostCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             PostActionChip(
-                icon = Icons.Outlined.FavoriteBorder,
+                icon = if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                iconTint = if (post.likedByMe) colors.brandAccent else colors.iconInactive,
                 count = if (post.hideLikeCount) null else post.likeCount,
-                onClick = onInteract
+                onClick = onLikeClick
             )
             Spacer(modifier = Modifier.width(ZolieSpacing.md))
             PostActionChip(
                 icon = Icons.Outlined.ChatBubbleOutline,
+                iconTint = colors.iconInactive,
                 count = post.commentCount,
-                onClick = onInteract
+                onClick = onCommentClick
             )
             Spacer(modifier = Modifier.width(ZolieSpacing.md))
             PostActionChip(
                 icon = Icons.Outlined.Share,
+                iconTint = colors.iconInactive,
                 count = post.shareCount,
-                onClick = onInteract
+                onClick = onShareClick
             )
             Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onInteract) {
+            IconButton(onClick = onBookmarkClick) {
                 Icon(
-                    imageVector = Icons.Outlined.BookmarkBorder,
+                    imageVector = if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                     contentDescription = null,
-                    tint = colors.iconInactive,
+                    tint = if (post.savedByMe) colors.brandPrimary else colors.iconInactive,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -663,6 +975,7 @@ private fun HomePostCard(
 @Composable
 private fun PostActionChip(
     icon: ImageVector,
+    iconTint: Color,
     count: Int?,
     onClick: () -> Unit
 ) {
@@ -678,7 +991,7 @@ private fun PostActionChip(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = colors.iconInactive,
+            tint = iconTint,
             modifier = Modifier.size(18.dp)
         )
         if (count != null) {
@@ -712,7 +1025,6 @@ private fun HomeLoadingSkeleton() {
             .alpha(pulse),
         verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
     ) {
-        // Tabs Skeleton
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -720,7 +1032,6 @@ private fun HomeLoadingSkeleton() {
                 .clip(CircleShape)
                 .background(colors.surfaceDefault)
         )
-        // Post Card Skeletons
         repeat(2) {
             Column(
                 modifier = Modifier
