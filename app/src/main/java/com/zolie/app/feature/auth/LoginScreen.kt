@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -70,7 +71,7 @@ fun LoginScreen(
     sessionManager: SessionManager,
     rememberedLogin: String?,
     onBack: () -> Unit,
-    onForgotPassword: () -> Unit,
+    onForgotPassword: (typedIdentifier: String) -> Unit,
     onLogInWithEmailCode: (typedIdentifier: String) -> Unit,
     onCreateAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -211,8 +212,9 @@ fun LoginScreen(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = colors.textLink,
                 modifier = Modifier
-                    .clickable(onClick = onForgotPassword)
-                    .padding(vertical = ZolieSpacing.xs)
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .clickable(enabled = !isLoading && !isGoogleLoading) { onForgotPassword(identifier) }
+                    .padding(vertical = ZolieSpacing.md)
             )
 
             if (!errorMessage.isNullOrBlank()) {

@@ -361,6 +361,14 @@
     <string name="error_google_failed">ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។</string>
     <string name="error_api_rate_limited">សំណើច្រើនពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។</string>
     <string name="error_code_invalid">លេខកូដមិនត្រឹមត្រូវទេ។ សូមពិនិត្យអ៊ីមែល ហើយព្យាយាមម្តងទៀត។</string>
+    <string name="code_verified">បានផ្ទៀងផ្ទាត់លេខកូដ</string>
+    <string name="code_retry_in">ព្យាយាមម្តងទៀតក្នុង %1$d:%2$02d</string>
+    <string name="error_code_gone">លេខកូដនេះលែងប្រើបានហើយ។ សូមចុច ផ្ញើលេខកូដម្តងទៀត ដើម្បីទទួលលេខកូដថ្មី។</string>
+    <string name="error_rate_limited_wait">ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ %1$d:%2$02d រួចព្យាយាមម្តងទៀត។</string>
+    <string name="notice_welcome">សូមស្វាគមន៍មកកាន់ Zolie! 🎉</string>
+    <plurals name="error_code_invalid_tries">
+        <item quantity="other">លេខកូដមិនត្រឹមត្រូវទេ។ អ្នកនៅសល់ %1$d ដងទៀត។</item>
+    </plurals>
     <string name="error_code_expired">លេខកូដនេះបានផុតកំណត់ហើយ។ សូមចុច ផ្ញើលេខកូដម្តងទៀត ដើម្បីទទួលលេខកូដថ្មី។</string>
     <string name="error_code_too_many_attempts">បញ្ចូលខុសច្រើនដងពេក។ សូមស្នើសុំលេខកូដថ្មីដើម្បីបន្ត។</string>
     <string name="error_auth_custom_token">មិនអាចបញ្ចប់ការចូលគណនីដោយលេខកូដនេះបានទេ។ សូមស្នើសុំលេខកូដថ្មី ហើយព្យាយាមម្តងទៀត។</string>

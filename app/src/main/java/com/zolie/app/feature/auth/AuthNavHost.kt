@@ -33,6 +33,7 @@ fun AuthNavHost(
     val navController = rememberNavController()
     var loginPrefill by rememberSaveable { mutableStateOf<String?>(null) }
     var emailCodePrefill by rememberSaveable { mutableStateOf<String?>(null) }
+    var forgotPrefill by rememberSaveable { mutableStateOf<String?>(null) }
 
     NavHost(
         navController = navController,
@@ -97,10 +98,13 @@ fun AuthNavHost(
                         }
                     }
                 },
-                onForgotPassword = { navController.navigate(AuthRoutes.FORGOT_PASSWORD) },
+                onForgotPassword = { typedIdentifier ->
+                    forgotPrefill = typedIdentifier.trim().takeIf { it.isNotEmpty() }
+                    navController.navigate(AuthRoutes.FORGOT_PASSWORD) { launchSingleTop = true }
+                },
                 onLogInWithEmailCode = { typedIdentifier ->
                     emailCodePrefill = typedIdentifier.trim().takeIf { it.isNotEmpty() }
-                    navController.navigate(AuthRoutes.EMAIL_CODE_LOGIN)
+                    navController.navigate(AuthRoutes.EMAIL_CODE_LOGIN) { launchSingleTop = true }
                 },
                 onCreateAccount = { navController.navigate(AuthRoutes.SIGN_UP) }
             )
@@ -132,6 +136,7 @@ fun AuthNavHost(
         composable(AuthRoutes.FORGOT_PASSWORD) {
             ForgotPasswordScreen(
                 authRepository = authRepository,
+                initialIdentifier = forgotPrefill,
                 onBack = { navController.popBackStack() },
                 onBackToLogin = { prefillIdentifier ->
                     loginPrefill = prefillIdentifier

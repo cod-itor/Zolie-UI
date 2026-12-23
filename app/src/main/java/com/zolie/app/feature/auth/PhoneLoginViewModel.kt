@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.PhoneOtpEvent
 import com.zolie.app.core.auth.SessionManager
@@ -75,13 +76,16 @@ class PhoneLoginViewModel(
 
     fun verifyCode() {
         val id = verificationId ?: return
-        if (isVerifying) return
+        if (isVerifying || code.length != 6) return
         error = null
         isVerifying = true
         val typedCode = code
         viewModelScope.launch {
             val result = sessionManager.signIn { authRepository.verifyPhoneOtp(id, typedCode) }
-            if (result is ApiResult.Failure) error = result.error
+            if (result is ApiResult.Failure) {
+                error = result.error
+                if (result.error.messageResId in WRONG_CODE_MESSAGES) code = ""
+            }
             isVerifying = false
         }
     }
@@ -116,5 +120,6 @@ class PhoneLoginViewModel(
 
     private companion object {
         const val RESEND_SECONDS = 60
+        val WRONG_CODE_MESSAGES = setOf(R.string.error_auth_invalid_otp, R.string.error_auth_otp_expired)
     }
 }

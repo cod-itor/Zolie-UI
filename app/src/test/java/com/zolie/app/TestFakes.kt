@@ -127,6 +127,9 @@ class RecordingAuthGateway(var account: FirebaseAuthAccount? = null) : AuthGatew
     val customTokens = mutableListOf<String>()
     var signUpCalled = false
     var verifyOtpCalled = false
+    var verifyOtpCalls = 0
+    var verifyOtpResult: ApiResult<FirebaseAuthAccount>? = null
+    var otpEvent: PhoneOtpEvent? = null
     var signedOutCalled = false
     var signOutCount = 0
     var reloadResult: ApiResult<FirebaseAuthAccount?>? = null
@@ -167,10 +170,13 @@ class RecordingAuthGateway(var account: FirebaseAuthAccount? = null) : AuthGatew
         phoneE164: String,
         forceResend: Boolean,
         onEvent: (PhoneOtpEvent) -> Unit
-    ) {}
+    ) {
+        otpEvent?.let(onEvent)
+    }
     override suspend fun verifyPhoneOtp(verificationId: String, code: String): ApiResult<FirebaseAuthAccount> {
         verifyOtpCalled = true
-        return ApiResult.Success(account ?: dummyAccount)
+        verifyOtpCalls++
+        return verifyOtpResult ?: ApiResult.Success(account ?: dummyAccount)
     }
     override suspend fun reauthenticateWithPassword(password: String): ApiResult<Unit> {
         lastReauthPassword = password
@@ -207,6 +213,8 @@ class RecordingAuthApi(
     var lastResetRequest: PasswordResetRequestDto? = null
     val passwordLoginRequests = mutableListOf<PasswordLoginRequestDto>()
     var passwordLoginToken: String = "password-token"
+    val checkRequests = mutableListOf<EmailCodeLoginRequestDto>()
+    var checkHandler: suspend (EmailCodeLoginRequestDto) -> Response<Unit> = { Response.success(Unit) }
     var passwordLoginHandler: (suspend (PasswordLoginRequestDto) -> CustomTokenResponseDto)? = null
 
     val lastPasswordLoginRequest: PasswordLoginRequestDto? get() = passwordLoginRequests.lastOrNull()
@@ -233,6 +241,11 @@ class RecordingAuthApi(
         lastLoginRequest = body
         loginThrows?.let { throw it }
         return CustomTokenResponseDto("custom-token")
+    }
+
+    override suspend fun checkPasswordResetCode(body: EmailCodeLoginRequestDto): Response<Unit> {
+        checkRequests += body
+        return checkHandler(body)
     }
 
     override suspend fun resetPassword(body: PasswordResetRequestDto): Response<Unit> {

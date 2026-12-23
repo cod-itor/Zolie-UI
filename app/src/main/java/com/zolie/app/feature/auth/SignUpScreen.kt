@@ -409,6 +409,13 @@ fun SignUpScreen(
                     )
                 )
 
+                if (!hasUnsyncedFirebaseAccount) {
+                    PasswordStrengthMeter(
+                        password = password,
+                        modifier = Modifier.padding(top = ZolieSpacing.sm)
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(ZolieSpacing.lg))
 
                 val confirmMismatch = confirmPassword.isNotEmpty() && confirmPassword != password

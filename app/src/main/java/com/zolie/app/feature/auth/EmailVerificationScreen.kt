@@ -52,6 +52,7 @@ import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.resolveMessage
+import kotlinx.coroutines.delay
 
 @Composable
 fun EmailVerificationScreen(
@@ -76,7 +77,10 @@ fun EmailVerificationScreen(
     val errorMessage = viewModel.error?.resolveMessage(context) ?: hostError
 
     LaunchedEffect(viewModel.verified) {
-        if (viewModel.verified) onVerified()
+        if (viewModel.verified) {
+            delay(CODE_ACCEPTED_PAUSE_MS)
+            onVerified()
+        }
     }
 
     fun sendCode() {
@@ -154,9 +158,9 @@ fun EmailVerificationScreen(
             Spacer(modifier = Modifier.height(ZolieSpacing.sm))
             Text(
                 text = if (codeSent) {
-                    stringResource(R.string.verify_email_subtitle, sentEmail)
+                    stringResource(R.string.verify_email_subtitle, maskEmail(sentEmail))
                 } else {
-                    stringResource(R.string.verify_email_sending, sentEmail)
+                    stringResource(R.string.verify_email_sending, maskEmail(sentEmail))
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.textSecondary
@@ -180,7 +184,8 @@ fun EmailVerificationScreen(
                         resendEnabled = !isSending && !isVerifying,
                         helperText = null,
                         errorText = errorMessage,
-                        onDone = ::verifyCode
+                        onDone = ::verifyCode,
+                        isSuccess = viewModel.verified
                     )
                     Spacer(modifier = Modifier.height(ZolieSpacing.lg))
                     EmailCodeInfoBanner()

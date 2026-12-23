@@ -64,6 +64,10 @@ interface AuthApi {
     suspend fun loginWithEmailCode(@Body body: EmailCodeLoginRequestDto): CustomTokenResponseDto
 
     @Headers(SKIP_AUTH_HEADER)
+    @POST("auth/password-reset/check")
+    suspend fun checkPasswordResetCode(@Body body: EmailCodeLoginRequestDto): Response<Unit>
+
+    @Headers(SKIP_AUTH_HEADER)
     @POST("auth/password-reset")
     suspend fun resetPassword(@Body body: PasswordResetRequestDto): Response<Unit>
 }

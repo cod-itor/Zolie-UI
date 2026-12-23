@@ -88,6 +88,34 @@ class ApiResultTest {
     }
 
     @Test
+    fun parsesTriesLeftFromInvalidCodeMessages() {
+        fun triesFor(code: String, message: String) =
+            parseErrorBody(json, 422, """{"status":422,"code":"$code","message":"$message"}""").triesLeft
+
+        assertEquals(3, triesFor("INVALID_CODE", "This code is not right. You have 3 tries left."))
+        assertEquals(1, triesFor("INVALID_CODE", "This code is not right. You have 1 try left."))
+        assertNull(triesFor("INVALID_CODE", "This code is not right."))
+        assertNull(triesFor("CODE_EXPIRED", "You have 3 tries left."))
+    }
+
+    @Test
+    fun invalidCodeAskingForANewOneMeansTheCodeIsGone() {
+        val gone = parseErrorBody(
+            json, 422, """{"status":422,"code":"INVALID_CODE","message":"This code is not right. Ask for a new one."}"""
+        )
+        assertTrue(gone.isCodeGone)
+        assertTrue(gone.requiresNewCode)
+        assertNull(gone.triesLeft)
+        assertEquals(R.string.error_code_gone, gone.messageResId)
+
+        val expired = parseErrorBody(
+            json, 422, """{"status":422,"code":"CODE_EXPIRED","message":"Ask for a new one."}"""
+        )
+        assertFalse(expired.isCodeGone)
+        assertEquals(R.string.error_code_expired, expired.messageResId)
+    }
+
+    @Test
     fun invalidCredentialsIsNotAnAuthErrorEvenOn401() {
         val error = parseErrorBody(json, 401, """{"status":401,"code":"INVALID_CREDENTIALS","message":"Wrong"}""")
 

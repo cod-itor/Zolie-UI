@@ -7,7 +7,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -72,19 +72,21 @@ fun ForgotPasswordScreen(
     authRepository: AuthRepository,
     onBack: () -> Unit,
     onBackToLogin: (prefillIdentifier: String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialIdentifier: String? = null
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
     val viewModel = viewModel { ForgotPasswordViewModel(authRepository) }
 
-    var identifier by rememberSaveable { mutableStateOf("") }
+    var identifier by rememberSaveable { mutableStateOf(initialIdentifier.orEmpty()) }
     val step = viewModel.step
     val sentIdentifier = viewModel.sentIdentifier
     val code = viewModel.code
     val newPassword = viewModel.newPassword
     val confirmPassword = viewModel.confirmPassword
     val resendSeconds = viewModel.countdown.seconds
+    val sendWaitSeconds = if (resendSeconds > 0) viewModel.sendBlockedSeconds(identifier) else 0
     val isSending = viewModel.isSending
     val isResetting = viewModel.isResetting
     val identifierError = viewModel.identifierError?.resolveMessage(context)
@@ -169,11 +171,7 @@ fun ForgotPasswordScreen(
 
             AnimatedContent(
                 targetState = step,
-                transitionSpec = {
-                    (slideInVertically(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing)) { it / 8 } +
-                        fadeIn(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing))) togetherWith
-                        fadeOut(tween(ZolieMotion.FAST_MS, easing = FastOutSlowInEasing))
-                },
+                transitionSpec = { sharedAxisTransition() },
                 label = "forgotBody"
             ) { current ->
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -215,7 +213,7 @@ fun ForgotPasswordScreen(
                                     imeAction = ImeAction.Done
                                 ),
                                 keyboardActions = KeyboardActions(
-                                    onDone = { if (identifier.isNotBlank()) viewModel.sendCode(identifier) }
+                                    onDone = { if (identifier.isNotBlank() && sendWaitSeconds == 0) viewModel.sendCode(identifier) }
                                 )
                             )
 
@@ -243,11 +241,12 @@ fun ForgotPasswordScreen(
                                 onCodeChange = viewModel::updateCode,
                                 resendSeconds = resendSeconds,
                                 onResend = viewModel::resend,
-                                enabled = !isSending,
-                                resendEnabled = !isSending,
+                                enabled = !isSending && !viewModel.isChecking,
+                                resendEnabled = !isSending && !viewModel.isChecking,
                                 helperText = null,
                                 errorText = codeError,
-                                onDone = { if (canContinueCode) viewModel.continueToNewPassword() }
+                                onDone = viewModel::continueToNewPassword,
+                                isSuccess = viewModel.codeAccepted
                             )
                         }
 
@@ -363,13 +362,13 @@ fun ForgotPasswordScreen(
                 when (current) {
                     ForgotStep.IDENTIFIER -> {
                         ZolieButton(
-                            text = stringResource(R.string.phone_send_code),
+                            text = sendCodeLabel(sendWaitSeconds),
                             onClick = { viewModel.sendCode(identifier) },
                             modifier = Modifier.fillMaxWidth(),
                             style = ZolieButtonStyle.Primary,
                             size = ZolieButtonSize.Pill,
                             loading = isSending,
-                            enabled = identifier.isNotBlank()
+                            enabled = identifier.isNotBlank() && sendWaitSeconds == 0
                         )
                         Spacer(modifier = Modifier.height(ZolieSpacing.lg))
                         BottomTextLink(text = stringResource(R.string.forgot_back_login), onClick = onBack)
@@ -382,8 +381,8 @@ fun ForgotPasswordScreen(
                             modifier = Modifier.fillMaxWidth(),
                             style = ZolieButtonStyle.Primary,
                             size = ZolieButtonSize.Pill,
-                            loading = isSending,
-                            enabled = canContinueCode && !isSending
+                            loading = viewModel.isChecking,
+                            enabled = canContinueCode && !isSending && !viewModel.isChecking && !viewModel.codeAccepted
                         )
                         Spacer(modifier = Modifier.height(ZolieSpacing.lg))
                         BottomTextLink(
@@ -425,68 +424,14 @@ fun ForgotPasswordScreen(
 }
 
 @Composable
-private fun PasswordStrengthMeter(password: String) {
-    val colors = ZolieTheme.colors
-    val score = rememberPasswordStrengthScore(password)
-    val activeColor = when (score) {
-        0 -> colors.borderDefault
-        1 -> colors.statusError
-        2 -> colors.brandAccent
-        3 -> colors.brandPrimary
-        else -> colors.statusSuccess
-    }
-    val labelRes = when (score) {
-        0, 1 -> R.string.password_strength_weak
-        2 -> R.string.password_strength_fair
-        3 -> R.string.password_strength_good
-        else -> R.string.password_strength_strong
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            repeat(4) { idx ->
-                val filled = idx < score
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(if (filled) activeColor else colors.surfaceContainer)
-                )
-            }
-        }
-        if (password.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = activeColor
-            )
-        }
-    }
-}
-
-private fun rememberPasswordStrengthScore(password: String): Int {
-    if (password.isEmpty()) return 0
-    var score = 0
-    if (password.length >= 8) score++
-    if (password.any { it.isLetter() } && password.any { it.isDigit() }) score++
-    if (password.any { !it.isLetterOrDigit() }) score++
-    if (password.length >= 12 || (password.any { it.isUpperCase() } && password.any { it.isLowerCase() })) score++
-    return score.coerceIn(1, 4)
-}
-
-@Composable
 private fun BottomTextLink(text: String, onClick: () -> Unit) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         color = ZolieTheme.colors.textLink,
         modifier = Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clickable(onClick = onClick)
-            .padding(vertical = ZolieSpacing.xs)
+            .padding(vertical = ZolieSpacing.md)
     )
 }

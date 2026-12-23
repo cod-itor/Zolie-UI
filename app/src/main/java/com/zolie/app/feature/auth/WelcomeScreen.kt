@@ -1,6 +1,7 @@
 package com.zolie.app.feature.auth
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -40,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,6 +67,7 @@ import com.zolie.app.core.designsystem.theme.InterFontFamily
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.preferences.AppLocale
+import kotlinx.coroutines.delay
 
 @Composable
 fun WelcomeScreen(
@@ -112,9 +115,26 @@ fun WelcomeScreen(
 
                 Spacer(modifier = Modifier.height(ZolieSpacing.md))
 
+                val brandEntrance = rememberEntranceProgress(delayMillis = 120)
+                val copyEntrance = rememberEntranceProgress(delayMillis = 260)
+
                 // Brand Row
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ZolieLogo(size = 32.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = brandEntrance
+                        translationY = (1f - brandEntrance) * 12.dp.toPx()
+                    }
+                ) {
+                    ZolieLogo(
+                        size = 32.dp,
+                        modifier = Modifier.graphicsLayer {
+                            val pop = 0.6f + 0.4f * brandEntrance
+                            scaleX = pop
+                            scaleY = pop
+                            rotationZ = (1f - brandEntrance) * -12f
+                        }
+                    )
                     Spacer(modifier = Modifier.width(ZolieSpacing.sm))
                     Text(
                         text = stringResource(R.string.app_name),
@@ -133,6 +153,10 @@ fun WelcomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 94.dp)
+                        .graphicsLayer {
+                            alpha = copyEntrance
+                            translationY = (1f - copyEntrance) * 18.dp.toPx()
+                        }
                 ) {
                     Text(
                         text = stringResource(R.string.welcome_headline),
@@ -413,4 +437,17 @@ private fun FloatingBadgePill(
             )
         }
     }
+}
+
+@Composable
+private fun rememberEntranceProgress(delayMillis: Int): Float {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (delayMillis > 0) delay(delayMillis.toLong())
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
+        )
+    }
+    return progress.value.coerceIn(0f, 1.05f)
 }

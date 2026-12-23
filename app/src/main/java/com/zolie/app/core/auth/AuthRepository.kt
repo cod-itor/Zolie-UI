@@ -245,6 +245,13 @@ class AuthRepository(
         }
     }
 
+    suspend fun checkPasswordResetCode(identifier: String, rawCode: String): ApiResult<Unit> {
+        val code = AuthValidator.normalizeEmailCode(rawCode) ?: return enterCodeFailure()
+        return safeEmptyApiCall(json) {
+            authApi.checkPasswordResetCode(EmailCodeLoginRequestDto(identifier = identifier.trim(), code = code))
+        }
+    }
+
     suspend fun resetPasswordWithCode(
         identifier: String,
         rawCode: String,

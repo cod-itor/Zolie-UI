@@ -12,7 +12,10 @@ import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.AppError
 import com.zolie.app.core.ui.ResendCountdown
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+internal const val CODE_ACCEPTED_PAUSE_MS = 450L
 
 enum class ForgotStep {
     IDENTIFIER,
@@ -25,6 +28,10 @@ class ForgotPasswordViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
     val countdown = ResendCountdown(viewModelScope)
+    private var lastRequestedIdentifier: String? = null
+
+    fun sendBlockedSeconds(identifier: String): Int =
+        if (lastRequestedIdentifier == normalizeTypedIdentifier(identifier)) countdown.seconds else 0
 
     var step by mutableStateOf(ForgotStep.IDENTIFIER)
         private set
@@ -43,6 +50,10 @@ class ForgotPasswordViewModel(
     var isSending by mutableStateOf(false)
         private set
     var isResetting by mutableStateOf(false)
+        private set
+    var isChecking by mutableStateOf(false)
+        private set
+    var codeAccepted by mutableStateOf(false)
         private set
     var identifierError by mutableStateOf<AppError?>(null)
         private set
@@ -69,19 +80,36 @@ class ForgotPasswordViewModel(
     }
 
     fun continueToNewPassword() {
-        if (isSending || isResetting) return
+        val identifier = sentIdentifier ?: return
+        if (isSending || isResetting || isChecking || codeAccepted) return
         if (code.length != AuthValidator.EMAIL_CODE_LENGTH) {
             codeError = AppError.Auth("Enter the 6-digit code.", messageResId = R.string.error_auth_enter_otp)
             return
         }
         codeError = null
         formError = null
-        step = ForgotStep.NEW_PASSWORD
+        isChecking = true
+        val typedCode = code
+        viewModelScope.launch {
+            when (val result = authRepository.checkPasswordResetCode(identifier, typedCode)) {
+                is ApiResult.Success -> {
+                    codeAccepted = true
+                    delay(CODE_ACCEPTED_PAUSE_MS)
+                    step = ForgotStep.NEW_PASSWORD
+                }
+                is ApiResult.Failure -> {
+                    codeError = result.error
+                    if (result.error.isCodeError()) code = ""
+                }
+            }
+            isChecking = false
+        }
     }
 
     fun backToCode() {
         if (isResetting) return
         formError = null
+        codeAccepted = false
         step = ForgotStep.CODE
     }
 
@@ -96,7 +124,8 @@ class ForgotPasswordViewModel(
     }
 
     fun backToIdentifier() {
-        if (isResetting) return
+        if (isResetting || isChecking) return
+        codeAccepted = false
         step = ForgotStep.IDENTIFIER
         code = ""
         codeError = null
@@ -104,7 +133,9 @@ class ForgotPasswordViewModel(
     }
 
     fun sendCode(identifier: String) {
-        if (isSending || isResetting) return
+        if (isSending || isResetting || isChecking) return
+        codeAccepted = false
+        val requested = normalizeTypedIdentifier(identifier)
         identifierError = null
         codeError = null
         isSending = true
@@ -115,13 +146,17 @@ class ForgotPasswordViewModel(
                     sentIdentifier = ticket.identifier
                     displayEmail = ticket.displayEmail
                     expiresMinutes = ticket.expiresInMinutes()
+                    lastRequestedIdentifier = requested
                     countdown.start(ticket.resendAfterSeconds)
                     code = ""
                     formError = null
                     step = ForgotStep.CODE
                 }
                 is ApiResult.Failure -> {
-                    result.error.resendWaitSeconds()?.let { countdown.start(it) }
+                    result.error.resendWaitSeconds()?.let {
+                        lastRequestedIdentifier = requested
+                        countdown.start(it)
+                    }
                     if (step == ForgotStep.CODE) codeError = result.error else identifierError = result.error
                 }
             }
@@ -157,6 +192,7 @@ class ForgotPasswordViewModel(
                     if (result.error.isCodeError()) {
                         codeError = result.error
                         code = ""
+                        codeAccepted = false
                         step = ForgotStep.CODE
                     } else {
                         formError = result.error

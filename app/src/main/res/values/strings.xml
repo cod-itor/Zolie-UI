@@ -361,6 +361,15 @@
     <string name="error_google_failed">Google sign-in failed. Please try again.</string>
     <string name="error_api_rate_limited">Too many requests. Please wait a moment and try again.</string>
     <string name="error_code_invalid">That code is incorrect. Check the email and try again.</string>
+    <string name="code_verified">Code verified</string>
+    <string name="code_retry_in">Try again in %1$d:%2$02d</string>
+    <string name="error_code_gone">This code is no longer valid. Tap Resend code to get a new one.</string>
+    <string name="error_rate_limited_wait">Too many tries. Please wait %1$d:%2$02d and try again.</string>
+    <string name="notice_welcome">Welcome to Zolie! 🎉</string>
+    <plurals name="error_code_invalid_tries">
+        <item quantity="one">That code isn\'t right. You have %1$d try left.</item>
+        <item quantity="other">That code isn\'t right. You have %1$d tries left.</item>
+    </plurals>
     <string name="error_code_expired">This code has expired. Tap Resend code to get a new one.</string>
     <string name="error_code_too_many_attempts">Too many wrong tries. Request a new code to continue.</string>
     <string name="error_auth_custom_token">Couldn\'t finish signing in with this code. Request a new code and try again.</string>
