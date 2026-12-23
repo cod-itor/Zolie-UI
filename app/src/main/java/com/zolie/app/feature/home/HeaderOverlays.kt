@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -396,6 +397,8 @@ fun SearchScreen(
     }
 }
 
+private enum class MessagesFilter { ALL, UNREAD, SNEH, REQUESTS }
+
 @Composable
 fun MessagesScreen(
     demoStore: DemoContentStore,
@@ -405,7 +408,8 @@ fun MessagesScreen(
 ) {
     val colors = ZolieTheme.colors
     val demoState by demoStore.state.collectAsStateWithLifecycle()
-    var showSnehTab by rememberSaveable { mutableStateOf(false) }
+    var activeFilter by rememberSaveable { mutableStateOf(MessagesFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var openConversationId by rememberSaveable { mutableStateOf(initialConversationId) }
 
     val activeConversation = openConversationId?.let { id ->
@@ -429,7 +433,23 @@ fun MessagesScreen(
         return
     }
 
-    val filtered = demoState.conversations.filter { it.isSneh == showSnehTab }
+    val unreadCount = demoState.conversations.count { it.unreadCount > 0 }
+    val filtered = remember(demoState.conversations, activeFilter, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        demoState.conversations
+            .filter { conv ->
+                when (activeFilter) {
+                    MessagesFilter.ALL -> true
+                    MessagesFilter.UNREAD -> conv.unreadCount > 0
+                    MessagesFilter.SNEH -> conv.isSneh
+                    MessagesFilter.REQUESTS -> false
+                }
+            }
+            .filter { conv ->
+                q.isEmpty() || conv.peerName.lowercase().contains(q) ||
+                    conv.messages.any { it.text.lowercase().contains(q) }
+            }
+    }
 
     Column(
         modifier = modifier
@@ -443,43 +463,123 @@ fun MessagesScreen(
             onBack = onBack
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ZolieSpacing.lg)
-                .clip(CircleShape)
-                .background(colors.surfaceContainer)
-                .padding(ZolieSpacing.xs)
+        // Search Bar (Messages v2)
+        Box(modifier = Modifier.padding(horizontal = ZolieSpacing.lg)) {
+            ZolieTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = stringResource(R.string.messages_search_hint),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colors.textTertiary
+                    )
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(ZolieSpacing.md))
+
+        // Active Now Strip (Messages v2)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = ZolieSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (!showSnehTab) colors.brandPrimary else colors.surfaceContainer)
-                    .clickable { showSnehTab = false }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.messages_tab_regular),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (!showSnehTab) colors.brandOnPrimary else colors.textSecondary
-                )
+            item(key = "your_note") {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(64.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.brandPrimaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("☀️", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.messages_your_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (showSnehTab) colors.brandAccent else colors.surfaceContainer)
-                    .clickable { showSnehTab = true }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.messages_tab_sneh),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (showSnehTab) colors.brandOnPrimary else colors.textSecondary
-                )
+            items(demoState.conversations, key = { "active_${it.id}" }) { conv ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .width(64.dp)
+                        .clickable { openConversationId = conv.id }
+                ) {
+                    Box {
+                        if (conv.avatarRes != null) {
+                            Image(
+                                painter = painterResource(id = conv.avatarRes),
+                                contentDescription = conv.peerName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                            )
+                        } else {
+                            UserAvatarCircle(null, conv.peerName, size = 56.dp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(colors.statusSuccess)
+                                .border(2.dp, colors.surfaceBackground, CircleShape)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = conv.peerName.substringBefore(" "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(ZolieSpacing.md))
+
+        // Filter Pills (Messages v2: All | Unread | Sneh | Requests)
+        val filterPills = listOf(
+            MessagesFilter.ALL to stringResource(R.string.messages_filter_all),
+            MessagesFilter.UNREAD to if (unreadCount > 0) "${stringResource(R.string.messages_filter_unread)} $unreadCount" else stringResource(R.string.messages_filter_unread),
+            MessagesFilter.SNEH to stringResource(R.string.messages_tab_sneh),
+            MessagesFilter.REQUESTS to stringResource(R.string.messages_filter_requests)
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = ZolieSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+        ) {
+            items(filterPills, key = { it.first.name }) { (filter, label) ->
+                val selected = activeFilter == filter
+                val activeBg = if (filter == MessagesFilter.SNEH) colors.brandAccent else colors.brandPrimary
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (selected) activeBg else colors.surfaceContainer)
+                        .clickable { activeFilter = filter }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (selected) colors.brandOnPrimary else colors.textSecondary
+                    )
+                }
             }
         }
 
@@ -487,8 +587,8 @@ fun MessagesScreen(
 
         if (filtered.isEmpty()) {
             ZolieEmptyState(
-                icon = if (showSnehTab) Icons.Outlined.FavoriteBorder else Icons.Outlined.Forum,
-                iconTint = if (showSnehTab) colors.brandAccent else colors.brandPrimary,
+                icon = if (activeFilter == MessagesFilter.SNEH) Icons.Outlined.FavoriteBorder else Icons.Outlined.Forum,
+                iconTint = if (activeFilter == MessagesFilter.SNEH) colors.brandAccent else colors.brandPrimary,
                 title = stringResource(R.string.messages_empty),
                 subtitle = "",
                 modifier = Modifier.weight(1f)

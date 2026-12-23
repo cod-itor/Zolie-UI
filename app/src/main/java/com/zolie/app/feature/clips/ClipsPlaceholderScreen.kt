@@ -24,11 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
@@ -50,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -62,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.R
 import com.zolie.app.core.demo.DemoClip
 import com.zolie.app.core.demo.DemoContentStore
+import com.zolie.app.core.designsystem.components.ReactionPillWithPicker
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
@@ -93,21 +91,68 @@ fun ClipsPlaceholderScreen(
 
     val savedToast = stringResource(R.string.post_saved_toast)
     val unsavedToast = stringResource(R.string.post_unsaved_toast)
+    val screenBackground = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
 
     val visibleClips = remember(demoState.clips, followingOnly) {
         if (followingOnly) demoState.clips.filter { it.isFollowingAuthor } else demoState.clips
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(screenBackground)
+            .statusBarsPadding()
     ) {
+        // Header (Clips v2: Title + Tabs + Search)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.tab_clips),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary
+            )
+            Spacer(modifier = Modifier.width(ZolieSpacing.md))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, CircleShape)
+                    .padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ClipHeaderTab(
+                    label = stringResource(R.string.home_tab_for_you),
+                    selected = !followingOnly,
+                    onClick = { followingOnly = false },
+                    modifier = Modifier.weight(1f)
+                )
+                ClipHeaderTab(
+                    label = stringResource(R.string.profile_following),
+                    selected = followingOnly,
+                    onClick = {
+                        if (isGuest) onRequireAuth() else followingOnly = true
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
+            ZolieHeaderIconButton(
+                icon = Icons.Outlined.Search,
+                onClick = onOpenSearch,
+                contentDescription = stringResource(R.string.a11y_search)
+            )
+        }
+
         if (visibleClips.isEmpty()) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
+                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(bottom = 110.dp)
             ) {
                 ZolieEmptyState(
@@ -121,14 +166,19 @@ fun ClipsPlaceholderScreen(
 
             VerticalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) { page ->
                 val clip = visibleClips[page]
-                ClipFullScreenCard(
+                ClipCardPage(
                     clip = clip,
                     isActivePage = pagerState.currentPage == page,
-                    onLike = {
+                    onQuickReact = {
                         if (isGuest) onRequireAuth() else demoStore.toggleClipLike(clip.id)
+                    },
+                    onSelectReaction = { emoji ->
+                        if (isGuest) onRequireAuth() else demoStore.reactToDemoClip(clip.id, emoji)
                     },
                     onComment = { commentClipId = clip.id },
                     onSave = {
@@ -156,44 +206,6 @@ fun ClipsPlaceholderScreen(
                 )
             }
         }
-
-        // Top Overlay Header + Filter Tabs
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.48f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ClipHeaderTab(
-                        label = stringResource(R.string.home_tab_for_you),
-                        selected = !followingOnly,
-                        onClick = { followingOnly = false }
-                    )
-                    ClipHeaderTab(
-                        label = stringResource(R.string.profile_following),
-                        selected = followingOnly,
-                        onClick = {
-                            if (isGuest) onRequireAuth() else followingOnly = true
-                        }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            ZolieHeaderIconButton(
-                icon = Icons.Outlined.Search,
-                onClick = onOpenSearch,
-                contentDescription = stringResource(R.string.a11y_search)
-            )
-        }
     }
 
     val activeCommentId = commentClipId
@@ -214,26 +226,33 @@ fun ClipsPlaceholderScreen(
 private fun ClipHeaderTab(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = if (selected) colors.brandOnPrimary else Color.White.copy(alpha = 0.85f),
-        modifier = Modifier
+    Box(
+        modifier = modifier
             .clip(CircleShape)
             .background(if (selected) colors.brandPrimary else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-    )
+            .padding(vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) colors.brandOnPrimary else colors.textSecondary,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
-private fun ClipFullScreenCard(
+private fun ClipCardPage(
     clip: DemoClip,
     isActivePage: Boolean,
-    onLike: () -> Unit,
+    onQuickReact: () -> Unit,
+    onSelectReaction: (String) -> Unit,
     onComment: () -> Unit,
     onSave: () -> Unit,
     onShare: () -> Unit,
@@ -254,90 +273,63 @@ private fun ClipFullScreenCard(
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { isPaused = !isPaused }
+            .padding(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.xs, bottom = 108.dp)
     ) {
-        Image(
-            painter = painterResource(id = clip.imageRes),
-            contentDescription = clip.caption,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        if (isPaused) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.clips_paused),
-                    tint = Color.White,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-        }
-
-        // Right Action Rail
-        Column(
+        // Rounded Clip Frame (Clips v2)
+        Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = ZolieSpacing.lg, bottom = 126.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
-        ) {
-            ClipRailAction(
-                icon = if (clip.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                tint = if (clip.likedByMe) colors.brandAccent else Color.White,
-                label = formatCount(clip.likeCount),
-                onClick = onLike
-            )
-            ClipRailAction(
-                icon = Icons.Outlined.ChatBubbleOutline,
-                tint = Color.White,
-                label = clip.commentCount.toString(),
-                onClick = onComment
-            )
-            ClipRailAction(
-                icon = if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                tint = if (clip.savedByMe) colors.brandPrimary else Color.White,
-                label = null,
-                onClick = onSave
-            )
-            ClipRailAction(
-                icon = Icons.Outlined.Share,
-                tint = Color.White,
-                label = formatCount(clip.shareCount),
-                onClick = onShare
-            )
-        }
-
-        // Bottom-Left Creator & Caption Card
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = ZolieSpacing.lg, end = 88.dp, bottom = 122.dp)
+                .weight(1f)
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color.Black)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { isPaused = !isPaused }
         ) {
+            Image(
+                painter = painterResource(id = clip.imageRes),
+                contentDescription = clip.caption,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            if (isPaused) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.clips_paused),
+                        tint = Color.White,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+
+            // Bottom Creator & Caption Overlay inside Clip Card
             Surface(
                 shape = RoundedCornerShape(ZolieRadius.lg),
-                color = Color.Black.copy(alpha = 0.58f)
+                color = Color.Black.copy(alpha = 0.58f),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(ZolieSpacing.md)
             ) {
                 Column(modifier = Modifier.padding(ZolieSpacing.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         UserAvatarCircle(
                             avatarUrl = clip.author.avatarUrl,
                             displayName = clip.author.displayName,
-                            size = 34.dp
+                            size = 32.dp
                         )
                         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
                         Text(
@@ -364,29 +356,25 @@ private fun ClipFullScreenCard(
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = clip.caption,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-
-                    Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(
                                 imageVector = Icons.Outlined.MusicNote,
                                 contentDescription = null,
                                 tint = Color.White.copy(alpha = 0.85f),
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -397,85 +385,123 @@ private fun ClipFullScreenCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocationOn,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = clip.placeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocationOn,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Text(
+                                text = clip.placeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.8f),
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+        Spacer(modifier = Modifier.height(10.dp))
 
-            // Playback Progress Bar
+        // Progress Bar (Clips v2)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(colors.borderDefault)
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
+                    .fillMaxWidth(progress.coerceIn(0.02f, 1f))
+                    .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.3f))
+                    .background(colors.brandPrimary)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Horizontal Actions Row below Clip (Clips v2: Reactions pill + Comment + Share + Bookmark)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+        ) {
+            ReactionPillWithPicker(
+                likedByMe = clip.likedByMe,
+                myReaction = clip.myReaction,
+                topReactions = clip.topReactions,
+                count = clip.likeCount,
+                accessibilityLabel = stringResource(R.string.a11y_like),
+                onQuickToggle = onQuickReact,
+                onSelectReaction = onSelectReaction
+            )
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, CircleShape)
+                    .clickable(onClick = onComment)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress.coerceIn(0.02f, 1f))
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(colors.brandPrimary)
+                Icon(
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = stringResource(R.string.a11y_comment),
+                    tint = colors.iconDefault,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = clip.commentCount.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, CircleShape)
+                    .clickable(onClick = onShare)
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = stringResource(R.string.a11y_share),
+                    tint = colors.iconDefault,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.a11y_share),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, CircleShape)
+                    .clickable(onClick = onSave),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription = stringResource(R.string.a11y_save_post),
+                    tint = if (clip.savedByMe) colors.brandPrimary else colors.iconDefault,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
     }
-}
-
-@Composable
-private fun ClipRailAction(
-    icon: ImageVector,
-    tint: Color,
-    label: String?,
-    onClick: () -> Unit
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.52f))
-                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        if (!label.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White
-            )
-        }
-    }
-}
-
-private fun formatCount(count: Int): String = when {
-    count >= 1000 -> String.format("%.1fK", count / 1000f)
-    else -> count.toString()
 }

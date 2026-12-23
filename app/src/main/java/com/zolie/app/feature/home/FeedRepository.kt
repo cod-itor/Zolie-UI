@@ -66,6 +66,16 @@ class FeedRepository(
         }
     }
 
+    suspend fun reactToPost(postId: String, reaction: String): ApiResult<LikeResponseDto> {
+        val api = postsApi ?: return ApiResult.Failure(AppError.Unexpected("Posts API unavailable"))
+        return safeApiCall(json) { api.likePost(postId, ReactionRequestDto(reaction = reaction)) }
+    }
+
+    suspend fun unlikePost(postId: String): ApiResult<LikeResponseDto> {
+        val api = postsApi ?: return ApiResult.Failure(AppError.Unexpected("Posts API unavailable"))
+        return safeApiCall(json) { api.unlikePost(postId) }
+    }
+
     suspend fun toggleSave(postId: String, currentlySaved: Boolean): ApiResult<SaveResponseDto> {
         val api = postsApi ?: return ApiResult.Failure(AppError.Unexpected("Posts API unavailable"))
         return safeApiCall(json) {

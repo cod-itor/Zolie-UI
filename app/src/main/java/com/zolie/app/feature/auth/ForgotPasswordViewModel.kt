@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 enum class ForgotStep {
     IDENTIFIER,
     CODE,
+    NEW_PASSWORD,
     DONE
 }
 
@@ -50,6 +51,9 @@ class ForgotPasswordViewModel(
     var formError by mutableStateOf<AppError?>(null)
         private set
 
+    val canContinueCode: Boolean
+        get() = code.length == AuthValidator.EMAIL_CODE_LENGTH
+
     val canReset: Boolean
         get() = code.length == AuthValidator.EMAIL_CODE_LENGTH &&
             newPassword.length >= AuthValidator.MIN_PASSWORD_LENGTH &&
@@ -62,6 +66,23 @@ class ForgotPasswordViewModel(
     fun updateCode(value: String) {
         code = value
         codeError = null
+    }
+
+    fun continueToNewPassword() {
+        if (isSending || isResetting) return
+        if (code.length != AuthValidator.EMAIL_CODE_LENGTH) {
+            codeError = AppError.Auth("Enter the 6-digit code.", messageResId = R.string.error_auth_enter_otp)
+            return
+        }
+        codeError = null
+        formError = null
+        step = ForgotStep.NEW_PASSWORD
+    }
+
+    fun backToCode() {
+        if (isResetting) return
+        formError = null
+        step = ForgotStep.CODE
     }
 
     fun updateNewPassword(value: String) {
@@ -136,6 +157,7 @@ class ForgotPasswordViewModel(
                     if (result.error.isCodeError()) {
                         codeError = result.error
                         code = ""
+                        step = ForgotStep.CODE
                     } else {
                         formError = result.error
                     }

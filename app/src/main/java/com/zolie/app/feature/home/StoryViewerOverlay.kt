@@ -47,9 +47,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zolie.app.R
 import com.zolie.app.core.demo.DemoStory
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZOLIE_REACTIONS
 import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -146,6 +148,34 @@ fun StoryViewerOverlay(
 
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
 
+            // Quick Reactions Row (Moment v2)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ZOLIE_REACTIONS.take(6).forEach { emoji ->
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .clickable {
+                                if (isGuest) {
+                                    onClose()
+                                    onRequireAuth()
+                                } else {
+                                    onSendReply(emoji)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = emoji, fontSize = 22.sp)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -225,6 +255,34 @@ fun StoryViewerOverlay(
             }
 
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
+
+            // Quick Reactions Row (Moment v2)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ZOLIE_REACTIONS.take(6).forEach { emoji ->
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .clickable {
+                                if (isGuest) {
+                                    onClose()
+                                    onRequireAuth()
+                                } else {
+                                    onSendReply(emoji)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = emoji, fontSize = 22.sp)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -11,8 +11,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,11 +25,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mail
@@ -52,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
-import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
@@ -87,28 +90,22 @@ fun ForgotPasswordScreen(
     val identifierError = viewModel.identifierError?.resolveMessage(context)
     val codeError = viewModel.codeError?.resolveMessage(context)
     val formError = viewModel.formError?.resolveMessage(context)
+    val canContinueCode = viewModel.canContinueCode
     val canReset = viewModel.canReset
 
     val mismatchText = stringResource(R.string.new_password_mismatch)
 
-    fun backToIdentifier() {
-        viewModel.backToIdentifier()
+    fun handleBack() {
+        when (step) {
+            ForgotStep.IDENTIFIER -> onBack()
+            ForgotStep.CODE -> viewModel.backToIdentifier()
+            ForgotStep.NEW_PASSWORD -> viewModel.backToCode()
+            ForgotStep.DONE -> onBackToLogin(sentIdentifier)
+        }
     }
 
     BackHandler(enabled = step != ForgotStep.IDENTIFIER) {
-        if (step == ForgotStep.CODE) backToIdentifier() else onBackToLogin(sentIdentifier)
-    }
-
-    fun sendCode() {
-        viewModel.sendCode(identifier)
-    }
-
-    fun resendCode() {
-        viewModel.resend()
-    }
-
-    fun resetPassword() {
-        viewModel.resetPassword()
+        handleBack()
     }
 
     Column(
@@ -126,15 +123,7 @@ fun ForgotPasswordScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(ZolieSpacing.md))
-            ZolieCircleBackButton(
-                onClick = {
-                    when (step) {
-                        ForgotStep.IDENTIFIER -> onBack()
-                        ForgotStep.CODE -> backToIdentifier()
-                        ForgotStep.DONE -> onBackToLogin(sentIdentifier)
-                    }
-                }
-            )
+            ZolieCircleBackButton(onClick = ::handleBack)
 
             Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
 
@@ -165,7 +154,7 @@ fun ForgotPasswordScreen(
                 ) { current ->
                     Icon(
                         imageVector = when (current) {
-                            ForgotStep.IDENTIFIER -> Icons.Outlined.Lock
+                            ForgotStep.IDENTIFIER, ForgotStep.NEW_PASSWORD -> Icons.Outlined.Lock
                             ForgotStep.CODE -> Icons.Outlined.MarkEmailRead
                             ForgotStep.DONE -> Icons.Outlined.CheckCircle
                         },
@@ -226,7 +215,7 @@ fun ForgotPasswordScreen(
                                     imeAction = ImeAction.Done
                                 ),
                                 keyboardActions = KeyboardActions(
-                                    onDone = { if (identifier.isNotBlank()) sendCode() }
+                                    onDone = { if (identifier.isNotBlank()) viewModel.sendCode(identifier) }
                                 )
                             )
 
@@ -253,28 +242,35 @@ fun ForgotPasswordScreen(
                                 code = code,
                                 onCodeChange = viewModel::updateCode,
                                 resendSeconds = resendSeconds,
-                                onResend = ::resendCode,
-                                enabled = !isResetting,
-                                resendEnabled = !isSending && !isResetting,
+                                onResend = viewModel::resend,
+                                enabled = !isSending,
+                                resendEnabled = !isSending,
                                 helperText = null,
                                 errorText = codeError,
-                                onDone = {}
+                                onDone = { if (canContinueCode) viewModel.continueToNewPassword() }
+                            )
+                        }
+
+                        ForgotStep.NEW_PASSWORD -> {
+                            Text(
+                                text = stringResource(R.string.forgot_new_password_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.textPrimary
+                            )
+                            Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                            Text(
+                                text = stringResource(R.string.forgot_new_password_subtitle),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.textSecondary
                             )
 
-                            Spacer(modifier = Modifier.height(ZolieSpacing.xl))
+                            Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
 
                             ZolieTextField(
                                 value = newPassword,
                                 onValueChange = viewModel::updateNewPassword,
                                 label = stringResource(R.string.new_password_new),
                                 placeholder = stringResource(R.string.signup_password_hint),
-                                helperText = if (AuthValidator.isStrongPassword(newPassword)) {
-                                    stringResource(R.string.new_password_strong)
-                                } else {
-                                    null
-                                },
-                                helperColor = colors.statusSuccess,
-                                reserveSupportingSpace = true,
                                 isPassword = true,
                                 enabled = !isResetting,
                                 leadingIcon = {
@@ -286,9 +282,12 @@ fun ForgotPasswordScreen(
                                 )
                             )
 
-                            Spacer(modifier = Modifier.height(ZolieSpacing.xs))
+                            Spacer(modifier = Modifier.height(ZolieSpacing.md))
+                            PasswordStrengthMeter(password = newPassword)
+                            Spacer(modifier = Modifier.height(ZolieSpacing.lg))
 
                             val confirmMismatch = confirmPassword.isNotEmpty() && confirmPassword != newPassword
+                            val confirmMatches = confirmPassword.isNotEmpty() && confirmPassword == newPassword
                             ZolieTextField(
                                 value = confirmPassword,
                                 onValueChange = viewModel::updateConfirmPassword,
@@ -301,11 +300,22 @@ fun ForgotPasswordScreen(
                                 leadingIcon = {
                                     Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
                                 },
+                                trailingIcon = if (confirmMatches) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Check,
+                                            contentDescription = null,
+                                            tint = colors.statusSuccess
+                                        )
+                                    }
+                                } else null,
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Password,
                                     imeAction = ImeAction.Done
                                 ),
-                                keyboardActions = KeyboardActions(onDone = { if (canReset) resetPassword() })
+                                keyboardActions = KeyboardActions(
+                                    onDone = { if (canReset) viewModel.resetPassword() }
+                                )
                             )
 
                             if (!formError.isNullOrBlank()) {
@@ -354,7 +364,7 @@ fun ForgotPasswordScreen(
                     ForgotStep.IDENTIFIER -> {
                         ZolieButton(
                             text = stringResource(R.string.phone_send_code),
-                            onClick = ::sendCode,
+                            onClick = { viewModel.sendCode(identifier) },
                             modifier = Modifier.fillMaxWidth(),
                             style = ZolieButtonStyle.Primary,
                             size = ZolieButtonSize.Pill,
@@ -367,18 +377,35 @@ fun ForgotPasswordScreen(
 
                     ForgotStep.CODE -> {
                         ZolieButton(
-                            text = stringResource(R.string.forgot_reset_cta),
-                            onClick = ::resetPassword,
+                            text = stringResource(R.string.forgot_otp_verify_cta),
+                            onClick = viewModel::continueToNewPassword,
                             modifier = Modifier.fillMaxWidth(),
                             style = ZolieButtonStyle.Primary,
                             size = ZolieButtonSize.Pill,
-                            loading = isResetting,
-                            enabled = canReset && !isSending
+                            loading = isSending,
+                            enabled = canContinueCode && !isSending
                         )
                         Spacer(modifier = Modifier.height(ZolieSpacing.lg))
                         BottomTextLink(
                             text = stringResource(R.string.forgot_different_account),
-                            onClick = { if (!isResetting) backToIdentifier() }
+                            onClick = { if (!isSending) viewModel.backToIdentifier() }
+                        )
+                    }
+
+                    ForgotStep.NEW_PASSWORD -> {
+                        ZolieButton(
+                            text = stringResource(R.string.forgot_save_password_cta),
+                            onClick = viewModel::resetPassword,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = ZolieButtonStyle.Primary,
+                            size = ZolieButtonSize.Pill,
+                            loading = isResetting,
+                            enabled = canReset && !isResetting
+                        )
+                        Spacer(modifier = Modifier.height(ZolieSpacing.lg))
+                        BottomTextLink(
+                            text = stringResource(R.string.forgot_code_title),
+                            onClick = { if (!isResetting) viewModel.backToCode() }
                         )
                     }
 
@@ -395,6 +422,61 @@ fun ForgotPasswordScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PasswordStrengthMeter(password: String) {
+    val colors = ZolieTheme.colors
+    val score = rememberPasswordStrengthScore(password)
+    val activeColor = when (score) {
+        0 -> colors.borderDefault
+        1 -> colors.statusError
+        2 -> colors.brandAccent
+        3 -> colors.brandPrimary
+        else -> colors.statusSuccess
+    }
+    val labelRes = when (score) {
+        0, 1 -> R.string.password_strength_weak
+        2 -> R.string.password_strength_fair
+        3 -> R.string.password_strength_good
+        else -> R.string.password_strength_strong
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            repeat(4) { idx ->
+                val filled = idx < score
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(if (filled) activeColor else colors.surfaceContainer)
+                )
+            }
+        }
+        if (password.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(labelRes),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = activeColor
+            )
+        }
+    }
+}
+
+private fun rememberPasswordStrengthScore(password: String): Int {
+    if (password.isEmpty()) return 0
+    var score = 0
+    if (password.length >= 8) score++
+    if (password.any { it.isLetter() } && password.any { it.isDigit() }) score++
+    if (password.any { !it.isLetterOrDigit() }) score++
+    if (password.length >= 12 || (password.any { it.isUpperCase() } && password.any { it.isLowerCase() })) score++
+    return score.coerceIn(1, 4)
 }
 
 @Composable

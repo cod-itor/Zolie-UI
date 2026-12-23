@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudOff
@@ -85,8 +86,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.demo.DemoContentStore
+import com.zolie.app.core.demo.DemoEvent
 import com.zolie.app.core.demo.DemoStory
 import com.zolie.app.core.demo.HomeFeedFilter
+import com.zolie.app.core.designsystem.components.ReactionPillWithPicker
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
@@ -173,26 +176,48 @@ fun HomeScreen(
         }
     }
 
-    fun handleLike(post: PostDto) {
+    fun handleReaction(post: PostDto, chosenEmoji: String?) {
         if (isGuest) {
             onRequireAuth()
             return
         }
         if (demoStore.isDemoId(post.id)) {
-            demoStore.toggleDemoPostLike(post.id)
+            if (chosenEmoji != null) {
+                demoStore.reactToDemoPost(post.id, chosenEmoji)
+            } else {
+                demoStore.toggleDemoPostLike(post.id)
+            }
             return
         }
         val prev = post
+        val removing = (chosenEmoji == null && post.likedByMe) || (chosenEmoji != null && post.likedByMe && post.myReaction == chosenEmoji)
+        val nextEmoji = if (removing) null else (chosenEmoji ?: "💜")
+        val countDelta = when {
+            removing -> -1
+            !post.likedByMe -> 1
+            else -> 0
+        }
         val optimistic = post.copy(
-            likedByMe = !post.likedByMe,
-            likeCount = (post.likeCount + if (post.likedByMe) -1 else 1).coerceAtLeast(0)
+            likedByMe = !removing,
+            myReaction = nextEmoji,
+            topReactions = if (nextEmoji != null) (listOf(nextEmoji) + post.topReactions).distinct().take(3) else post.topReactions,
+            likeCount = (post.likeCount + countDelta).coerceAtLeast(0)
         )
         viewModel.updatePost(post.id) { optimistic }
         scope.launch {
-            when (val res = feedRepository.toggleLike(post.id, currentlyLiked = prev.likedByMe)) {
+            val res = if (removing) {
+                feedRepository.unlikePost(post.id)
+            } else {
+                feedRepository.reactToPost(post.id, nextEmoji ?: "💜")
+            }
+            when (res) {
                 is ApiResult.Success -> {
                     viewModel.updatePost(post.id) {
-                        it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount)
+                        it.copy(
+                            likedByMe = res.data.liked,
+                            myReaction = res.data.reaction,
+                            likeCount = res.data.likeCount
+                        )
                     }
                 }
                 is ApiResult.Failure -> {
@@ -348,13 +373,6 @@ fun HomeScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
                         ) {
-                            item(key = "stories_row") {
-                                StoriesStrip(
-                                    stories = demoState.stories,
-                                    onStoryClick = onOpenStory
-                                )
-                            }
-
                             item(key = "feed_tabs") {
                                 FeedFilterBar(
                                     selected = activeFilter,
@@ -364,6 +382,25 @@ fun HomeScreen(
                                         } else {
                                             activeFilter = filter
                                         }
+                                    }
+                                )
+                            }
+
+                            item(key = "stories_row") {
+                                MomentsSection(
+                                    stories = demoState.stories,
+                                    me = me,
+                                    onAddMoment = {
+                                        if (isGuest) onRequireAuth() else onOpenStory(0)
+                                    },
+                                    onStoryClick = onOpenStory
+                                )
+                            }
+
+                            item(key = "festival_banner") {
+                                FestivalBannerCard(
+                                    onJoinClick = {
+                                        if (isGuest) onRequireAuth() else onOpenStory(0)
                                     }
                                 )
                             }
@@ -389,7 +426,8 @@ fun HomeScreen(
                                     HomePostCard(
                                         post = post,
                                         isKhmer = isKhmer,
-                                        onLikeClick = { handleLike(post) },
+                                        onLikeClick = { handleReaction(post, null) },
+                                        onSelectReaction = { emoji -> handleReaction(post, emoji) },
                                         onCommentClick = { commentTargetId = post.id },
                                         onShareClick = { handleShare(post) },
                                         onBookmarkClick = { handleSave(post) },
@@ -398,6 +436,17 @@ fun HomeScreen(
                                             { handleDeletePost(post) }
                                         } else null
                                     )
+                                }
+
+                                if (demoState.events.isNotEmpty()) {
+                                    item(key = "events_section") {
+                                        HappeningNearYouSection(
+                                            events = demoState.events,
+                                            onToggleInterested = { eventId ->
+                                                if (isGuest) onRequireAuth() else demoStore.toggleEventInterested(eventId)
+                                            }
+                                        )
+                                    }
                                 }
 
                                 if (nextCursor != null) {
@@ -439,52 +488,250 @@ fun HomeScreen(
 }
 
 @Composable
-private fun StoriesStrip(
+private fun MomentsSection(
     stories: List<DemoStory>,
+    me: MeDto?,
+    onAddMoment: () -> Unit,
     onStoryClick: (Int) -> Unit
 ) {
     val colors = ZolieTheme.colors
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md),
-        contentPadding = PaddingValues(vertical = ZolieSpacing.xs)
-    ) {
-        itemsIndexed(stories, key = { _, s -> s.id }) { index, story ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .width(68.dp)
-                    .clip(RoundedCornerShape(ZolieRadius.md))
-                    .clickable { onStoryClick(index) }
-                    .padding(vertical = 2.dp)
-            ) {
+    Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.home_moments_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = stringResource(R.string.home_moments_see_all),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.brandPrimary,
+                modifier = Modifier.clickable { if (stories.isNotEmpty()) onStoryClick(0) }
+            )
+        }
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm),
+            contentPadding = PaddingValues(vertical = 2.dp)
+        ) {
+            // Add Moment Card (Home v2)
+            item(key = "add_moment") {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .width(92.dp)
+                        .height(128.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.surfaceDefault)
+                        .border(1.dp, colors.borderDefault, RoundedCornerShape(18.dp))
+                        .clickable(onClick = onAddMoment)
+                        .padding(ZolieSpacing.sm)
+                ) {
+                    Box(contentAlignment = Alignment.BottomEnd) {
+                        UserAvatarCircle(
+                            avatarUrl = me?.avatarUrl,
+                            displayName = me?.displayName ?: "Z",
+                            size = 44.dp
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(colors.brandPrimary)
+                                .border(2.dp, colors.surfaceDefault, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = null,
+                                tint = colors.brandOnPrimary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.home_moments_add),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            itemsIndexed(stories, key = { _, s -> s.id }) { index, story ->
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
+                        .width(92.dp)
+                        .height(128.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .border(
-                            width = 2.5.dp,
+                            width = if (story.seen) 1.dp else 2.5.dp,
                             color = if (story.seen) colors.borderDefault else colors.brandPrimary,
-                            shape = CircleShape
+                            shape = RoundedCornerShape(18.dp)
                         )
-                        .padding(4.dp)
+                        .clickable { onStoryClick(index) }
                 ) {
                     Image(
                         painter = painterResource(id = story.imageRes),
                         contentDescription = story.author.displayName,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
+                        modifier = Modifier.fillMaxSize()
                     )
+                    Surface(
+                        shape = RoundedCornerShape(ZolieRadius.sm),
+                        color = Color.Black.copy(alpha = 0.56f),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            text = story.author.displayName.substringBefore(" "),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = story.author.displayName.substringBefore(" "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FestivalBannerCard(onJoinClick: () -> Unit) {
+    val colors = ZolieTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZolieRadius.xl))
+            .background(colors.brandPrimaryContainer)
+            .border(1.dp, colors.brandPrimary.copy(alpha = 0.25f), RoundedCornerShape(ZolieRadius.xl))
+            .padding(ZolieSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.home_festival_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.home_festival_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+        }
+        Spacer(modifier = Modifier.width(ZolieSpacing.md))
+        ZolieButton(
+            text = stringResource(R.string.home_festival_join),
+            onClick = onJoinClick,
+            style = ZolieButtonStyle.Primary,
+            size = ZolieButtonSize.Small
+        )
+    }
+}
+
+@Composable
+private fun HappeningNearYouSection(
+    events: List<DemoEvent>,
+    onToggleInterested: (String) -> Unit
+) {
+    val colors = ZolieTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
+        Column {
+            Text(
+                text = stringResource(R.string.home_events_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary
+            )
+            Text(
+                text = stringResource(R.string.home_events_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
+            items(events, key = { it.id }) { event ->
+                Column(
+                    modifier = Modifier
+                        .width(240.dp)
+                        .clip(RoundedCornerShape(ZolieRadius.xl))
+                        .background(colors.surfaceDefault)
+                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.xl))
+                ) {
+                    Image(
+                        painter = painterResource(id = event.imageRes),
+                        contentDescription = event.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(116.dp)
+                    )
+                    Column(modifier = Modifier.padding(ZolieSpacing.md)) {
+                        Text(
+                            text = event.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.LocationOn,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = event.placeLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(ZolieSpacing.sm))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = event.goingLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textTertiary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = if (event.interested) colors.brandPrimary else colors.brandPrimaryContainer,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onToggleInterested(event.id) }
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (event.interested) R.string.home_event_going else R.string.home_event_interested
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (event.interested) colors.brandOnPrimary else colors.brandPrimary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -709,6 +956,7 @@ fun HomePostCard(
     post: PostDto,
     isKhmer: Boolean,
     onLikeClick: () -> Unit,
+    onSelectReaction: (String) -> Unit = { onLikeClick() },
     onCommentClick: () -> Unit,
     onShareClick: () -> Unit,
     onBookmarkClick: () -> Unit,
@@ -925,21 +1173,23 @@ fun HomePostCard(
 
         Spacer(modifier = Modifier.height(ZolieSpacing.md))
 
-        // Interactions Row
+        // Interactions Row (Home v2: Reactions pill left, stats right)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ZolieSpacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PostActionChip(
-                icon = if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                iconTint = if (post.likedByMe) colors.brandAccent else colors.iconInactive,
-                label = stringResource(R.string.a11y_like),
+            ReactionPillWithPicker(
+                likedByMe = post.likedByMe,
+                myReaction = post.myReaction,
+                topReactions = post.topReactions,
                 count = if (post.hideLikeCount) null else post.likeCount,
-                onClick = onLikeClick
+                accessibilityLabel = stringResource(R.string.a11y_like),
+                onQuickToggle = onLikeClick,
+                onSelectReaction = onSelectReaction
             )
-            Spacer(modifier = Modifier.width(ZolieSpacing.md))
+            Spacer(modifier = Modifier.weight(1f))
             PostActionChip(
                 icon = Icons.Outlined.ChatBubbleOutline,
                 iconTint = colors.iconInactive,
@@ -947,7 +1197,7 @@ fun HomePostCard(
                 count = post.commentCount,
                 onClick = onCommentClick
             )
-            Spacer(modifier = Modifier.width(ZolieSpacing.md))
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
             PostActionChip(
                 icon = Icons.Outlined.Share,
                 iconTint = colors.iconInactive,
@@ -955,7 +1205,6 @@ fun HomePostCard(
                 count = post.shareCount,
                 onClick = onShareClick
             )
-            Spacer(modifier = Modifier.weight(1f))
             IconButton(onClick = onBookmarkClick) {
                 Icon(
                     imageVector = if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,

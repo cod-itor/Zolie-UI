@@ -43,8 +43,19 @@ data class DemoClip(
     val commentCount: Int,
     val shareCount: Int,
     val likedByMe: Boolean = false,
+    val myReaction: String? = null,
+    val topReactions: List<String> = listOf("🙏", "💜"),
     val savedByMe: Boolean = false,
     val isFollowingAuthor: Boolean = false
+)
+
+data class DemoEvent(
+    val id: String,
+    val title: String,
+    val placeLabel: String,
+    val goingLabel: String,
+    @param:DrawableRes val imageRes: Int,
+    val interested: Boolean = false
 )
 
 data class DemoSnehProfile(
@@ -59,7 +70,9 @@ data class DemoSnehProfile(
     val promptAnswer: String,
     val interests: List<String>,
     @param:DrawableRes val photoRes: Int,
-    val likesYouBack: Boolean
+    val likesYouBack: Boolean,
+    val verified: Boolean = true,
+    val sparkIdeas: List<String> = listOf("Ask about this", "Share yours", "Say hi 👋")
 )
 
 data class DemoSnehIncoming(
@@ -99,6 +112,7 @@ data class DemoState(
     val posts: List<PostDto>,
     val commentsByTarget: Map<String, List<CommentDto>>,
     val stories: List<DemoStory>,
+    val events: List<DemoEvent>,
     val clips: List<DemoClip>,
     val snehProfiles: List<DemoSnehProfile>,
     val snehIncoming: List<DemoSnehIncoming>,
@@ -126,9 +140,47 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                         val nextLiked = !post.likedByMe
                         post.copy(
                             likedByMe = nextLiked,
+                            myReaction = if (nextLiked) (post.myReaction ?: "💜") else null,
                             likeCount = (post.likeCount + if (nextLiked) 1 else -1).coerceAtLeast(0)
                         )
                     }
+                }
+            )
+        }
+    }
+
+    fun reactToDemoPost(postId: String, emoji: String) {
+        _state.update { current ->
+            current.copy(
+                posts = current.posts.map { post ->
+                    if (post.id != postId) post else {
+                        if (post.likedByMe && post.myReaction == emoji) {
+                            post.copy(
+                                likedByMe = false,
+                                myReaction = null,
+                                likeCount = (post.likeCount - 1).coerceAtLeast(0)
+                            )
+                        } else {
+                            val delta = if (post.likedByMe) 0 else 1
+                            val updatedTop = (listOf(emoji) + post.topReactions).distinct().take(3)
+                            post.copy(
+                                likedByMe = true,
+                                myReaction = emoji,
+                                topReactions = updatedTop,
+                                likeCount = (post.likeCount + delta).coerceAtLeast(0)
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    fun toggleEventInterested(eventId: String) {
+        _state.update { current ->
+            current.copy(
+                events = current.events.map {
+                    if (it.id == eventId) it.copy(interested = !it.interested) else it
                 }
             )
         }
@@ -218,8 +270,36 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                         val next = !clip.likedByMe
                         clip.copy(
                             likedByMe = next,
+                            myReaction = if (next) (clip.myReaction ?: "🙏") else null,
                             likeCount = (clip.likeCount + if (next) 1 else -1).coerceAtLeast(0)
                         )
+                    }
+                }
+            )
+        }
+    }
+
+    fun reactToDemoClip(clipId: String, emoji: String) {
+        _state.update { current ->
+            current.copy(
+                clips = current.clips.map { clip ->
+                    if (clip.id != clipId) clip else {
+                        if (clip.likedByMe && clip.myReaction == emoji) {
+                            clip.copy(
+                                likedByMe = false,
+                                myReaction = null,
+                                likeCount = (clip.likeCount - 1).coerceAtLeast(0)
+                            )
+                        } else {
+                            val delta = if (clip.likedByMe) 0 else 1
+                            val updatedTop = (listOf(emoji) + clip.topReactions).distinct().take(3)
+                            clip.copy(
+                                likedByMe = true,
+                                myReaction = emoji,
+                                topReactions = updatedTop,
+                                likeCount = (clip.likeCount + delta).coerceAtLeast(0)
+                            )
+                        }
                     }
                 }
             )
@@ -440,6 +520,7 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 media = listOf(MediaItemDto("demo_m_1", "image", drawableUri(R.drawable.welcome_temple))),
                 place = PlaceDto("demo_p_sr", "landmark", "Angkor Wat", "អង្គរវត្ត"),
                 likeCount = 184,
+                topReactions = listOf("🙏", "💜"),
                 commentCount = 2,
                 shareCount = 19,
                 createdAt = isoMinutesAgo(35)
@@ -460,6 +541,7 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                     totalVotes = 91
                 ),
                 likeCount = 63,
+                topReactions = listOf("🔥", "😂"),
                 commentCount = 2,
                 shareCount = 7,
                 createdAt = isoMinutesAgo(130)
@@ -473,6 +555,7 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 media = listOf(MediaItemDto("demo_m_3", "image", drawableUri(R.drawable.welcome_food))),
                 place = PlaceDto("demo_p_pp2", "city", "Phnom Penh", "ភ្នំពេញ"),
                 likeCount = 247,
+                topReactions = listOf("😍", "🙏"),
                 commentCount = 2,
                 shareCount = 31,
                 createdAt = isoMinutesAgo(290)
@@ -486,6 +569,7 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 media = listOf(MediaItemDto("demo_m_4", "image", drawableUri(R.drawable.welcome_beach))),
                 place = PlaceDto("demo_p_kr", "island", "Koh Rong", "កោះរ៉ុង"),
                 likeCount = 312,
+                topReactions = listOf("💜", "🔥"),
                 commentCount = 1,
                 shareCount = 24,
                 createdAt = isoMinutesAgo(640)
@@ -573,6 +657,23 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
             )
         )
 
+        val events = listOf(
+            DemoEvent(
+                id = "demo_ev_1",
+                title = "Boat Racing on the Riverside",
+                placeLabel = "Sisowath Quay",
+                goingLabel = "2.1K going",
+                imageRes = R.drawable.welcome_sunset
+            ),
+            DemoEvent(
+                id = "demo_ev_2",
+                title = "Live Music at Bassac Lane",
+                placeLabel = "Street 308, BKK1",
+                goingLabel = "340 going",
+                imageRes = R.drawable.welcome_dance
+            )
+        )
+
         val snehProfiles = listOf(
             DemoSnehProfile(
                 id = "sneh_1",
@@ -582,11 +683,12 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 distanceKm = 3,
                 occupation = "UI Designer",
                 bio = "Iced latte enthusiast, weekend cyclist around Koh Pich, and always hunting for cozy hidden bookstores.",
-                promptQuestion = "Best first date idea",
-                promptAnswer = "Sunset coffee in BKK1 followed by night market street food.",
-                interests = listOf("☕ Coffee", "🎨 Art", "✈️ Travel", "🎵 Music"),
+                promptQuestion = "MY PERFECT SUNDAY",
+                promptAnswer = "Iced coffee near Toul Tom Poung, then catching sunset along the riverside 🌇",
+                interests = listOf("☕ Iced coffee", "🏝️ Koh Rong", "🛕 Temples", "📚 Books", "🎸 Live music"),
                 photoRes = R.drawable.welcome_sunset,
-                likesYouBack = true
+                likesYouBack = true,
+                sparkIdeas = listOf("Ask about her café", "Share yours", "Say hi 👋")
             ),
             DemoSnehProfile(
                 id = "sneh_2",
@@ -596,11 +698,12 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 distanceKm = 8,
                 occupation = "Film Photographer",
                 bio = "Shooting 35mm film across Cambodia. Tell me your favorite noodle spot and we'll get along immediately.",
-                promptQuestion = "My simple pleasure",
-                promptAnswer = "Early morning Angkor walks before the city wakes up.",
-                interests = listOf("📷 Photography", "🍜 Food", "🌿 Nature", "🎬 Movies"),
+                promptQuestion = "BEST STREET FOOD IN TOWN",
+                promptAnswer = "Num Pang Pate from the blue cart near Orussey Market. Not even up for debate 🥖",
+                interests = listOf("📷 Film photos", "🛵 Night rides", "🍜 Kuy teav", "☕ Iced coffee", "🎸 Live music"),
                 photoRes = R.drawable.welcome_temple,
-                likesYouBack = false
+                likesYouBack = false,
+                sparkIdeas = listOf("Ask which cart", "Share your spot", "Say hi 👋")
             ),
             DemoSnehProfile(
                 id = "sneh_3",
@@ -610,11 +713,42 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
                 distanceKm = 5,
                 occupation = "Architect",
                 bio = "Loves coastal road trips to Kampot, indie Khmer playlists, and trying new recipes every Sunday.",
-                promptQuestion = "Two truths and a lie",
+                promptQuestion = "TWO TRUTHS AND A LIE",
                 promptAnswer = "I've kayaked in Kampot, I speak 3 languages, and I hate iced coffee.",
                 interests = listOf("🍳 Cooking", "🎵 Music", "🌿 Nature", "☕ Coffee"),
                 photoRes = R.drawable.welcome_beach,
-                likesYouBack = true
+                likesYouBack = true,
+                sparkIdeas = listOf("Guess the lie", "Ask about Kampot", "Say hi 👋")
+            ),
+            DemoSnehProfile(
+                id = "sneh_6",
+                name = "Sophea",
+                age = 23,
+                city = "Phnom Penh",
+                distanceKm = 2,
+                occupation = "Art Curator",
+                bio = "Weekend gallery hopper, night market foodie, and always up for live acoustic sets.",
+                promptQuestion = "I GET WAY TOO EXCITED ABOUT",
+                promptAnswer = "Night markets & street skewers 🍢 Counting down to Friday night.",
+                interests = listOf("🎨 Art", "🍜 Street food", "🎶 Acoustic", "📷 Film"),
+                photoRes = R.drawable.welcome_dance,
+                likesYouBack = true,
+                sparkIdeas = listOf("Ask her favorite stall", "Share yours", "Say hi 👋")
+            ),
+            DemoSnehProfile(
+                id = "sneh_7",
+                name = "Vireak",
+                age = 26,
+                city = "Kampot",
+                distanceKm = 9,
+                occupation = "Coffee Roaster",
+                bio = "Roasting Mondulkiri beans by day and cruising down to Kep for sunset seafood.",
+                promptQuestion = "WAY TO MY HEART",
+                promptAnswer = "Good pour-over coffee and spontaneous weekend road trips 🚗",
+                interests = listOf("☕ Coffee", "🌊 Beach", "🍜 Food", "✈️ Travel"),
+                photoRes = R.drawable.welcome_food,
+                likesYouBack = false,
+                sparkIdeas = listOf("Ask about beans", "Suggest a trip", "Say hi 👋")
             )
         )
 
@@ -697,6 +831,7 @@ class DemoContentStore(private val packageName: String = "com.zolie.app") {
             posts = posts,
             commentsByTarget = comments,
             stories = stories,
+            events = events,
             clips = clips,
             snehProfiles = snehProfiles,
             snehIncoming = snehIncoming,

@@ -449,7 +449,33 @@ fun ProfileScreen(
                                         when (val res = feedRepository.toggleLike(post.id, post.likedByMe)) {
                                             is ApiResult.Success -> {
                                                 myPosts = myPosts.map {
-                                                    if (it.id == post.id) it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount) else it
+                                                    if (it.id == post.id) it.copy(
+                                                        likedByMe = res.data.liked,
+                                                        myReaction = res.data.reaction,
+                                                        likeCount = res.data.likeCount
+                                                    ) else it
+                                                }
+                                            }
+                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+                                        }
+                                    }
+                                },
+                                onSelectReaction = { emoji ->
+                                    scope.launch {
+                                        val removing = post.likedByMe && post.myReaction == emoji
+                                        val res = if (removing) {
+                                            feedRepository.unlikePost(post.id)
+                                        } else {
+                                            feedRepository.reactToPost(post.id, emoji)
+                                        }
+                                        when (res) {
+                                            is ApiResult.Success -> {
+                                                myPosts = myPosts.map {
+                                                    if (it.id == post.id) it.copy(
+                                                        likedByMe = res.data.liked,
+                                                        myReaction = res.data.reaction,
+                                                        likeCount = res.data.likeCount
+                                                    ) else it
                                                 }
                                             }
                                             is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))

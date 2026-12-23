@@ -98,4 +98,29 @@ class DemoContentStoreTest {
         assertEquals("How is your week?", updatedConv.messages.last().text)
         assertFalse(store.state.value.snehProfiles.any { it.id == mutualProfile.id })
     }
+
+    @Test
+    fun switchesAndRemovesDemoPostReactionWithoutDoubleCounting() {
+        val store = DemoContentStore()
+        val first = store.state.value.posts.first()
+        val baseCount = first.likeCount
+
+        store.reactToDemoPost(first.id, "🔥")
+        val afterFire = store.state.value.posts.first { it.id == first.id }
+        assertTrue(afterFire.likedByMe)
+        assertEquals("🔥", afterFire.myReaction)
+        assertEquals(baseCount + 1, afterFire.likeCount)
+
+        store.reactToDemoPost(first.id, "😂")
+        val afterLaugh = store.state.value.posts.first { it.id == first.id }
+        assertTrue(afterLaugh.likedByMe)
+        assertEquals("😂", afterLaugh.myReaction)
+        assertEquals(baseCount + 1, afterLaugh.likeCount)
+
+        store.reactToDemoPost(first.id, "😂")
+        val afterToggleOff = store.state.value.posts.first { it.id == first.id }
+        assertFalse(afterToggleOff.likedByMe)
+        assertNull(afterToggleOff.myReaction)
+        assertEquals(baseCount, afterToggleOff.likeCount)
+    }
 }
