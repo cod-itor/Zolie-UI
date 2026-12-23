@@ -1,77 +1,68 @@
 package com.zolie.app
 
-import android.app.Activity
-import com.zolie.app.core.auth.AuthGateway
 import com.zolie.app.core.auth.AuthRepository
-import com.zolie.app.core.auth.FirebaseAuthAccount
-import com.zolie.app.core.auth.PhoneOtpEvent
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.auth.SessionState
 import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.NetworkClient
+import com.zolie.app.core.network.SessionEvent
+import com.zolie.app.core.network.SessionEventBus
+import com.zolie.app.core.network.SessionExpiredException
 import com.zolie.app.core.network.api.AccountApi
-import com.zolie.app.core.network.api.AuthApi
-import com.zolie.app.core.network.api.InterestsApi
-import com.zolie.app.core.network.dto.AvailabilityResponseDto
-import com.zolie.app.core.network.dto.DatingSummaryDto
-import com.zolie.app.core.network.dto.DeletionRequestDto
-import com.zolie.app.core.network.dto.DeletionResponseDto
-import com.zolie.app.core.network.dto.DeviceDto
-import com.zolie.app.core.network.dto.InterestDto
-import com.zolie.app.core.network.dto.MeDto
-import com.zolie.app.core.network.dto.ResolveLoginRequestDto
-import com.zolie.app.core.network.dto.ResolveLoginResponseDto
-import com.zolie.app.core.network.dto.SettingsDto
-import com.zolie.app.core.network.dto.SyncRequestDto
-import com.zolie.app.core.network.dto.UpdateInterestsRequestDto
-import com.zolie.app.core.network.dto.UpdateProfileRequestDto
-import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
 import java.io.IOException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionManagerTest {
     private val json = NetworkClient.createJson()
+    private var events = SessionEventBus()
 
-    @Test
-    fun bootstrapReturnsUnauthenticatedWhenSignedOutAndNotGuest() = runTest {
+    private fun sessionTest(block: suspend TestScope.() -> Unit) =
+        runTest(UnconfinedTestDispatcher(), testBody = block)
+
+    fun bootstrapReturnsUnauthenticatedWhenSignedOutAndNotGuest() = sessionTest {
         val prefs = FakePreferences()
-        val gateway = FakeAuthGateway(account = null)
-        val manager = createManager(gateway, FakeAccountApi(), prefs)
+        val gateway = RecordingAuthGateway(account = null)
+        val manager = createManager(gateway, StubAccountApi(), prefs)
 
         val result = manager.bootstrap()
         assertEquals(SessionState.Unauthenticated, result)
     }
 
     @Test
-    fun bootstrapReturnsGuestWhenSavedAsGuest() = runTest {
+    fun bootstrapReturnsGuestWhenSavedAsGuest() = sessionTest {
         val prefs = FakePreferences(initialGuest = true)
-        val gateway = FakeAuthGateway(account = null)
-        val manager = createManager(gateway, FakeAccountApi(), prefs)
+        val gateway = RecordingAuthGateway(account = null)
+        val manager = createManager(gateway, StubAccountApi(), prefs)
 
         val result = manager.bootstrap()
         assertEquals(SessionState.Guest, result)
     }
 
     @Test
-    fun bootstrapRoutesToNeedsProfileSyncOn403ProfileRequired() = runTest {
-        val account = sampleAccount()
-        val gateway = FakeAuthGateway(account = account)
-        val api = FakeAccountApi(
-            getMeHandler = { throw httpError(403, "PROFILE_REQUIRED", "Finish sign-up first.") }
+    fun bootstrapRoutesToNeedsProfileSyncOn403ProfileRequired() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
+        val gateway = RecordingAuthGateway(account = account)
+        val api = StubAccountApi(
+            getMeHandler = { throw testHttpError(403, "PROFILE_REQUIRED", "Finish sign-up first.") }
         )
         val manager = createManager(gateway, api, FakePreferences())
 
@@ -81,10 +72,10 @@ class SessionManagerTest {
     }
 
     @Test
-    fun bootstrapRoutesToSuspendedOn403Suspended() = runTest {
-        val gateway = FakeAuthGateway(account = sampleAccount())
-        val api = FakeAccountApi(
-            getMeHandler = { throw httpError(403, "ACCOUNT_SUSPENDED", "Suspended.") }
+    fun bootstrapRoutesToSuspendedOn403Suspended() = sessionTest {
+        val gateway = RecordingAuthGateway(account = testAccount(email = "sreypich@zolie.app"))
+        val api = StubAccountApi(
+            getMeHandler = { throw testHttpError(403, "ACCOUNT_SUSPENDED", "Suspended.") }
         )
         val manager = createManager(gateway, api, FakePreferences())
 
@@ -93,10 +84,10 @@ class SessionManagerTest {
     }
 
     @Test
-    fun bootstrapSignsOutStaleSessionOn401() = runTest {
-        val gateway = FakeAuthGateway(account = sampleAccount())
-        val api = FakeAccountApi(
-            getMeHandler = { throw httpError(401, "INVALID_TOKEN", "Expired.") }
+    fun bootstrapSignsOutStaleSessionOn401() = sessionTest {
+        val gateway = RecordingAuthGateway(account = testAccount(email = "sreypich@zolie.app"))
+        val api = StubAccountApi(
+            getMeHandler = { throw testHttpError(401, "INVALID_TOKEN", "Expired.") }
         )
         val manager = createManager(gateway, api, FakePreferences())
 
@@ -106,9 +97,9 @@ class SessionManagerTest {
     }
 
     @Test
-    fun bootstrapKeepsSessionAndReportsConnectionErrorOnNetworkDrop() = runTest {
-        val gateway = FakeAuthGateway(account = sampleAccount())
-        val api = FakeAccountApi(getMeHandler = { throw IOException("No internet") })
+    fun bootstrapKeepsSessionAndReportsConnectionErrorOnNetworkDrop() = sessionTest {
+        val gateway = RecordingAuthGateway(account = testAccount(email = "sreypich@zolie.app"))
+        val api = StubAccountApi(getMeHandler = { throw IOException("No internet") })
         val manager = createManager(gateway, api, FakePreferences())
 
         val result = manager.bootstrap()
@@ -117,12 +108,12 @@ class SessionManagerTest {
     }
 
     @Test
-    fun bootstrapAuthenticatesAndSyncsThemeFromServer() = runTest {
+    fun bootstrapAuthenticatesAndSyncsThemeFromServer() = sessionTest {
         val prefs = FakePreferences()
-        val account = sampleAccount()
-        val me = sampleMe(theme = "dark")
-        val gateway = FakeAuthGateway(account = account)
-        val api = FakeAccountApi(getMeHandler = { me })
+        val account = testAccount(email = "sreypich@zolie.app")
+        val me = testMe(theme = "dark")
+        val gateway = RecordingAuthGateway(account = account)
+        val api = StubAccountApi(getMeHandler = { me })
         val manager = createManager(gateway, api, prefs)
 
         val result = manager.bootstrap()
@@ -141,11 +132,11 @@ class SessionManagerTest {
     }
 
     @Test
-    fun profileSyncTransitionsThroughNeedsInterestsToAuthenticated() = runTest {
-        val account = sampleAccount()
-        val me = sampleMe()
-        val gateway = FakeAuthGateway(account = account)
-        val manager = createManager(gateway, FakeAccountApi(getMeHandler = { me }), FakePreferences())
+    fun profileSyncTransitionsThroughNeedsInterestsToAuthenticated() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
+        val me = testMe()
+        val gateway = RecordingAuthGateway(account = account)
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { me }), FakePreferences())
 
         val afterSync = manager.onProfileSynced(me, showInterests = true)
         assertEquals(SessionState.NeedsInterests(account, me), afterSync)
@@ -155,12 +146,12 @@ class SessionManagerTest {
     }
 
     @Test
-    fun updateCachedMeDuringNeedsInterestsPersistsAvatarIntoAuthenticated() = runTest {
-        val account = sampleAccount()
-        val initialMe = sampleMe()
+    fun updateCachedMeDuringNeedsInterestsPersistsAvatarIntoAuthenticated() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
+        val initialMe = testMe()
         val withAvatar = initialMe.copy(avatarUrl = "https://r2.example.com/avatar.jpg")
-        val gateway = FakeAuthGateway(account = account)
-        val manager = createManager(gateway, FakeAccountApi(getMeHandler = { initialMe }), FakePreferences())
+        val gateway = RecordingAuthGateway(account = account)
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { initialMe }), FakePreferences())
 
         manager.onProfileSynced(initialMe, showInterests = true)
         manager.updateCachedMe(withAvatar)
@@ -171,11 +162,11 @@ class SessionManagerTest {
     }
 
     @Test
-    fun onFirebaseSignedInSurfacesFailureAndSignsOutOn401() = runTest {
-        val account = sampleAccount()
-        val gateway = FakeAuthGateway(account = account)
-        val api = FakeAccountApi(
-            getMeHandler = { throw httpError(401, "INVALID_TOKEN", "Expired.") }
+    fun onFirebaseSignedInSurfacesFailureAndSignsOutOn401() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
+        val gateway = RecordingAuthGateway(account = account)
+        val api = StubAccountApi(
+            getMeHandler = { throw testHttpError(401, "INVALID_TOKEN", "Expired.") }
         )
         val manager = createManager(gateway, api, FakePreferences())
 
@@ -187,20 +178,20 @@ class SessionManagerTest {
     }
 
     @Test
-    fun onFirebaseSignedInRoutesToNeedsProfileSyncAndConnectionError() = runTest {
-        val account = sampleAccount()
+    fun onFirebaseSignedInRoutesToNeedsProfileSyncAndConnectionError() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
         val profileReqManager = createManager(
-            FakeAuthGateway(account),
-            FakeAccountApi(getMeHandler = { throw httpError(403, "PROFILE_REQUIRED", "Sync first.") }),
+            RecordingAuthGateway(account),
+            StubAccountApi(getMeHandler = { throw testHttpError(403, "PROFILE_REQUIRED", "Sync first.") }),
             FakePreferences()
         )
         val syncResult = profileReqManager.onFirebaseSignedIn(account)
         assertEquals(ApiResult.Success(SessionState.NeedsProfileSync(account)), syncResult)
 
-        val offlineGateway = FakeAuthGateway(account)
+        val offlineGateway = RecordingAuthGateway(account)
         val offlineManager = createManager(
             offlineGateway,
-            FakeAccountApi(getMeHandler = { throw IOException("Offline") }),
+            StubAccountApi(getMeHandler = { throw IOException("Offline") }),
             FakePreferences()
         )
         val offlineResult = offlineManager.onFirebaseSignedIn(account)
@@ -211,22 +202,22 @@ class SessionManagerTest {
     }
 
     @Test
-    fun onProfileSyncedPushesWelcomeLocaleAndPreservesLocalTheme() = runTest {
-        val account = sampleAccount()
+    fun onProfileSyncedPushesWelcomeLocaleAndPreservesLocalTheme() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
         val prefs = FakePreferences().apply {
             themeModeFlow.value = ThemeMode.DARK
             localeFlow.value = AppLocale.ENGLISH
         }
-        val backendDefaultMe = sampleMe(theme = "system", locale = "km")
+        val backendDefaultMe = testMe(theme = "system", locale = "km")
         var pushedLocale: String? = null
-        val api = FakeAccountApi(
+        val api = StubAccountApi(
             getMeHandler = { backendDefaultMe },
             updateSettingsHandler = { body ->
                 pushedLocale = body.locale
                 backendDefaultMe.settings.copy(locale = body.locale ?: backendDefaultMe.settings.locale)
             }
         )
-        val manager = createManager(FakeAuthGateway(account), api, prefs)
+        val manager = createManager(RecordingAuthGateway(account), api, prefs)
 
         val next = manager.onProfileSynced(backendDefaultMe, showInterests = true) as SessionState.NeedsInterests
         assertEquals("en", pushedLocale)
@@ -235,150 +226,407 @@ class SessionManagerTest {
     }
 
     @Test
-    fun onProfileSyncedStillCompletesWhenLocalePushFails() = runTest {
-        val account = sampleAccount()
+    fun onProfileSyncedStillCompletesWhenLocalePushFails() = sessionTest {
+        val account = testAccount(email = "sreypich@zolie.app")
         val prefs = FakePreferences().apply { localeFlow.value = AppLocale.ENGLISH }
-        val backendDefaultMe = sampleMe(locale = "km")
-        val api = FakeAccountApi(
+        val backendDefaultMe = testMe(locale = "km")
+        val api = StubAccountApi(
             getMeHandler = { backendDefaultMe },
             updateSettingsHandler = { throw IOException("Timeout") }
         )
-        val manager = createManager(FakeAuthGateway(account), api, prefs)
+        val manager = createManager(RecordingAuthGateway(account), api, prefs)
 
         val next = manager.onProfileSynced(backendDefaultMe, showInterests = true)
         assertEquals(SessionState.NeedsInterests(account, backendDefaultMe), next)
     }
 
-    private fun createManager(
-        gateway: AuthGateway,
+    @Test
+    fun bootstrapReturnsNeedsInterestsWhenInterestsAreStillPending() = sessionTest {
+        val account = testAccount()
+        val me = testMe()
+        val prefs = FakePreferences().apply { pendingInterestsFlow.value = me.id }
+        val manager = createManager(RecordingAuthGateway(account), StubAccountApi(getMeHandler = { me }), prefs)
+
+        assertEquals(SessionState.NeedsInterests(account, me), manager.bootstrap())
+    }
+
+    @Test
+    fun bootstrapIgnoresPendingInterestsOfAnotherUser() = sessionTest {
+        val account = testAccount()
+        val me = testMe()
+        val prefs = FakePreferences().apply { pendingInterestsFlow.value = "someone-else" }
+        val manager = createManager(RecordingAuthGateway(account), StubAccountApi(getMeHandler = { me }), prefs)
+
+        assertEquals(SessionState.Authenticated(account, me), manager.bootstrap())
+    }
+
+    @Test
+    fun pendingInterestsFlagFollowsOnboardingLifecycle() = sessionTest {
+        val account = testAccount()
+        val me = testMe()
+        val prefs = FakePreferences()
+        val gateway = RecordingAuthGateway(account)
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { me }), prefs)
+
+        manager.onProfileSynced(me, showInterests = true)
+        assertEquals(me.id, prefs.pendingInterestsFlow.value)
+
+        manager.finishInterestsOnboarding()
+        runCurrent()
+        assertNull(prefs.pendingInterestsFlow.value)
+
+        manager.markInterestsPending(me.id)
+        assertEquals(me.id, prefs.pendingInterestsFlow.value)
+
+        manager.onProfileSynced(me, showInterests = false)
+        assertNull(prefs.pendingInterestsFlow.value)
+        assertTrue(manager.state.value is SessionState.Authenticated)
+
+        manager.markInterestsPending(me.id)
+        manager.logout(rememberLogin = false)
+        assertNull(prefs.pendingInterestsFlow.value)
+    }
+
+    @Test
+    fun expiredEventEndsSessionWhenServerConfirmsItIsDead() = sessionTest {
+        val prefs = FakePreferences()
+        val gateway = RecordingAuthGateway(testAccount())
+        var dead = false
+        val api = StubAccountApi(getMeHandler = {
+            if (dead) throw testHttpError(401, "INVALID_TOKEN", "Expired.") else testMe()
+        })
+        val manager = createManager(gateway, api, prefs)
+        manager.bootstrap()
+        prefs.pendingInterestsFlow.value = "stale"
+        dead = true
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(R.string.notice_session_expired, manager.notice.value)
+        assertTrue(gateway.signedOutCalled)
+        assertNull(prefs.pendingInterestsFlow.value)
+        assertFalse(prefs.guestFlow.value)
+
+        manager.consumeNotice()
+        assertNull(manager.notice.value)
+    }
+
+    @Test
+    fun expiredEventIsIgnoredWhenSessionStillWorks() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { testMe() }), FakePreferences())
+        manager.bootstrap()
+        val before = manager.state.value
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(before, manager.state.value)
+        assertNull(manager.notice.value)
+        assertFalse(gateway.signedOutCalled)
+    }
+
+    @Test
+    fun expiredEventKeepsSessionOnPlainNetworkFailure() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var offline = false
+        val api = StubAccountApi(getMeHandler = { if (offline) throw IOException("offline") else testMe() })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        offline = true
+
+        events.emit(SessionEvent.Expired)
+
+        assertTrue(manager.state.value is SessionState.Authenticated)
+        assertNull(manager.notice.value)
+        assertFalse(gateway.signedOutCalled)
+    }
+
+    @Test
+    fun expiredEventEndsSessionWhenTokenFetchReportsExpiredSession() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var expired = false
+        val api = StubAccountApi(getMeHandler = { if (expired) throw SessionExpiredException() else testMe() })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        expired = true
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(R.string.notice_session_expired, manager.notice.value)
+    }
+
+    @Test
+    fun expiredEventEndsSessionWhenFirebaseUserIsGone() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val api = StubAccountApi(getMeHandler = { testMe() })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        gateway.account = null
+        val callsBefore = api.getMeCalls
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(R.string.notice_session_expired, manager.notice.value)
+        assertEquals(callsBefore, api.getMeCalls)
+    }
+
+    @Test
+    fun expiredEventIsIgnoredWhenNobodyIsSignedIn() = sessionTest {
+        val api = StubAccountApi(getMeHandler = { throw testHttpError(401, "INVALID_TOKEN", "Expired.") })
+        val manager = createManager(RecordingAuthGateway(null), api, FakePreferences(initialGuest = true))
+        manager.bootstrap()
+        assertEquals(SessionState.Guest, manager.state.value)
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(SessionState.Guest, manager.state.value)
+        assertEquals(0, api.getMeCalls)
+        assertNull(manager.notice.value)
+    }
+
+    @Test
+    fun firebaseSignedOutListenerTriggersSessionCheck() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var dead = false
+        val api = StubAccountApi(getMeHandler = {
+            if (dead) throw testHttpError(401, "INVALID_TOKEN", "Expired.") else testMe()
+        })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        dead = true
+
+        gateway.capturedSignedOutListener!!.invoke()
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(R.string.notice_session_expired, manager.notice.value)
+    }
+
+    @Test
+    fun suspendedEventRefreshesIntoSuspendedWithProfile() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var suspended = false
+        val api = StubAccountApi(getMeHandler = { testMe(status = if (suspended) "suspended" else "active") })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        suspended = true
+
+        events.emit(SessionEvent.Suspended)
+
+        assertEquals(SessionState.Suspended(testMe(status = "suspended")), manager.state.value)
+        assertNull(manager.notice.value)
+    }
+
+    @Test
+    fun suspendedEventFallsBackToSuspendedWithoutProfileWhenMeIsForbidden() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var suspended = false
+        val api = StubAccountApi(getMeHandler = {
+            if (suspended) throw testHttpError(403, "ACCOUNT_SUSPENDED", "Suspended.") else testMe()
+        })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        suspended = true
+
+        events.emit(SessionEvent.Suspended)
+
+        assertEquals(SessionState.Suspended(null), manager.state.value)
+    }
+
+    @Test
+    fun suspendedEventIsIgnoredWhenNotAuthenticated() = sessionTest {
+        val api = StubAccountApi(getMeHandler = { testMe(status = "suspended") })
+        val manager = createManager(RecordingAuthGateway(null), api, FakePreferences())
+        manager.bootstrap()
+
+        events.emit(SessionEvent.Suspended)
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(0, api.getMeCalls)
+    }
+
+    @Test
+    fun passwordRenewalSuppressesSessionEndChecks() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var rejectMe = false
+        val api = StubAccountApi(getMeHandler = {
+            if (rejectMe) throw testHttpError(401, "INVALID_TOKEN", "Expired.") else testMe()
+        })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+
+        val renewal = async { manager.changePassword("OldPass1!", "NewPass1!", revokeOtherDevices = true) }
+        runCurrent()
+        assertFalse(renewal.isCompleted)
+
+        rejectMe = true
+        events.emit(SessionEvent.Expired)
+        gateway.capturedSignedOutListener!!.invoke()
+        assertTrue(manager.state.value is SessionState.Authenticated)
+        assertNull(manager.notice.value)
+        assertFalse(gateway.signedOutCalled)
+
+        advanceTimeBy(1_500)
+        runCurrent()
+        assertTrue(renewal.isCompleted)
+        assertFalse((renewal.await() as ApiResult.Success).data.needsLogin)
+        assertTrue(manager.state.value is SessionState.Authenticated)
+        assertNull(manager.notice.value)
+    }
+
+    @Test
+    fun changePasswordEndsSessionWithNoticeWhenRenewalNeedsLogin() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount(email = null))
+        val prefs = FakePreferences()
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { testMe() }), prefs)
+        manager.bootstrap()
+        prefs.pendingInterestsFlow.value = "stale"
+
+        val result = manager.changePassword("OldPass1!", "NewPass1!", revokeOtherDevices = true)
+
+        assertTrue((result as ApiResult.Success).data.needsLogin)
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertEquals(R.string.notice_password_changed_login_again, manager.notice.value)
+        assertTrue(gateway.signedOutCalled)
+        assertNull(prefs.pendingInterestsFlow.value)
+    }
+
+    @Test
+    fun changePasswordKeepsSessionWhenNoRevokeRequested() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val manager = createManager(gateway, StubAccountApi(getMeHandler = { testMe() }), FakePreferences())
+        manager.bootstrap()
+
+        val result = manager.changePassword("OldPass1!", "NewPass1!", revokeOtherDevices = false)
+
+        assertFalse((result as ApiResult.Success).data.needsLogin)
+        assertTrue(manager.state.value is SessionState.Authenticated)
+        assertNull(manager.notice.value)
+    }
+
+    @Test
+    fun signInRunsInAppScopeAndResolvesSession() = sessionTest {
+        val account = testAccount()
+        val me = testMe()
+        val prefs = FakePreferences(initialGuest = true)
+        val manager = createManager(RecordingAuthGateway(account), StubAccountApi(getMeHandler = { me }), prefs)
+
+        val result = manager.signIn { ApiResult.Success(account) }
+
+        assertEquals(ApiResult.Success<SessionState>(SessionState.Authenticated(account, me)), result)
+        assertFalse(prefs.guestFlow.value)
+    }
+
+    @Test
+    fun signInFailureIsReturnedWithoutChangingState() = sessionTest {
+        val failure = ApiResult.Failure(AppError.Auth("nope"))
+        val manager = createManager(RecordingAuthGateway(null), StubAccountApi(), FakePreferences())
+        manager.bootstrap()
+
+        val result = manager.signIn { failure }
+
+        assertEquals(failure, result)
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+    }
+
+    @Test
+    fun signInSurvivesCancellationOfTheCaller() = sessionTest {
+        val account = testAccount()
+        val me = testMe()
+        val manager = createManager(RecordingAuthGateway(account), StubAccountApi(getMeHandler = { me }), FakePreferences())
+
+        val caller = launch {
+            manager.signIn {
+                delay(100)
+                ApiResult.Success(account)
+            }
+        }
+        runCurrent()
+        caller.cancel()
+        advanceTimeBy(100)
+        runCurrent()
+
+        assertEquals(SessionState.Authenticated(account, me), manager.state.value)
+    }
+
+    @Test
+    fun logoutRunsHooksBeforeFirebaseSignOut() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val manager = createManager(gateway, StubAccountApi(), FakePreferences())
+        var signedInDuringHook: Boolean? = null
+        manager.addSignOutHook { signedInDuringHook = gateway.currentAccount() != null && !gateway.signedOutCalled }
+
+        manager.logout(rememberLogin = false)
+
+        assertEquals(true, signedInDuringHook)
+        assertTrue(gateway.signedOutCalled)
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+    }
+
+    @Test
+    fun throwingHookDoesNotStopLogout() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val manager = createManager(gateway, StubAccountApi(), FakePreferences())
+        var secondRan = false
+        manager.addSignOutHook { throw IllegalStateException("boom") }
+        manager.addSignOutHook { secondRan = true }
+
+        manager.logout(rememberLogin = false)
+
+        assertTrue(secondRan)
+        assertTrue(gateway.signedOutCalled)
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+    }
+
+    @Test
+    fun hangingHookIsCutOffAfterFourSeconds() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        val manager = createManager(gateway, StubAccountApi(), FakePreferences())
+        manager.addSignOutHook { delay(60_000) }
+        val start = currentTime
+
+        manager.logout(rememberLogin = false)
+
+        assertEquals(4_000L, currentTime - start)
+        assertTrue(gateway.signedOutCalled)
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+    }
+
+    @Test
+    fun sessionExpiredPathDoesNotRunHooks() = sessionTest {
+        val gateway = RecordingAuthGateway(testAccount())
+        var dead = false
+        val api = StubAccountApi(getMeHandler = {
+            if (dead) throw testHttpError(401, "INVALID_TOKEN", "Expired.") else testMe()
+        })
+        val manager = createManager(gateway, api, FakePreferences())
+        manager.bootstrap()
+        var hookRuns = 0
+        manager.addSignOutHook { hookRuns++ }
+        dead = true
+
+        events.emit(SessionEvent.Expired)
+
+        assertEquals(SessionState.Unauthenticated, manager.state.value)
+        assertTrue(gateway.signedOutCalled)
+        assertEquals(0, hookRuns)
+    }
+
+    private fun TestScope.createManager(
+        gateway: RecordingAuthGateway,
         accountApi: AccountApi,
         prefs: PreferencesRepository
     ): SessionManager {
+        events = SessionEventBus()
         val repo = AuthRepository(
             authGateway = gateway,
-            authApi = FakeAuthApi(),
+            authApi = RecordingAuthApi(),
             accountApi = accountApi,
-            interestsApi = FakeInterestsApi(),
+            interestsApi = StubInterestsApi(),
             json = json
         )
-        return SessionManager(repo, prefs)
+        return SessionManager(repo, prefs, events, backgroundScope)
     }
-
-    private fun httpError(status: Int, code: String, message: String): HttpException {
-        val body = """{"status":$status,"code":"$code","message":"$message"}"""
-            .toResponseBody("application/problem+json".toMediaType())
-        return HttpException(Response.error<MeDto>(status, body))
-    }
-
-    private fun sampleAccount() = FirebaseAuthAccount(
-        uid = "uid-1",
-        email = "sreypich@zolie.app",
-        phoneNumber = null,
-        displayName = "Sreypich",
-        isEmailVerified = true,
-        hasPasswordProvider = true,
-        hasGoogleProvider = false,
-        hasPhoneProvider = false
-    )
-
-    private fun sampleMe(theme: String = "light", locale: String = "en") = MeDto(
-        id = "user-uuid-1",
-        username = "sreypich.k",
-        displayName = "Sreypich Kim",
-        email = "sreypich@zolie.app",
-        accountType = "public",
-        role = "user",
-        status = "active",
-        ageGroup = "adult",
-        settings = SettingsDto(
-            isPrivate = false,
-            showOnlineStatus = true,
-            readReceipts = true,
-            dataSaver = false,
-            hideDatingFromFollowing = false,
-            whoCanMessage = "followers",
-            whoCanMention = "everyone",
-            storyRepliesFrom = "followers",
-            theme = theme,
-            locale = locale
-        ),
-        dating = DatingSummaryDto(eligible = true, status = null),
-        createdAt = "2026-12-01T00:00:00Z"
-    )
-}
-
-private class FakePreferences(initialGuest: Boolean = false) : PreferencesRepository {
-    val themeModeFlow = MutableStateFlow(ThemeMode.SYSTEM)
-    val localeFlow = MutableStateFlow(AppLocale.ENGLISH)
-    val guestFlow = MutableStateFlow(initialGuest)
-    val rememberedLoginFlow = MutableStateFlow<String?>(null)
-
-    override val themeMode: Flow<ThemeMode> = themeModeFlow
-    override val locale: Flow<AppLocale> = localeFlow
-    override val isGuest: Flow<Boolean> = guestFlow
-    override val rememberedLogin: Flow<String?> = rememberedLoginFlow
-
-    override suspend fun setThemeMode(mode: ThemeMode) { themeModeFlow.value = mode }
-    override suspend fun setLocale(locale: AppLocale) { localeFlow.value = locale }
-    override suspend fun setGuest(guest: Boolean) { guestFlow.value = guest }
-    override suspend fun setRememberedLogin(identifier: String?) { rememberedLoginFlow.value = identifier }
-    override suspend fun isGuestNow(): Boolean = guestFlow.value
-}
-
-private class FakeAuthGateway(var account: FirebaseAuthAccount?) : AuthGateway {
-    var signedOutCalled = false
-
-    override fun currentAccount(): FirebaseAuthAccount? = account
-    override suspend fun getIdToken(forceRefresh: Boolean): String? = account?.let { "fake-token" }
-    override suspend fun reloadCurrentAccount(): ApiResult<FirebaseAuthAccount?> = ApiResult.Success(account)
-    override suspend fun signInWithEmail(email: String, password: String): ApiResult<FirebaseAuthAccount> =
-        ApiResult.Success(requireNotNull(account))
-    override suspend fun signUpWithEmail(email: String, password: String): ApiResult<FirebaseAuthAccount> =
-        ApiResult.Success(requireNotNull(account))
-    override suspend fun signInWithGoogleIdToken(idToken: String): ApiResult<FirebaseAuthAccount> =
-        ApiResult.Success(requireNotNull(account))
-    override fun sendPhoneOtp(
-        activity: Activity,
-        phoneE164: String,
-        forceResend: Boolean,
-        onEvent: (PhoneOtpEvent) -> Unit
-    ) {}
-    override suspend fun verifyPhoneOtp(verificationId: String, code: String): ApiResult<FirebaseAuthAccount> =
-        ApiResult.Success(requireNotNull(account))
-    override suspend fun sendPasswordResetEmail(email: String): ApiResult<Unit> = ApiResult.Success(Unit)
-    override suspend fun sendEmailVerification(): ApiResult<Unit> = ApiResult.Success(Unit)
-    override suspend fun reauthenticateWithPassword(password: String): ApiResult<Unit> = ApiResult.Success(Unit)
-    override suspend fun updatePassword(currentPassword: String?, newPassword: String): ApiResult<Unit> = ApiResult.Success(Unit)
-    override fun signOut() {
-        signedOutCalled = true
-        account = null
-    }
-}
-
-private class FakeAuthApi : AuthApi {
-    override suspend fun checkUsername(username: String) = AvailabilityResponseDto(username, true)
-    override suspend fun resolveLogin(body: ResolveLoginRequestDto) = ResolveLoginResponseDto("${body.username}@zolie.app")
-}
-
-private class FakeAccountApi(
-    private val getMeHandler: suspend () -> MeDto = { error("Not configured") },
-    private val updateSettingsHandler: (suspend (UpdateSettingsRequestDto) -> SettingsDto)? = null
-) : AccountApi {
-    override suspend fun sync(body: SyncRequestDto): MeDto = getMeHandler()
-    override suspend fun getMe(): MeDto = getMeHandler()
-    override suspend fun updateProfile(body: UpdateProfileRequestDto): MeDto = getMeHandler()
-    override suspend fun requestDeletion(body: DeletionRequestDto?) = DeletionResponseDto("2027-01-01T00:00:00Z")
-    override suspend fun cancelDeletion(): Response<Unit> = Response.success(Unit)
-    override suspend fun revokeOtherSessions(): Response<Unit> = Response.success(Unit)
-    override suspend fun deleteAccountNow(): Response<Unit> = Response.success(Unit)
-    override suspend fun getSettings(): SettingsDto = getMeHandler().settings
-    override suspend fun updateSettings(body: UpdateSettingsRequestDto): SettingsDto =
-        updateSettingsHandler?.invoke(body) ?: getMeHandler().settings
-    override suspend fun listDevices(): List<DeviceDto> = emptyList()
-}
-
-private class FakeInterestsApi : InterestsApi {
-    override suspend fun listAll(): List<InterestDto> = emptyList()
-    override suspend fun listMine(): List<InterestDto> = emptyList()
-    override suspend fun replaceMine(body: UpdateInterestsRequestDto): List<InterestDto> = emptyList()
 }

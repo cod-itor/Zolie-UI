@@ -52,10 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthValidator
@@ -80,15 +79,10 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
-import com.zolie.app.core.network.dto.PlaceDto
-import com.zolie.app.core.network.dto.UpdateProfileRequestDto
-import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -102,8 +96,8 @@ fun EditProfileScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val isKhmer = LocaleController.current() == AppLocale.KHMER
+    val viewModel = viewModel { EditProfileViewModel(profileRepository, sessionManager) }
 
     var displayName by rememberSaveable { mutableStateOf(me.displayName) }
     var khmerName by rememberSaveable { mutableStateOf(me.khmerName.orEmpty()) }
@@ -113,29 +107,35 @@ fun EditProfileScreen(
     var city by rememberSaveable { mutableStateOf(me.city.orEmpty()) }
     var isPrivate by rememberSaveable { mutableStateOf(me.settings.isPrivate) }
     var selectedPlaceIds by rememberSaveable { mutableStateOf(me.favoritePlaces.map { it.id }) }
-    var availablePlaces by remember { mutableStateOf<List<PlaceDto>>(emptyList()) }
-    var placesLoadFailed by remember { mutableStateOf(false) }
-    var placesReloadKey by remember { mutableIntStateOf(0) }
+    val availablePlaces = viewModel.availablePlaces
+    val placesLoadFailed = viewModel.placesLoadFailed
 
     var pickedAvatarUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedCoverUriString by rememberSaveable { mutableStateOf<String?>(null) }
-    var uploadedAvatarMediaId by rememberSaveable { mutableStateOf<String?>(null) }
-    var uploadedCoverMediaId by rememberSaveable { mutableStateOf<String?>(null) }
+    var localError by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var isSaving by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val isSaving = viewModel.isSaving
+    val errorMessage = localError ?: viewModel.error?.resolveMessage(context)
 
     val savedToast = stringResource(R.string.edit_profile_saved)
     val pickedAvatarUri = pickedAvatarUriString?.let(Uri::parse)
     val pickedCoverUri = pickedCoverUriString?.let(Uri::parse)
+
+    fun clearErrors() {
+        localError = null
+        viewModel.clearError()
+    }
+
+    LaunchedEffect(viewModel.saved) {
+        if (viewModel.saved) onSaved(savedToast)
+    }
 
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             pickedAvatarUriString = uri.toString()
-            uploadedAvatarMediaId = null
-            errorMessage = null
+            clearErrors()
         }
     }
 
@@ -144,16 +144,7 @@ fun EditProfileScreen(
     ) { uri ->
         if (uri != null) {
             pickedCoverUriString = uri.toString()
-            uploadedCoverMediaId = null
-            errorMessage = null
-        }
-    }
-
-    LaunchedEffect(placesReloadKey) {
-        placesLoadFailed = false
-        when (val result = profileRepository.listPopularPlaces()) {
-            is ApiResult.Success -> availablePlaces = result.data
-            is ApiResult.Failure -> placesLoadFailed = true
+            clearErrors()
         }
     }
 
@@ -161,84 +152,34 @@ fun EditProfileScreen(
         if (isSaving) return
         val normalizedUsername = AuthValidator.normalizeUsername(username)
         if (!AuthValidator.isValidDisplayName(displayName)) {
-            errorMessage = context.getString(R.string.error_edit_profile_name)
+            localError = context.getString(R.string.error_edit_profile_name)
             return
         }
         if (!AuthValidator.isValidUsername(normalizedUsername)) {
-            errorMessage = context.getString(R.string.error_edit_profile_username)
+            localError = context.getString(R.string.error_edit_profile_username)
             return
         }
         if (!AuthValidator.isValidWebsiteUrl(websiteUrl)) {
-            errorMessage = context.getString(R.string.error_edit_profile_website)
+            localError = context.getString(R.string.error_edit_profile_website)
             return
         }
-
-        errorMessage = null
-        scope.launch {
-            isSaving = true
-
-            if (pickedAvatarUri != null && uploadedAvatarMediaId == null) {
-                when (val upload = profileRepository.uploadProfileImage(
-                    context.contentResolver, pickedAvatarUri, "avatar"
-                )) {
-                    is ApiResult.Success -> uploadedAvatarMediaId = upload.data.id
-                    is ApiResult.Failure -> {
-                        errorMessage = upload.error.resolveMessage(context)
-                        isSaving = false
-                        return@launch
-                    }
-                }
-            }
-
-            if (pickedCoverUri != null && uploadedCoverMediaId == null) {
-                when (val upload = profileRepository.uploadProfileImage(
-                    context.contentResolver, pickedCoverUri, "cover"
-                )) {
-                    is ApiResult.Success -> uploadedCoverMediaId = upload.data.id
-                    is ApiResult.Failure -> {
-                        errorMessage = upload.error.resolveMessage(context)
-                        isSaving = false
-                        return@launch
-                    }
-                }
-            }
-
-            val request = UpdateProfileRequestDto(
-                username = normalizedUsername.takeIf { it != me.username },
-                displayName = displayName.trim(),
-                khmerName = khmerName.trim(),
-                bio = bio.trim(),
-                websiteUrl = websiteUrl.trim(),
-                city = city.trim(),
-                avatarMediaId = uploadedAvatarMediaId,
-                coverMediaId = uploadedCoverMediaId,
-                favoritePlaceIds = selectedPlaceIds.takeIf { availablePlaces.isNotEmpty() }
+        clearErrors()
+        viewModel.save(
+            contentResolver = context.applicationContext.contentResolver,
+            me = me,
+            form = EditProfileForm(
+                username = normalizedUsername,
+                displayName = displayName,
+                khmerName = khmerName,
+                bio = bio,
+                websiteUrl = websiteUrl,
+                city = city,
+                isPrivate = isPrivate,
+                favoritePlaceIds = selectedPlaceIds,
+                avatarUri = pickedAvatarUri,
+                coverUri = pickedCoverUri
             )
-
-            when (val updated = profileRepository.updateProfile(request)) {
-                is ApiResult.Success -> {
-                    pickedAvatarUriString = null
-                    pickedCoverUriString = null
-                    uploadedAvatarMediaId = null
-                    uploadedCoverMediaId = null
-                    var latestMe = updated.data
-                    if (isPrivate != me.settings.isPrivate) {
-                        when (val settingsRes = profileRepository.updateSettings(UpdateSettingsRequestDto(isPrivate = isPrivate))) {
-                            is ApiResult.Success -> latestMe = latestMe.copy(settings = settingsRes.data)
-                            is ApiResult.Failure -> errorMessage = settingsRes.error.resolveMessage(context)
-                        }
-                    }
-                    sessionManager.updateCachedMe(latestMe)
-                    if (errorMessage == null) {
-                        onSaved(savedToast)
-                    }
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = updated.error.resolveMessage(context)
-                }
-            }
-            isSaving = false
-        }
+        )
     }
 
     Column(
@@ -406,7 +347,7 @@ fun EditProfileScreen(
                     value = displayName,
                     onValueChange = {
                         displayName = it.take(50)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.edit_profile_name),
                     enabled = !isSaving
@@ -416,7 +357,7 @@ fun EditProfileScreen(
                     value = khmerName,
                     onValueChange = {
                         khmerName = it.take(50)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.edit_profile_khmer_name),
                     placeholder = stringResource(R.string.edit_profile_khmer_name_hint),
@@ -427,7 +368,7 @@ fun EditProfileScreen(
                     value = username,
                     onValueChange = {
                         username = it.replace(" ", "").take(30)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.signup_username),
                     enabled = !isSaving,
@@ -444,7 +385,7 @@ fun EditProfileScreen(
                     value = bio,
                     onValueChange = {
                         bio = it.take(300)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.edit_profile_bio),
                     placeholder = stringResource(R.string.edit_profile_bio_hint),
@@ -458,7 +399,7 @@ fun EditProfileScreen(
                     value = websiteUrl,
                     onValueChange = {
                         websiteUrl = it.take(200)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.edit_profile_link),
                     placeholder = stringResource(R.string.edit_profile_link_hint),
@@ -476,7 +417,7 @@ fun EditProfileScreen(
                     value = city,
                     onValueChange = {
                         city = it.take(80)
-                        errorMessage = null
+                        clearErrors()
                     },
                     label = stringResource(R.string.edit_profile_city),
                     placeholder = stringResource(R.string.edit_profile_city_hint),
@@ -533,7 +474,7 @@ fun EditProfileScreen(
                         color = colors.textSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(ZolieRadius.sm))
-                            .clickable(enabled = !isSaving) { placesReloadKey += 1 }
+                            .clickable(enabled = !isSaving) { viewModel.loadPlaces() }
                             .padding(vertical = ZolieSpacing.xs)
                     )
                 }

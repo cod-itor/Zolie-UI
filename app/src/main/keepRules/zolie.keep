@@ -1,0 +1,22 @@
+-keepattributes Signature, InnerClasses, EnclosingMethod, RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations, AnnotationDefault, *Annotation*
+
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+
+-keep interface com.zolie.app.core.network.api.** { *; }
+
+-keep @kotlinx.serialization.Serializable class com.zolie.app.** { *; }
+-keepclassmembers @kotlinx.serialization.Serializable class com.zolie.app.** {
+    *** Companion;
+    *** INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclasseswithmembers class com.zolie.app.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep class com.zolie.app.core.network.dto.** { *; }
+-keep class com.zolie.app.core.network.ErrorResponseDto { *; }
+-keep class com.zolie.app.core.network.ErrorResponseDto$* { *; }
+
+-dontwarn org.slf4j.impl.StaticLoggerBinder

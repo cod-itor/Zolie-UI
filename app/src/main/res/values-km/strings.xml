@@ -78,6 +78,14 @@
     <string name="login_google">Google</string>
     <string name="login_new_to_zolie">ថ្មីនៅ Zolie?</string>
     <string name="login_create_account">បង្កើតគណនី</string>
+    <string name="login_with_email_code">ចូលដោយប្រើលេខកូដអ៊ីមែល</string>
+
+    <!-- Email Code Login -->
+    <string name="email_code_login_title">ចូលដោយប្រើលេខកូដ</string>
+    <string name="email_code_login_subtitle">បញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើ ហើយយើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់ទៅអ៊ីមែលរបស់អ្នក។ មិនចាំបាច់ប្រើពាក្យសម្ងាត់ទេ។</string>
+    <string name="email_code_resend_in">ផ្ញើម្តងទៀតក្នុង %1$d:%2$02d</string>
+    <string name="email_code_sent_to">យើងបានផ្ញើលេខកូដទៅ %1$s។ លេខកូដនឹងផុតកំណត់ក្នុងរយៈពេល %2$d នាទី។</string>
+    <string name="email_code_sent_generic">យើងបានផ្ញើលេខកូដទៅអ៊ីមែលរបស់គណនីនេះ។ លេខកូដនឹងផុតកំណត់ក្នុងរយៈពេល %1$d នាទី។</string>
 
     <!-- Sign Up & Complete Profile -->
     <string name="signup_title">បង្កើតគណនី</string>
@@ -116,13 +124,14 @@
 
     <!-- Forgot Password -->
     <string name="forgot_title">ភ្លេចពាក្យសម្ងាត់មែនទេ?</string>
-    <string name="forgot_subtitle">កុំបារម្ភ។ បញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើ ហើយយើងនឹងផ្ញើតំណកំណត់ឡើងវិញ។</string>
+    <string name="forgot_subtitle">កុំបារម្ភ។ បញ្ចូលអ៊ីមែល ឬឈ្មោះអ្នកប្រើ ហើយយើងនឹងផ្ញើលេខកូដ ៦ ខ្ទង់ទៅអ៊ីមែលរបស់អ្នក។</string>
     <string name="forgot_info_hint">សូមពិនិត្យថត Spam ប្រសិនបើមិនឃើញអ៊ីមែលក្នុងរយៈពេល ១ នាទី។</string>
-    <string name="forgot_send_link">ផ្ញើតំណកំណត់ឡើងវិញ</string>
     <string name="forgot_back_login">ត្រឡប់ទៅការចូលគណនី</string>
-    <string name="forgot_sent_title">បានផ្ញើតំណកំណត់ឡើងវិញ</string>
-    <string name="forgot_sent_body">យើងបានផ្ញើតំណកំណត់ពាក្យសម្ងាត់ទៅ %1$s។ សូមបើកវាដើម្បីបង្កើតពាក្យសម្ងាត់ថ្មី រួចត្រឡប់មកចូលគណនីវិញ។</string>
-    <string name="forgot_sent_body_generic">ប្រសិនបើមានគណនីត្រូវគ្នា យើងបានផ្ញើតំណកំណត់ពាក្យសម្ងាត់ទៅអ៊ីមែលរបស់គណនីនោះហើយ។ សូមពិនិត្យប្រអប់សារ និងថត Spam រួចត្រឡប់មកចូលគណនីវិញ។</string>
+    <string name="forgot_code_title">ពិនិត្យអ៊ីមែលរបស់អ្នក</string>
+    <string name="forgot_reset_cta">កំណត់ពាក្យសម្ងាត់ឡើងវិញ</string>
+    <string name="forgot_different_account">ប្រើអ៊ីមែល ឬឈ្មោះអ្នកប្រើផ្សេង</string>
+    <string name="forgot_done_title">បានកំណត់ពាក្យសម្ងាត់ឡើងវិញ</string>
+    <string name="forgot_done_body">សូមចូលគណនីដោយប្រើពាក្យសម្ងាត់ថ្មីរបស់អ្នក។ ដើម្បីសុវត្ថិភាព យើងបានចាកចេញពីឧបករណ៍ផ្សេងទៀតរបស់អ្នក។</string>
 
     <!-- Guest Prompt Sheet -->
     <string name="guest_prompt_title">ចូលរួម Zolie ដើម្បីចូលរួមសន្ទនា</string>
@@ -133,6 +142,9 @@
     <!-- Account States -->
     <string name="suspended_title">គណនីត្រូវបានផ្អាក</string>
     <string name="suspended_body">គណនី Zolie របស់អ្នកត្រូវបានផ្អាកបណ្តោះអាសន្ន។ សូមទាក់ទងក្រុមគាំទ្រប្រសិនបើអ្នកគិតថានេះជាកំហុស។</string>
+    <string name="suspended_body_until">គណនី Zolie របស់អ្នកត្រូវបានផ្អាករហូតដល់ %1$s។ សូមទាក់ទងក្រុមគាំទ្រប្រសិនបើអ្នកគិតថានេះជាកំហុស។</string>
+    <string name="notice_session_expired">សម័យប្រើប្រាស់របស់អ្នកបានបញ្ចប់។ សូមចូលគណនីម្តងទៀត។</string>
+    <string name="notice_password_changed_login_again">ពាក្យសម្ងាត់របស់អ្នកត្រូវបានប្តូរ។ សូមចូលគណនីម្តងទៀតដោយប្រើពាក្យសម្ងាត់ថ្មី។</string>
 
     <!-- Home & Main Shell -->
     <string name="home_greeting_morning">អរុណសួស្តី ☀️</string>
@@ -225,6 +237,13 @@
     <string name="settings_close_friends">មិត្តជិតស្និទ្ធ</string>
     <string name="settings_blocked">គណនីដែលបានទប់ស្កាត់</string>
     <string name="settings_notifications">ការជូនដំណឹង</string>
+    <string name="settings_notifications_on">បើក</string>
+    <string name="settings_notifications_off">បិទ</string>
+    <string name="notification_channel_messages">សារ</string>
+    <string name="notification_channel_messages_desc">សារជជែកថ្មី</string>
+    <string name="notification_channel_activity">សកម្មភាព</string>
+    <string name="notification_channel_activity_desc">ការចូលចិត្ត មតិ ការតាមដាន ការផ្គូផ្គង និងការរំលឹក</string>
+    <string name="notification_you">អ្នក</string>
     <string name="settings_data_saver">សន្សំទិន្នន័យ</string>
     <string name="settings_data_saver_sub">ផ្ទុករូបភាពទំហំតូចជាងមុនលើទិន្នន័យទូរស័ព្ទ</string>
     <string name="settings_sneh_profile">ប្រវត្តិរូបស្នេហ៍</string>
@@ -237,9 +256,14 @@
     <string name="account_email">អ៊ីមែល</string>
     <string name="account_verified">បានផ្ទៀងផ្ទាត់</string>
     <string name="account_unverified">មិនទាន់ផ្ទៀងផ្ទាត់ · ចុចដើម្បីផ្ទៀងផ្ទាត់</string>
-    <string name="account_verify_sent">បានផ្ញើអ៊ីមែលផ្ទៀងផ្ទាត់។ សូមពិនិត្យប្រអប់សារ រួចចុចផ្ទុកឡើងវិញ។</string>
     <string name="account_verify_refresh">ផ្ទុកឡើងវិញ</string>
     <string name="account_verify_action">ផ្ទៀងផ្ទាត់</string>
+    <string name="verify_email_title">ផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នក</string>
+    <string name="verify_email_subtitle">យើងបានផ្ញើលេខកូដ ៦ ខ្ទង់ទៅ %1$s។ សូមបញ្ចូលវាខាងក្រោម ដើម្បីបញ្ជាក់ថាជាអ៊ីមែលរបស់អ្នក។</string>
+    <string name="verify_email_sending">កំពុងផ្ញើលេខកូដទៅ %1$s…</string>
+    <string name="verify_email_cta">ផ្ទៀងផ្ទាត់អ៊ីមែល</string>
+    <string name="verify_email_later">ពេលក្រោយ</string>
+    <string name="verify_email_done">បានផ្ទៀងផ្ទាត់អ៊ីមែល</string>
     <string name="account_phone">លេខទូរស័ព្ទ</string>
     <string name="account_not_added">មិនទាន់បានបន្ថែម</string>
     <string name="account_password">ពាក្យសម្ងាត់</string>
@@ -253,6 +277,7 @@
     <string name="account_not_connected">មិនទាន់ភ្ជាប់</string>
     <string name="account_devices">ឧបករណ៍ដែលអ្នកកំពុងចូល</string>
     <string name="account_devices_count">%1$d ឧបករណ៍</string>
+    <string name="account_devices_this_device">ឧបករណ៍នេះ</string>
     <string name="account_delete">លុបគណនី</string>
 
     <!-- Privacy Settings -->
@@ -301,6 +326,8 @@
     <string name="delete_reason_another">ខ្ញុំបានបង្កើតគណនីថ្មី</string>
     <string name="delete_reason_other">មូលហេតុផ្សេងទៀត</string>
     <string name="delete_password_label">វាយពាក្យសម្ងាត់របស់អ្នកដើម្បីបញ្ជាក់</string>
+    <string name="delete_username_label">វាយឈ្មោះអ្នកប្រើរបស់អ្នក (@%1$s) ដើម្បីបញ្ជាក់</string>
+    <string name="delete_google_hint">ពេលអ្នកចុចលុប យើងនឹងសុំឱ្យអ្នកបញ្ជាក់ជាមួយគណនី Google របស់អ្នក។</string>
     <string name="delete_cta">លុបគណនីរបស់ខ្ញុំ</string>
     <string name="delete_keep">រក្សាទុក</string>
     <string name="delete_scheduled_toast">គណនីត្រូវបានកំណត់លុបក្នុងរយៈពេល ៣០ ថ្ងៃ</string>
@@ -315,7 +342,7 @@
     <string name="error_auth_password_weak">ពាក្យសម្ងាត់ខ្សោយពេក។ សូមប្រើយ៉ាងតិច ៨ តួអក្សរ។</string>
     <string name="error_auth_email_taken">អ៊ីមែលនេះមានគណនីរួចហើយ។</string>
     <string name="error_auth_user_not_found">រកមិនឃើញគណនីជាមួយព័ត៌មាននេះទេ។</string>
-    <string name="error_auth_invalid_credentials">អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។</string>
+    <string name="error_auth_invalid_credentials">ឈ្មោះអ្នកប្រើ អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។</string>
     <string name="error_auth_invalid_otp">លេខកូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ។</string>
     <string name="error_auth_otp_expired">លេខកូដផ្ទៀងផ្ទាត់បានផុតកំណត់ហើយ។ សូមស្នើសុំម្តងទៀត។</string>
     <string name="error_auth_enter_otp">សូមបញ្ចូលលេខកូដផ្ទៀងផ្ទាត់ ៦ ខ្ទង់។</string>
@@ -333,6 +360,24 @@
     <string name="error_google_no_account">រកមិនឃើញគណនី Google លើឧបករណ៍នេះទេ។ សូមបន្ថែមគណនី Google ក្នុងការកំណត់ឧបករណ៍ជាមុនសិន។</string>
     <string name="error_google_failed">ការចូលដោយ Google បរាជ័យ។ សូមព្យាយាមម្តងទៀត។</string>
     <string name="error_api_rate_limited">សំណើច្រើនពេក។ សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។</string>
+    <string name="error_code_invalid">លេខកូដមិនត្រឹមត្រូវទេ។ សូមពិនិត្យអ៊ីមែល ហើយព្យាយាមម្តងទៀត។</string>
+    <string name="error_code_expired">លេខកូដនេះបានផុតកំណត់ហើយ។ សូមចុច ផ្ញើលេខកូដម្តងទៀត ដើម្បីទទួលលេខកូដថ្មី។</string>
+    <string name="error_code_too_many_attempts">បញ្ចូលខុសច្រើនដងពេក។ សូមស្នើសុំលេខកូដថ្មីដើម្បីបន្ត។</string>
+    <string name="error_auth_custom_token">មិនអាចបញ្ចប់ការចូលគណនីដោយលេខកូដនេះបានទេ។ សូមស្នើសុំលេខកូដថ្មី ហើយព្យាយាមម្តងទៀត។</string>
+    <string name="error_email_code_no_email">គណនីនេះមិនមានអាសយដ្ឋានអ៊ីមែលទេ។ សូមចូលដោយប្រើលេខទូរស័ព្ទរបស់អ្នកជំនួសវិញ។</string>
+    <string name="error_email_verify_no_email">គណនីនេះមិនមានអាសយដ្ឋានអ៊ីមែលសម្រាប់ផ្ទៀងផ្ទាត់ទេ។</string>
+    <string name="error_email_verify_unavailable">មិនអាចផ្ទៀងផ្ទាត់អ៊ីមែលនេះដោយលេខកូដនៅពេលនេះបានទេ។</string>
+    <string name="error_account_suspended">គណនីនេះត្រូវបានផ្អាក។</string>
+    <string name="error_email_unavailable">យើងមិនអាចផ្ញើអ៊ីមែលបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។</string>
+    <string name="error_login_unavailable">ការចូលគណនីមិនអាចប្រើបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។</string>
+    <string name="error_storage_unavailable">ការបង្ហោះរូបភាពមិនអាចប្រើបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។</string>
+    <string name="error_file_too_large">ឯកសារនេះធំពេក។</string>
+    <string name="error_not_found">រកមិនឃើញទេ។</string>
+    <string name="error_conflict">វាជាន់គ្នាជាមួយទិន្នន័យដែលមានរួចហើយ។</string>
+    <string name="error_server_unavailable">Zolie កំពុងមានបញ្ហានៅពេលនេះ។ សូមព្យាយាមម្តងទៀតបន្តិចទៀត។</string>
+    <string name="error_auth_user_mismatch">គណនីនោះមិនត្រូវគ្នានឹងគណនីដែលអ្នកកំពុងប្រើទេ។</string>
+    <string name="error_delete_google_required">សូមបញ្ជាក់ជាមួយគណនី Google របស់អ្នកដើម្បីបន្ត។</string>
+    <string name="error_delete_username_mismatch">ឈ្មោះអ្នកប្រើនោះមិនត្រូវគ្នានឹងគណនីរបស់អ្នកទេ។</string>
     <string name="error_edit_profile_name">ឈ្មោះត្រូវមានពី ១ ដល់ ៥០ តួអក្សរ។</string>
     <string name="error_edit_profile_username">ឈ្មោះអ្នកប្រើត្រូវមានពី ៣ ដល់ ៣០ តួអក្សរ លេខ ចំណុច ឬសញ្ញា _ ។</string>
     <string name="error_edit_profile_website">សូមបញ្ចូលតំណភ្ជាប់គេហទំព័រត្រឹមត្រូវ (ឧ. zolie.app)។</string>
@@ -348,6 +393,15 @@
     <string name="time_hours_short">%1$d ម៉ោង</string>
     <string name="time_days_short">%1$d ថ្ងៃ</string>
     <string name="time_weeks_short">%1$d សប្តាហ៍</string>
+    <string name="a11y_search">ស្វែងរក</string>
+    <string name="a11y_messages">សារ</string>
+    <string name="a11y_activity">សកម្មភាព</string>
+    <string name="a11y_like">ចូលចិត្ត</string>
+    <string name="a11y_comment">បញ្ចេញមតិ</string>
+    <string name="a11y_share">ចែករំលែក</string>
+    <string name="a11y_save_post">រក្សាទុកប្រកាស</string>
+    <string name="a11y_saved_posts">ប្រកាសដែលបានរក្សាទុក</string>
+    <string name="a11y_filters">តម្រង</string>
 
     <!-- Prototype: Stories, Composer, Comments, Search, Messages, Activity -->
     <string name="story_reply_placeholder">ផ្ញើការឆ្លើយតប…</string>

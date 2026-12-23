@@ -3,6 +3,10 @@ package com.zolie.app.feature.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,6 +31,8 @@ fun AuthNavHost(
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
+    var loginPrefill by rememberSaveable { mutableStateOf<String?>(null) }
+    var emailCodePrefill by rememberSaveable { mutableStateOf<String?>(null) }
 
     NavHost(
         navController = navController,
@@ -82,6 +88,8 @@ fun AuthNavHost(
                 googleSignInHelper = googleSignInHelper,
                 sessionManager = sessionManager,
                 rememberedLogin = rememberedLogin,
+                prefillIdentifier = loginPrefill,
+                onPrefillConsumed = { loginPrefill = null },
                 onBack = {
                     if (!navController.popBackStack()) {
                         navController.navigate(AuthRoutes.WELCOME) {
@@ -90,7 +98,20 @@ fun AuthNavHost(
                     }
                 },
                 onForgotPassword = { navController.navigate(AuthRoutes.FORGOT_PASSWORD) },
+                onLogInWithEmailCode = { typedIdentifier ->
+                    emailCodePrefill = typedIdentifier.trim().takeIf { it.isNotEmpty() }
+                    navController.navigate(AuthRoutes.EMAIL_CODE_LOGIN)
+                },
                 onCreateAccount = { navController.navigate(AuthRoutes.SIGN_UP) }
+            )
+        }
+
+        composable(AuthRoutes.EMAIL_CODE_LOGIN) {
+            EmailCodeLoginScreen(
+                authRepository = authRepository,
+                sessionManager = sessionManager,
+                initialIdentifier = emailCodePrefill,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -111,7 +132,15 @@ fun AuthNavHost(
         composable(AuthRoutes.FORGOT_PASSWORD) {
             ForgotPasswordScreen(
                 authRepository = authRepository,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onBackToLogin = { prefillIdentifier ->
+                    loginPrefill = prefillIdentifier
+                    if (!navController.popBackStack(AuthRoutes.LOGIN, inclusive = false)) {
+                        navController.navigate(AuthRoutes.LOGIN) {
+                            popUpTo(AuthRoutes.FORGOT_PASSWORD) { inclusive = true }
+                        }
+                    }
+                }
             )
         }
     }

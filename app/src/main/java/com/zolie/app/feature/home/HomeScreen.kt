@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,11 +75,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.demo.DemoContentStore
@@ -126,17 +129,22 @@ fun HomeScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val isGuest = me == null
     val isKhmer = LocaleController.current() == AppLocale.KHMER
+    val scope = rememberCoroutineScope()
     val demoState by demoStore.state.collectAsStateWithLifecycle()
+    val viewModel = viewModel(key = if (isGuest) "home_guest" else "home_member") {
+        HomeViewModel(feedRepository, isGuest)
+    }
+    val listState = rememberLazyListState()
 
-    var apiPosts by remember { mutableStateOf<List<PostDto>>(emptyList()) }
-    var nextCursor by rememberSaveable { mutableStateOf<String?>(null) }
-    var isInitialLoading by rememberSaveable { mutableStateOf(true) }
-    var isRefreshing by rememberSaveable { mutableStateOf(false) }
-    var isLoadingMore by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val apiPosts = viewModel.posts
+    val nextCursor = viewModel.nextCursor
+    val isInitialLoading = viewModel.isInitialLoading
+    val isRefreshing = viewModel.isRefreshing
+    val isLoadingMore = viewModel.isLoadingMore
+    val errorMessage = viewModel.error?.resolveMessage(context)
+
     var activeFilter by rememberSaveable { mutableStateOf(HomeFeedFilter.FOR_YOU) }
     var commentTargetId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -145,48 +153,23 @@ fun HomeScreen(
     val deletedToast = stringResource(R.string.post_deleted_toast)
 
     LaunchedEffect(newestCreatedPost?.id) {
-        if (newestCreatedPost != null && apiPosts.none { it.id == newestCreatedPost.id }) {
-            apiPosts = listOf(newestCreatedPost) + apiPosts
+        if (newestCreatedPost != null) {
+            viewModel.prependPost(newestCreatedPost)
         }
     }
 
     fun loadInitial(refresh: Boolean) {
-        scope.launch {
-            if (refresh) {
-                isRefreshing = true
-            } else {
-                isInitialLoading = true
-            }
-            errorMessage = null
-            when (val result = feedRepository.loadFeed(isGuest = isGuest)) {
-                is ApiResult.Success -> {
-                    apiPosts = result.data.items
-                    nextCursor = result.data.nextCursor
-                }
-                is ApiResult.Failure -> {
-                    errorMessage = result.error.resolveMessage(context)
-                }
-            }
-            isInitialLoading = false
-            isRefreshing = false
-        }
+        viewModel.load(refresh)
     }
 
     fun loadMore() {
-        val cursor = nextCursor ?: return
-        if (isLoadingMore) return
-        scope.launch {
-            isLoadingMore = true
-            when (val result = feedRepository.loadFeed(isGuest = isGuest, cursor = cursor)) {
-                is ApiResult.Success -> {
-                    apiPosts = (apiPosts + result.data.items).distinctBy { it.id }
-                    nextCursor = result.data.nextCursor
-                }
-                is ApiResult.Failure -> {
-                    onShowMessage(result.error.resolveMessage(context))
-                }
-            }
-            isLoadingMore = false
+        viewModel.loadMore()
+    }
+
+    LaunchedEffect(viewModel.loadMoreError) {
+        viewModel.loadMoreError?.let {
+            onShowMessage(it.resolveMessage(context))
+            viewModel.consumeLoadMoreError()
         }
     }
 
@@ -204,16 +187,16 @@ fun HomeScreen(
             likedByMe = !post.likedByMe,
             likeCount = (post.likeCount + if (post.likedByMe) -1 else 1).coerceAtLeast(0)
         )
-        apiPosts = apiPosts.map { if (it.id == post.id) optimistic else it }
+        viewModel.updatePost(post.id) { optimistic }
         scope.launch {
             when (val res = feedRepository.toggleLike(post.id, currentlyLiked = prev.likedByMe)) {
                 is ApiResult.Success -> {
-                    apiPosts = apiPosts.map {
-                        if (it.id == post.id) it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount) else it
+                    viewModel.updatePost(post.id) {
+                        it.copy(likedByMe = res.data.liked, likeCount = res.data.likeCount)
                     }
                 }
                 is ApiResult.Failure -> {
-                    apiPosts = apiPosts.map { if (it.id == post.id) prev else it }
+                    viewModel.updatePost(post.id) { prev }
                     onShowMessage(res.error.resolveMessage(context))
                 }
             }
@@ -233,15 +216,15 @@ fun HomeScreen(
         }
         val prev = post
         val willSave = !post.savedByMe
-        apiPosts = apiPosts.map { if (it.id == post.id) it.copy(savedByMe = willSave) else it }
+        viewModel.updatePost(post.id) { it.copy(savedByMe = willSave) }
         scope.launch {
             when (val res = feedRepository.toggleSave(post.id, currentlySaved = prev.savedByMe)) {
                 is ApiResult.Success -> {
-                    apiPosts = apiPosts.map { if (it.id == post.id) it.copy(savedByMe = res.data.saved) else it }
+                    viewModel.updatePost(post.id) { it.copy(savedByMe = res.data.saved) }
                     onShowMessage(if (res.data.saved) savedToast else unsavedToast)
                 }
                 is ApiResult.Failure -> {
-                    apiPosts = apiPosts.map { if (it.id == post.id) prev else it }
+                    viewModel.updatePost(post.id) { prev }
                     onShowMessage(res.error.resolveMessage(context))
                 }
             }
@@ -260,7 +243,7 @@ fun HomeScreen(
         scope.launch {
             when (val res = feedRepository.votePoll(post.id, optionId)) {
                 is ApiResult.Success -> {
-                    apiPosts = apiPosts.map { if (it.id == post.id) it.copy(poll = res.data) else it }
+                    viewModel.updatePost(post.id) { it.copy(poll = res.data) }
                 }
                 is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
             }
@@ -272,7 +255,7 @@ fun HomeScreen(
         scope.launch {
             when (val res = feedRepository.deletePost(post.id)) {
                 is ApiResult.Success -> {
-                    apiPosts = apiPosts.filterNot { it.id == post.id }
+                    viewModel.removePost(post.id)
                     onShowMessage(deletedToast)
                 }
                 is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
@@ -291,10 +274,6 @@ fun HomeScreen(
             putExtra(Intent.EXTRA_TEXT, shareBody)
         }
         context.startActivity(Intent.createChooser(intent, null))
-    }
-
-    LaunchedEffect(isGuest) {
-        loadInitial(refresh = false)
     }
 
     val combinedPosts = remember(apiPosts, demoState.posts, activeFilter, demoState.followedUsernames) {
@@ -359,6 +338,7 @@ fun HomeScreen(
                     )
                     HomeBodyState.CONTENT -> {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
                                 start = ZolieSpacing.lg,
@@ -450,9 +430,7 @@ fun HomeScreen(
             onRequireAuth = onRequireAuth,
             onCommentAdded = {
                 if (!demoStore.isDemoId(activeCommentId)) {
-                    apiPosts = apiPosts.map {
-                        if (it.id == activeCommentId) it.copy(commentCount = it.commentCount + 1) else it
-                    }
+                    viewModel.updatePost(activeCommentId) { it.copy(commentCount = it.commentCount + 1) }
                 }
             },
             onDismiss = { commentTargetId = null }
@@ -555,16 +533,22 @@ private fun SignedInHomeHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        ZolieHeaderIconButton(icon = Icons.Outlined.Search, onClick = onSearchClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.Search,
+            onClick = onSearchClick,
+            contentDescription = stringResource(R.string.a11y_search)
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         BadgedHeaderIcon(
             icon = Icons.Outlined.MailOutline,
+            contentDescription = stringResource(R.string.a11y_messages),
             showDot = hasUnreadMessages,
             onClick = onInboxClick
         )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         BadgedHeaderIcon(
             icon = Icons.Outlined.NotificationsNone,
+            contentDescription = stringResource(R.string.a11y_activity),
             showDot = hasUnreadActivity,
             onClick = onActivityClick
         )
@@ -574,12 +558,17 @@ private fun SignedInHomeHeader(
 @Composable
 private fun BadgedHeaderIcon(
     icon: ImageVector,
+    contentDescription: String,
     showDot: Boolean,
     onClick: () -> Unit
 ) {
     val colors = ZolieTheme.colors
     Box {
-        ZolieHeaderIconButton(icon = icon, onClick = onClick)
+        ZolieHeaderIconButton(
+            icon = icon,
+            onClick = onClick,
+            contentDescription = contentDescription
+        )
         if (showDot) {
             Box(
                 modifier = Modifier
@@ -617,7 +606,11 @@ private fun GuestHomeHeader(
             color = colors.brandPrimary,
             modifier = Modifier.weight(1f)
         )
-        ZolieHeaderIconButton(icon = Icons.Outlined.Search, onClick = onSearchClick)
+        ZolieHeaderIconButton(
+            icon = Icons.Outlined.Search,
+            onClick = onSearchClick,
+            contentDescription = stringResource(R.string.a11y_search)
+        )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         ZolieButton(
             text = stringResource(R.string.welcome_log_in),
@@ -942,6 +935,7 @@ fun HomePostCard(
             PostActionChip(
                 icon = if (post.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 iconTint = if (post.likedByMe) colors.brandAccent else colors.iconInactive,
+                label = stringResource(R.string.a11y_like),
                 count = if (post.hideLikeCount) null else post.likeCount,
                 onClick = onLikeClick
             )
@@ -949,6 +943,7 @@ fun HomePostCard(
             PostActionChip(
                 icon = Icons.Outlined.ChatBubbleOutline,
                 iconTint = colors.iconInactive,
+                label = stringResource(R.string.a11y_comment),
                 count = post.commentCount,
                 onClick = onCommentClick
             )
@@ -956,6 +951,7 @@ fun HomePostCard(
             PostActionChip(
                 icon = Icons.Outlined.Share,
                 iconTint = colors.iconInactive,
+                label = stringResource(R.string.a11y_share),
                 count = post.shareCount,
                 onClick = onShareClick
             )
@@ -963,7 +959,7 @@ fun HomePostCard(
             IconButton(onClick = onBookmarkClick) {
                 Icon(
                     imageVector = if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.a11y_save_post),
                     tint = if (post.savedByMe) colors.brandPrimary else colors.iconInactive,
                     modifier = Modifier.size(22.dp)
                 )
@@ -976,6 +972,7 @@ fun HomePostCard(
 private fun PostActionChip(
     icon: ImageVector,
     iconTint: Color,
+    label: String,
     count: Int?,
     onClick: () -> Unit
 ) {
@@ -984,13 +981,13 @@ private fun PostActionChip(
         modifier = Modifier
             .clip(CircleShape)
             .background(colors.surfaceContainer)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = label,
             tint = iconTint,
             modifier = Modifier.size(18.dp)
         )

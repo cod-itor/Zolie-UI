@@ -8,6 +8,7 @@ import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.network.NetworkClient
+import com.zolie.app.core.network.SessionEventBus
 import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.AuthApi
 import com.zolie.app.core.network.api.FeedApi
@@ -18,6 +19,10 @@ import com.zolie.app.core.network.api.PostsApi
 import com.zolie.app.core.network.api.SearchApi
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.UserPreferencesStore
+import com.zolie.app.core.push.FirebasePushTokenSource
+import com.zolie.app.core.push.PushNotifier
+import com.zolie.app.core.push.PushRegistrar
+import com.zolie.app.core.push.PushRouter
 import com.zolie.app.feature.home.FeedRepository
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.serialization.json.Json
@@ -31,8 +36,9 @@ class AppContainer(context: Context) {
     val preferences: PreferencesRepository = UserPreferencesStore(appContext)
     val authGateway: FirebaseAuthGateway = FirebaseAuthGateway()
     val googleSignInHelper: GoogleSignInHelper = GoogleSignInHelper()
+    val sessionEvents: SessionEventBus = SessionEventBus()
 
-    val apiClient: OkHttpClient = NetworkClient.createOkHttpClient(authGateway)
+    val apiClient: OkHttpClient = NetworkClient.createOkHttpClient(authGateway, sessionEvents, json)
     val uploadClient: OkHttpClient = NetworkClient.createUploadClient()
 
     val retrofit: Retrofit = NetworkClient.createRetrofit(
@@ -62,7 +68,8 @@ class AppContainer(context: Context) {
 
     val sessionManager: SessionManager = SessionManager(
         authRepository = authRepository,
-        preferences = preferences
+        preferences = preferences,
+        sessionEvents = sessionEvents
     )
 
     val feedRepository: FeedRepository = FeedRepository(
@@ -72,6 +79,14 @@ class AppContainer(context: Context) {
         searchApi = searchApi
     )
 
+    val pushRouter: PushRouter = PushRouter()
+    val pushNotifier: PushNotifier = PushNotifier(appContext)
+    val pushRegistrar: PushRegistrar = PushRegistrar(
+        accountApi = accountApi,
+        tokenSource = FirebasePushTokenSource(),
+        json = json
+    )
+
     val profileRepository: ProfileRepository = ProfileRepository(
         accountApi = accountApi,
         mediaApi = mediaApi,
@@ -79,4 +94,9 @@ class AppContainer(context: Context) {
         uploadClient = uploadClient,
         json = json
     )
+
+    init {
+        pushRegistrar.bind(sessionManager.state)
+        sessionManager.addSignOutHook { pushRegistrar.unregisterBeforeSignOut() }
+    }
 }

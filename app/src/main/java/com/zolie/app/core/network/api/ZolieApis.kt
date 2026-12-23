@@ -1,24 +1,31 @@
 package com.zolie.app.core.network.api
 
+import com.zolie.app.core.network.SKIP_AUTH_HEADER
 import com.zolie.app.core.network.dto.AvailabilityResponseDto
 import com.zolie.app.core.network.dto.CommentDto
 import com.zolie.app.core.network.dto.CreateCommentRequestDto
 import com.zolie.app.core.network.dto.CreatePostRequestDto
 import com.zolie.app.core.network.dto.CursorPageDto
+import com.zolie.app.core.network.dto.CustomTokenResponseDto
 import com.zolie.app.core.network.dto.DeletionRequestDto
 import com.zolie.app.core.network.dto.DeletionResponseDto
 import com.zolie.app.core.network.dto.DeviceDto
+import com.zolie.app.core.network.dto.DeviceRegistrationDto
+import com.zolie.app.core.network.dto.EmailCodeLoginRequestDto
+import com.zolie.app.core.network.dto.EmailCodeRequestDto
+import com.zolie.app.core.network.dto.EmailCodeSentDto
+import com.zolie.app.core.network.dto.EmailVerificationConfirmRequestDto
 import com.zolie.app.core.network.dto.InterestDto
 import com.zolie.app.core.network.dto.LikeResponseDto
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.MediaResponseDto
+import com.zolie.app.core.network.dto.PasswordLoginRequestDto
+import com.zolie.app.core.network.dto.PasswordResetRequestDto
 import com.zolie.app.core.network.dto.PlaceDto
 import com.zolie.app.core.network.dto.PollDto
 import com.zolie.app.core.network.dto.PollVoteRequestDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.dto.ReactionRequestDto
-import com.zolie.app.core.network.dto.ResolveLoginRequestDto
-import com.zolie.app.core.network.dto.ResolveLoginResponseDto
 import com.zolie.app.core.network.dto.SaveResponseDto
 import com.zolie.app.core.network.dto.SavedItemDto
 import com.zolie.app.core.network.dto.SettingsDto
@@ -33,6 +40,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Headers
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -43,8 +51,21 @@ interface AuthApi {
     @GET("usernames/{username}/availability")
     suspend fun checkUsername(@Path("username") username: String): AvailabilityResponseDto
 
-    @POST("auth/resolve-login")
-    suspend fun resolveLogin(@Body body: ResolveLoginRequestDto): ResolveLoginResponseDto
+    @Headers(SKIP_AUTH_HEADER)
+    @POST("auth/password-login")
+    suspend fun loginWithPassword(@Body body: PasswordLoginRequestDto): CustomTokenResponseDto
+
+    @Headers(SKIP_AUTH_HEADER)
+    @POST("auth/email-codes")
+    suspend fun requestEmailCode(@Body body: EmailCodeRequestDto): EmailCodeSentDto
+
+    @Headers(SKIP_AUTH_HEADER)
+    @POST("auth/email-codes/login")
+    suspend fun loginWithEmailCode(@Body body: EmailCodeLoginRequestDto): CustomTokenResponseDto
+
+    @Headers(SKIP_AUTH_HEADER)
+    @POST("auth/password-reset")
+    suspend fun resetPassword(@Body body: PasswordResetRequestDto): Response<Unit>
 }
 
 interface AccountApi {
@@ -58,7 +79,7 @@ interface AccountApi {
     suspend fun updateProfile(@Body body: UpdateProfileRequestDto): MeDto
 
     @POST("me/deletion-request")
-    suspend fun requestDeletion(@Body body: DeletionRequestDto? = null): DeletionResponseDto
+    suspend fun requestDeletion(@Body body: DeletionRequestDto): DeletionResponseDto
 
     @DELETE("me/deletion-request")
     suspend fun cancelDeletion(): Response<Unit>
@@ -77,6 +98,18 @@ interface AccountApi {
 
     @GET("me/devices")
     suspend fun listDevices(): List<DeviceDto>
+
+    @POST("me/devices")
+    suspend fun registerDevice(@Body body: DeviceRegistrationDto): Response<Unit>
+
+    @DELETE("me/devices/{token}")
+    suspend fun removeDevice(@Path("token") token: String): Response<Unit>
+
+    @POST("me/email-verification")
+    suspend fun requestEmailVerification(): EmailCodeSentDto
+
+    @POST("me/email-verification/confirm")
+    suspend fun confirmEmailVerification(@Body body: EmailVerificationConfirmRequestDto): Response<Unit>
 }
 
 interface InterestsApi {

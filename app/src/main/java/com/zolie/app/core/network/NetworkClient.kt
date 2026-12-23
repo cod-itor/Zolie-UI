@@ -2,8 +2,13 @@ package com.zolie.app.core.network
 
 import android.os.Build
 import com.zolie.app.BuildConfig
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -18,18 +23,67 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 interface TokenProvider {
+    fun hasSignedInUser(): Boolean = false
     suspend fun getIdToken(forceRefresh: Boolean): String?
 }
 
-class AuthInterceptor(
-    private val tokenProvider: TokenProvider
+const val HEADER_SKIP_AUTH = "X-Zolie-Skip-Auth"
+const val SKIP_AUTH_HEADER = "$HEADER_SKIP_AUTH: true"
+
+internal class TokenFetcher(
+    private val tokenProvider: TokenProvider,
+    private val sessionEvents: SessionEventBus,
+    private val timeoutMs: Long = TOKEN_TIMEOUT_MS
+) {
+    private val refreshMutex = Mutex()
+
+    fun currentToken(): String? = fetch { tokenProvider.getIdToken(forceRefresh = false) }
+
+    fun refreshedToken(rejectedToken: String): String? = fetch {
+        refreshMutex.withLock {
+            val current = tokenProvider.getIdToken(forceRefresh = false)
+            if (current != null && current != rejectedToken) {
+                current
+            } else {
+                tokenProvider.getIdToken(forceRefresh = true)
+            }
+        }
+    }
+
+    private fun fetch(block: suspend () -> String?): String? {
+        return try {
+            runBlocking { withTimeout(timeoutMs) { block() } }
+        } catch (e: SessionExpiredException) {
+            sessionEvents.emit(SessionEvent.Expired)
+            throw e
+        } catch (e: IOException) {
+            throw e
+        } catch (e: TimeoutCancellationException) {
+            throw IOException("Timed out while getting the sign-in token.", e)
+        } catch (e: Exception) {
+            if (tokenProvider.hasSignedInUser()) {
+                throw IOException("Could not get the sign-in token.", e)
+            }
+            null
+        }
+    }
+}
+
+class AuthInterceptor internal constructor(
+    private val tokens: TokenFetcher
 ) : Interceptor {
+    constructor(tokenProvider: TokenProvider, sessionEvents: SessionEventBus = SessionEventBus()) :
+        this(TokenFetcher(tokenProvider, sessionEvents))
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
+        if (original.header(HEADER_SKIP_AUTH) != null) {
+            return chain.proceed(original.newBuilder().removeHeader(HEADER_SKIP_AUTH).build())
+        }
         if (original.header(HEADER_AUTHORIZATION) != null) {
             return chain.proceed(original)
         }
-        val token = runBlocking { tokenProvider.getIdToken(forceRefresh = false) }
+        val token = tokens.currentToken()
         val request = if (token.isNullOrBlank()) {
             original
         } else {
@@ -41,23 +95,59 @@ class AuthInterceptor(
     }
 }
 
-class TokenRefreshAuthenticator(
-    private val tokenProvider: TokenProvider
+class TokenRefreshAuthenticator internal constructor(
+    private val tokens: TokenFetcher
 ) : Authenticator {
+    constructor(tokenProvider: TokenProvider, sessionEvents: SessionEventBus = SessionEventBus()) :
+        this(TokenFetcher(tokenProvider, sessionEvents))
+
     override fun authenticate(route: Route?, response: Response): Request? {
         if (response.priorResponse != null) {
             return null
         }
-        if (response.request.header(HEADER_AUTHORIZATION).isNullOrBlank()) {
+        val sentHeader = response.request.header(HEADER_AUTHORIZATION)
+        if (sentHeader.isNullOrBlank() || !sentHeader.startsWith(BEARER_PREFIX)) {
             return null
         }
-        val refreshedToken = runBlocking { tokenProvider.getIdToken(forceRefresh = true) }
+        val refreshedToken = tokens.refreshedToken(sentHeader.removePrefix(BEARER_PREFIX))
         if (refreshedToken.isNullOrBlank()) {
             return null
         }
         return response.request.newBuilder()
             .header(HEADER_AUTHORIZATION, "$BEARER_PREFIX$refreshedToken")
             .build()
+    }
+}
+
+class SessionEventInterceptor(
+    private val sessionEvents: SessionEventBus,
+    private val json: Json
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        if (response.request.header(HEADER_AUTHORIZATION).isNullOrBlank()) {
+            return response
+        }
+        when (response.code) {
+            401 -> {
+                val code = errorCodeOf(response)
+                if (code != ApiErrorCode.INVALID_CREDENTIALS) {
+                    sessionEvents.emit(SessionEvent.Expired)
+                }
+            }
+            403 -> {
+                if (errorCodeOf(response) == ApiErrorCode.ACCOUNT_SUSPENDED) {
+                    sessionEvents.emit(SessionEvent.Suspended)
+                }
+            }
+        }
+        return response
+    }
+
+    private fun errorCodeOf(response: Response): String? {
+        val body = runCatching { response.peekBody(ERROR_PEEK_BYTES).string() }.getOrNull()
+        if (body.isNullOrBlank()) return null
+        return runCatching { json.decodeFromString<ErrorResponseDto>(body).code }.getOrNull()
     }
 }
 
@@ -68,13 +158,20 @@ object NetworkClient {
         isLenient = true
     }
 
-    fun createOkHttpClient(tokenProvider: TokenProvider): OkHttpClient {
+    fun createOkHttpClient(
+        tokenProvider: TokenProvider,
+        sessionEvents: SessionEventBus,
+        json: Json
+    ): OkHttpClient {
+        val tokens = TokenFetcher(tokenProvider, sessionEvents)
         val builder = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor(AuthInterceptor(tokenProvider))
-            .authenticator(TokenRefreshAuthenticator(tokenProvider))
+            .callTimeout(60, TimeUnit.SECONDS)
+            .addInterceptor(SessionEventInterceptor(sessionEvents, json))
+            .addInterceptor(AuthInterceptor(tokens))
+            .authenticator(TokenRefreshAuthenticator(tokens))
 
         if (BuildConfig.DEBUG) {
             val logger = HttpLoggingInterceptor().apply {
@@ -153,3 +250,5 @@ private const val HEADER_AUTHORIZATION = "Authorization"
 private const val BEARER_PREFIX = "Bearer "
 private const val EMULATOR_HOST = "10.0.2.2"
 private const val USB_LOOPBACK_HOST = "127.0.0.1"
+private const val TOKEN_TIMEOUT_MS = 10_000L
+private const val ERROR_PEEK_BYTES = 8_192L

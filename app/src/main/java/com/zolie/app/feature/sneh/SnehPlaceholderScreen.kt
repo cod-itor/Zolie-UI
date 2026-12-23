@@ -143,7 +143,8 @@ fun SnehPlaceholderScreen(
             if (isEligible) {
                 ZolieHeaderIconButton(
                     icon = Icons.Outlined.Tune,
-                    onClick = { showFiltersSheet = true }
+                    onClick = { showFiltersSheet = true },
+                    contentDescription = stringResource(R.string.a11y_filters)
                 )
             }
         }

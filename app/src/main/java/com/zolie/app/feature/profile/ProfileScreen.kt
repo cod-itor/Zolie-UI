@@ -172,7 +172,7 @@ fun ProfileScreen(
             IconButton(onClick = { showSavedSheet = true }) {
                 Icon(
                     imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = stringResource(R.string.profile_saved_title),
+                    contentDescription = stringResource(R.string.a11y_saved_posts),
                     tint = colors.iconDefault
                 )
             }

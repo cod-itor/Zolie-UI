@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +68,7 @@ fun AccountScreen(
     sessionManager: SessionManager,
     onBack: () -> Unit,
     onChangePassword: () -> Unit,
+    onVerifyEmail: () -> Unit,
     onDeleteAccount: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -79,21 +79,19 @@ fun AccountScreen(
 
     val visibleEmail = account.email?.takeIf { it.isNotBlank() && !AuthValidator.isInternalEmail(it) }
         ?: me.email.takeIf { it.isNotBlank() && !AuthValidator.isInternalEmail(it) }
-    val canVerifyEmail = !account.isEmailVerified && !account.email.isNullOrBlank() && !AuthValidator.isInternalEmail(account.email)
+    val canVerifyEmail = account.needsEmailVerification
 
     var deviceCount by rememberSaveable { mutableStateOf<Int?>(null) }
     var devicesLoadFailed by rememberSaveable { mutableStateOf(false) }
-    var sendingVerification by rememberSaveable { mutableStateOf(false) }
     var refreshing by rememberSaveable { mutableStateOf(false) }
     var cancellingDeletion by rememberSaveable { mutableStateOf(false) }
 
-    val verifySentMsg = stringResource(R.string.account_verify_sent)
     val deletionCancelledMsg = stringResource(R.string.profile_deletion_cancelled)
 
     LaunchedEffect(Unit) {
         when (val devices = profileRepository.listDevices()) {
             is ApiResult.Success -> {
-                deviceCount = devices.data.size.coerceAtLeast(1)
+                deviceCount = devices.data.size
                 devicesLoadFailed = false
             }
             is ApiResult.Failure -> devicesLoadFailed = true
@@ -171,18 +169,7 @@ fun AccountScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .let { base ->
-                            if (canVerifyEmail && !sendingVerification) {
-                                base.clickable {
-                                    scope.launch {
-                                        sendingVerification = true
-                                        when (val result = authRepository.sendEmailVerification()) {
-                                            is ApiResult.Success -> onShowMessage(verifySentMsg)
-                                            is ApiResult.Failure -> onShowMessage(result.error.resolveMessage(context))
-                                        }
-                                        sendingVerification = false
-                                    }
-                                }
-                            } else base
+                            if (canVerifyEmail) base.clickable(onClick = onVerifyEmail) else base
                         }
                         .padding(horizontal = ZolieSpacing.lg, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -229,19 +216,11 @@ fun AccountScreen(
                     }
                     if (canVerifyEmail) {
                         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-                        if (sendingVerification) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = colors.brandPrimary
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.account_verify_action),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.textLink
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.account_verify_action),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textLink
+                        )
                     }
                 }
 
@@ -301,9 +280,9 @@ fun AccountScreen(
                     icon = Icons.Outlined.Shield,
                     title = stringResource(R.string.account_devices),
                     subtitle = when {
-                        deviceCount != null -> stringResource(R.string.account_devices_count, deviceCount!!)
+                        (deviceCount ?: 0) > 0 -> stringResource(R.string.account_devices_count, deviceCount ?: 0)
                         devicesLoadFailed -> stringResource(R.string.account_devices_unavailable)
-                        else -> stringResource(R.string.account_devices_count, 1)
+                        else -> stringResource(R.string.account_devices_this_device)
                     },
                     showChevron = false
                 )

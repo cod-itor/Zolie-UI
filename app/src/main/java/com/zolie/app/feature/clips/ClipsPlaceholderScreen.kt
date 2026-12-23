@@ -190,7 +190,8 @@ fun ClipsPlaceholderScreen(
             Spacer(modifier = Modifier.weight(1f))
             ZolieHeaderIconButton(
                 icon = Icons.Outlined.Search,
-                onClick = onOpenSearch
+                onClick = onOpenSearch,
+                contentDescription = stringResource(R.string.a11y_search)
             )
         }
     }

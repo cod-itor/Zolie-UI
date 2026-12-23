@@ -2,6 +2,7 @@ package com.zolie.app.core.auth
 
 import android.app.Activity
 import com.zolie.app.R
+import com.zolie.app.core.network.ApiErrorCode
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.api.AccountApi
@@ -10,25 +11,52 @@ import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.dto.AvailabilityResponseDto
 import com.zolie.app.core.network.dto.DeletionRequestDto
 import com.zolie.app.core.network.dto.DeletionResponseDto
+import com.zolie.app.core.network.dto.EmailCodeLoginRequestDto
+import com.zolie.app.core.network.dto.EmailCodePurpose
+import com.zolie.app.core.network.dto.EmailCodeRequestDto
+import com.zolie.app.core.network.dto.EmailVerificationConfirmRequestDto
 import com.zolie.app.core.network.dto.InterestDto
 import com.zolie.app.core.network.dto.MeDto
-import com.zolie.app.core.network.dto.ResolveLoginRequestDto
+import com.zolie.app.core.network.dto.PasswordLoginRequestDto
+import com.zolie.app.core.network.dto.PasswordResetRequestDto
 import com.zolie.app.core.network.dto.SettingsDto
 import com.zolie.app.core.network.dto.SyncRequestDto
 import com.zolie.app.core.network.dto.UpdateInterestsRequestDto
 import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
 import com.zolie.app.core.network.safeApiCall
 import com.zolie.app.core.network.safeEmptyApiCall
+import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 
-data class PasswordResetResult(
-    val resolvedEmail: String,
-    val isDisplayableEmail: Boolean
+data class LoginIdentifier(
+    val value: String,
+    val isEmail: Boolean
 )
 
-data class ChangePasswordResult(
-    val otherSessionsRevoked: Boolean
+data class EmailCodeTicket(
+    val identifier: String,
+    val displayEmail: String?,
+    val expiresInSeconds: Int,
+    val resendAfterSeconds: Int
 )
+
+sealed interface EmailVerificationStart {
+    data class CodeSent(val ticket: EmailCodeTicket) : EmailVerificationStart
+    data object AlreadyVerified : EmailVerificationStart
+}
+
+data class ChangePasswordResult(
+    val otherSessionsRevoked: Boolean,
+    val needsLogin: Boolean = false
+)
+
+sealed interface DeletionConfirmation {
+    data class Password(val password: String) : DeletionConfirmation
+    data class Google(val idToken: String) : DeletionConfirmation
+    data class Username(val typed: String, val expected: String) : DeletionConfirmation
+}
 
 class AuthRepository(
     private val authGateway: AuthGateway,
@@ -51,7 +79,7 @@ class AuthRepository(
         return safeApiCall(json) { authApi.checkUsername(normalized) }
     }
 
-    suspend fun resolveEmailForIdentifier(rawIdentifier: String): ApiResult<String> {
+    fun parseIdentifier(rawIdentifier: String): ApiResult<LoginIdentifier> {
         val trimmed = rawIdentifier.trim()
         if (trimmed.isEmpty()) {
             return ApiResult.Failure(
@@ -61,7 +89,7 @@ class AuthRepository(
         val looksLikeEmail = !trimmed.startsWith("@") && trimmed.contains("@")
         if (looksLikeEmail) {
             return if (AuthValidator.isValidEmail(trimmed)) {
-                ApiResult.Success(trimmed.lowercase())
+                ApiResult.Success(LoginIdentifier(trimmed.lowercase(Locale.US), isEmail = true))
             } else {
                 ApiResult.Failure(
                     AppError.Auth("Please enter a valid email address.", messageResId = R.string.error_auth_invalid_email)
@@ -74,10 +102,7 @@ class AuthRepository(
                 AppError.Auth("Please enter a valid email or username.", messageResId = R.string.error_auth_invalid_identifier)
             )
         }
-        return when (val resolved = safeApiCall(json) { authApi.resolveLogin(ResolveLoginRequestDto(normalized)) }) {
-            is ApiResult.Success -> ApiResult.Success(resolved.data.email)
-            is ApiResult.Failure -> resolved
-        }
+        return ApiResult.Success(LoginIdentifier(normalized, isEmail = false))
     }
 
     suspend fun loginWithIdentifier(
@@ -89,10 +114,21 @@ class AuthRepository(
                 AppError.Auth("Please enter your password.", messageResId = R.string.error_auth_enter_password)
             )
         }
-        val emailResult = resolveEmailForIdentifier(rawIdentifier)
-        if (emailResult is ApiResult.Failure) return emailResult
-        val email = (emailResult as ApiResult.Success).data
-        return authGateway.signInWithEmail(email, password)
+        val identifier = when (val parsed = parseIdentifier(rawIdentifier)) {
+            is ApiResult.Success -> parsed.data
+            is ApiResult.Failure -> return parsed
+        }
+        return signInWithPassword(identifier.value, password)
+    }
+
+    private suspend fun signInWithPassword(identifier: String, password: String): ApiResult<FirebaseAuthAccount> {
+        val tokenResult = safeApiCall(json) {
+            authApi.loginWithPassword(PasswordLoginRequestDto(identifier = identifier, password = password))
+        }
+        return when (tokenResult) {
+            is ApiResult.Success -> authGateway.signInWithCustomToken(tokenResult.data.customToken)
+            is ApiResult.Failure -> tokenResult
+        }
     }
 
     suspend fun signUpWithEmail(
@@ -128,7 +164,7 @@ class AuthRepository(
     }
 
     suspend fun verifyPhoneOtp(verificationId: String, code: String): ApiResult<FirebaseAuthAccount> {
-        val cleaned = code.filter { it.isDigit() }
+        val cleaned = AuthValidator.asciiDigits(code)
         if (cleaned.length != 6) {
             return ApiResult.Failure(
                 AppError.Auth("Enter the 6-digit verification code.", messageResId = R.string.error_auth_enter_otp)
@@ -192,24 +228,148 @@ class AuthRepository(
     suspend fun updateLocaleSetting(localeTag: String): ApiResult<SettingsDto> =
         safeApiCall(json) { accountApi.updateSettings(UpdateSettingsRequestDto(locale = localeTag)) }
 
-    suspend fun sendPasswordReset(rawIdentifier: String): ApiResult<PasswordResetResult> {
-        val trimmed = rawIdentifier.trim()
-        val typedDirectEmail = !trimmed.startsWith("@") && trimmed.contains("@")
-        val emailResult = resolveEmailForIdentifier(trimmed)
-        if (emailResult is ApiResult.Failure) return emailResult
-        val email = (emailResult as ApiResult.Success).data
-        return when (val sendResult = authGateway.sendPasswordResetEmail(email)) {
-            is ApiResult.Success -> ApiResult.Success(
-                PasswordResetResult(
-                    resolvedEmail = email,
-                    isDisplayableEmail = typedDirectEmail && !AuthValidator.isInternalEmail(email)
-                )
-            )
-            is ApiResult.Failure -> sendResult
+    suspend fun requestLoginCode(rawIdentifier: String): ApiResult<EmailCodeTicket> =
+        requestEmailCode(rawIdentifier, EmailCodePurpose.LOGIN)
+
+    suspend fun requestPasswordResetCode(rawIdentifier: String): ApiResult<EmailCodeTicket> =
+        requestEmailCode(rawIdentifier, EmailCodePurpose.RESET_PASSWORD)
+
+    suspend fun loginWithEmailCode(identifier: String, rawCode: String): ApiResult<FirebaseAuthAccount> {
+        val code = AuthValidator.normalizeEmailCode(rawCode) ?: return enterCodeFailure()
+        val tokenResult = safeApiCall(json) {
+            authApi.loginWithEmailCode(EmailCodeLoginRequestDto(identifier = identifier.trim(), code = code))
+        }
+        return when (tokenResult) {
+            is ApiResult.Success -> authGateway.signInWithCustomToken(tokenResult.data.customToken)
+            is ApiResult.Failure -> tokenResult
         }
     }
 
-    suspend fun sendEmailVerification(): ApiResult<Unit> = authGateway.sendEmailVerification()
+    suspend fun resetPasswordWithCode(
+        identifier: String,
+        rawCode: String,
+        newPassword: String
+    ): ApiResult<Unit> {
+        val code = AuthValidator.normalizeEmailCode(rawCode) ?: return enterCodeFailure()
+        if (!AuthValidator.isValidPassword(newPassword)) {
+            return ApiResult.Failure(
+                AppError.Auth(
+                    "Password must be at least ${AuthValidator.MIN_PASSWORD_LENGTH} characters.",
+                    messageResId = R.string.error_auth_password_short
+                )
+            )
+        }
+        return safeEmptyApiCall(json) {
+            authApi.resetPassword(
+                PasswordResetRequestDto(identifier = identifier.trim(), code = code, newPassword = newPassword)
+            )
+        }
+    }
+
+    suspend fun startEmailVerification(): ApiResult<EmailVerificationStart> {
+        val account = authGateway.currentAccount()
+            ?: return ApiResult.Failure(
+                AppError.Auth(
+                    "Could not verify your session with Zolie. Please try logging in again.",
+                    messageResId = R.string.error_auth_session_rejected
+                )
+            )
+        if (account.isEmailVerified) return ApiResult.Success(EmailVerificationStart.AlreadyVerified)
+        val email = account.email?.trim()?.takeIf { it.isNotEmpty() && !AuthValidator.isInternalEmail(it) }
+            ?: return ApiResult.Failure(
+                AppError.Auth(
+                    "This account has no email address to verify.",
+                    messageResId = R.string.error_email_verify_no_email
+                )
+            )
+        return when (val sent = safeApiCall(json) { accountApi.requestEmailVerification() }) {
+            is ApiResult.Success -> ApiResult.Success(
+                EmailVerificationStart.CodeSent(
+                    EmailCodeTicket(
+                        identifier = email,
+                        displayEmail = email,
+                        expiresInSeconds = sent.data.expiresInSeconds,
+                        resendAfterSeconds = sent.data.resendAfterSeconds
+                    )
+                )
+            )
+            is ApiResult.Failure -> {
+                val error = sent.error
+                if (error is AppError.Api && error.code == ApiErrorCode.RULE_VIOLATION) {
+                    val reloaded = (authGateway.reloadCurrentAccount() as? ApiResult.Success)?.data
+                    if (reloaded?.isEmailVerified == true) {
+                        ApiResult.Success(EmailVerificationStart.AlreadyVerified)
+                    } else {
+                        ApiResult.Failure(
+                            AppError.Auth(
+                                "This email can't be verified with a code right now.",
+                                messageResId = R.string.error_email_verify_unavailable
+                            )
+                        )
+                    }
+                } else {
+                    sent
+                }
+            }
+        }
+    }
+
+    suspend fun confirmEmailVerification(rawCode: String): ApiResult<FirebaseAuthAccount?> {
+        val code = AuthValidator.normalizeEmailCode(rawCode) ?: return enterCodeFailure()
+        val confirmed = safeEmptyApiCall(json) {
+            accountApi.confirmEmailVerification(EmailVerificationConfirmRequestDto(code))
+        }
+        if (confirmed is ApiResult.Failure) return confirmed
+        val reloaded = authGateway.reloadCurrentAccount()
+        refreshTokenQuietly()
+        val account = when (reloaded) {
+            is ApiResult.Success -> reloaded.data ?: authGateway.currentAccount()
+            is ApiResult.Failure -> authGateway.currentAccount()
+        }
+        return ApiResult.Success(account)
+    }
+
+    private suspend fun requestEmailCode(rawIdentifier: String, purpose: String): ApiResult<EmailCodeTicket> {
+        val identifier = when (val parsed = parseIdentifier(rawIdentifier)) {
+            is ApiResult.Success -> parsed.data
+            is ApiResult.Failure -> return parsed
+        }
+        if (identifier.isEmail && AuthValidator.isInternalEmail(identifier.value)) {
+            return ApiResult.Failure(
+                AppError.Auth(
+                    "This account has no email address. Log in with your phone number instead.",
+                    messageResId = R.string.error_email_code_no_email
+                )
+            )
+        }
+        val sent = safeApiCall(json) {
+            authApi.requestEmailCode(EmailCodeRequestDto(identifier = identifier.value, purpose = purpose))
+        }
+        return when (sent) {
+            is ApiResult.Success -> ApiResult.Success(
+                EmailCodeTicket(
+                    identifier = identifier.value,
+                    displayEmail = identifier.value.takeIf { identifier.isEmail },
+                    expiresInSeconds = sent.data.expiresInSeconds,
+                    resendAfterSeconds = sent.data.resendAfterSeconds
+                )
+            )
+            is ApiResult.Failure -> sent
+        }
+    }
+
+    private suspend fun refreshTokenQuietly() {
+        try {
+            authGateway.getIdToken(forceRefresh = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun enterCodeFailure(): ApiResult.Failure = ApiResult.Failure(
+        AppError.Auth("Enter the 6-digit verification code.", messageResId = R.string.error_auth_enter_otp)
+    )
 
     suspend fun changePassword(
         currentPassword: String?,
@@ -224,32 +384,80 @@ class AuthRepository(
                 )
             )
         }
+        val email = authGateway.currentAccount()?.email?.trim()?.takeIf { it.isNotEmpty() }
         val updateResult = authGateway.updatePassword(currentPassword, newPassword)
         if (updateResult is ApiResult.Failure) return updateResult
-        val revoked = if (revokeOtherDevices) {
-            safeEmptyApiCall(json) { accountApi.revokeOtherSessions() } is ApiResult.Success
-        } else {
-            true
+        if (!revokeOtherDevices) {
+            return ApiResult.Success(ChangePasswordResult(otherSessionsRevoked = true))
         }
-        return ApiResult.Success(ChangePasswordResult(otherSessionsRevoked = revoked))
+        if (safeEmptyApiCall(json) { accountApi.revokeOtherSessions() } is ApiResult.Failure) {
+            return ApiResult.Success(ChangePasswordResult(otherSessionsRevoked = false))
+        }
+        if (email == null) {
+            return ApiResult.Success(ChangePasswordResult(otherSessionsRevoked = true, needsLogin = true))
+        }
+        delay(REVOKE_SETTLE_MS)
+        val signedIn = signInWithPassword(email.lowercase(Locale.US), newPassword)
+        return ApiResult.Success(
+            ChangePasswordResult(otherSessionsRevoked = true, needsLogin = signedIn is ApiResult.Failure)
+        )
     }
 
     suspend fun requestAccountDeletion(
         reason: String?,
-        passwordConfirmation: String?
+        confirmation: DeletionConfirmation
     ): ApiResult<DeletionResponseDto> {
         val account = authGateway.currentAccount()
-        if (account?.hasPasswordProvider == true) {
-            if (passwordConfirmation.isNullOrEmpty()) {
-                return ApiResult.Failure(
-                    AppError.Auth("Enter your password to confirm.", messageResId = R.string.error_auth_confirm_password)
+            ?: return ApiResult.Failure(
+                AppError.Auth(
+                    "Could not verify your session with Zolie. Please try logging in again.",
+                    messageResId = R.string.error_auth_session_rejected
                 )
+            )
+        val confirmed: ApiResult<Unit> = when (account.deletionConfirmationKind) {
+            DeletionConfirmationKind.PASSWORD -> {
+                val password = (confirmation as? DeletionConfirmation.Password)?.password
+                if (password.isNullOrEmpty()) {
+                    ApiResult.Failure(
+                        AppError.Auth("Enter your password to confirm.", messageResId = R.string.error_auth_confirm_password)
+                    )
+                } else {
+                    authGateway.reauthenticateWithPassword(password)
+                }
             }
-            val reauth = authGateway.reauthenticateWithPassword(passwordConfirmation)
-            if (reauth is ApiResult.Failure) return reauth
+            DeletionConfirmationKind.GOOGLE -> {
+                val idToken = (confirmation as? DeletionConfirmation.Google)?.idToken
+                if (idToken.isNullOrBlank()) {
+                    ApiResult.Failure(
+                        AppError.Auth(
+                            "Confirm with your Google account to continue.",
+                            messageResId = R.string.error_delete_google_required
+                        )
+                    )
+                } else {
+                    authGateway.reauthenticateWithGoogle(idToken)
+                }
+            }
+            DeletionConfirmationKind.USERNAME -> {
+                val typed = confirmation as? DeletionConfirmation.Username
+                val matches = typed != null &&
+                    typed.typed.isNotBlank() &&
+                    AuthValidator.normalizeUsername(typed.typed) == AuthValidator.normalizeUsername(typed.expected)
+                if (matches) {
+                    ApiResult.Success(Unit)
+                } else {
+                    ApiResult.Failure(
+                        AppError.Auth(
+                            "That username doesn't match your account.",
+                            messageResId = R.string.error_delete_username_mismatch
+                        )
+                    )
+                }
+            }
         }
+        if (confirmed is ApiResult.Failure) return confirmed
         return safeApiCall(json) {
-            accountApi.requestDeletion(reason?.takeIf { it.isNotBlank() }?.let { DeletionRequestDto(it) })
+            accountApi.requestDeletion(DeletionRequestDto(reason?.takeIf { it.isNotBlank() }))
         }
     }
 
@@ -270,5 +478,13 @@ class AuthRepository(
 
     fun signOutFirebase() {
         authGateway.signOut()
+    }
+
+    fun setSignedOutListener(listener: (() -> Unit)?) {
+        authGateway.setSignedOutListener(listener)
+    }
+
+    private companion object {
+        const val REVOKE_SETTLE_MS = 1_500L
     }
 }

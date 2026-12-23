@@ -1,5 +1,10 @@
 package com.zolie.app.feature.settings
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zolie.app.R
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
@@ -90,6 +98,12 @@ fun SettingsScreen(
     var updatingDataSaver by rememberSaveable { mutableStateOf(false) }
 
     val comingSoonMsg = stringResource(R.string.state_coming_soon)
+    var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+
+    LifecycleResumeEffect(Unit) {
+        notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
 
     val themeLabel = when (themeMode) {
         ThemeMode.LIGHT -> stringResource(R.string.theme_light)
@@ -201,8 +215,10 @@ fun SettingsScreen(
                 SettingsNavRow(
                     icon = Icons.Outlined.NotificationsNone,
                     title = stringResource(R.string.settings_notifications),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    valueText = stringResource(
+                        if (notificationsEnabled) R.string.settings_notifications_on else R.string.settings_notifications_off
+                    ),
+                    onClick = { openNotificationSettings(context) }
                 )
                 SettingsDivider()
                 SettingsNavRow(
@@ -338,4 +354,14 @@ fun SettingsScreen(
             }
         )
     }
+}
+
+private fun openNotificationSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    }
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
