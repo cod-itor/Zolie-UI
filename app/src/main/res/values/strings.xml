@@ -56,6 +56,19 @@
     <string name="welcome_already_member">Already on Zolie?</string>
     <string name="welcome_log_in">Log in</string>
     <string name="welcome_browse_guest">Browse as a guest</string>
+    <string name="welcome_chat_name">Sreypich</string>
+    <string name="welcome_chat_active">Active now</string>
+    <string name="welcome_chat_line_1">Going to Bon Om Touk tonight? 🚣</string>
+    <string name="welcome_chat_line_2">Yes! Riverside at 7?</string>
+    <string name="welcome_chat_line_3">Deal. I\'ll bring num banh chok 😋</string>
+    <string name="welcome_chat_seen">Seen</string>
+    <string name="welcome_sneh_badge">Sneh · 18+</string>
+    <string name="welcome_sneh_name">Dara, 24</string>
+    <string name="welcome_sneh_prompt">Perfect weekend: sunset in Kampot</string>
+    <string name="welcome_sneh_chip_1">☕ Coffee</string>
+    <string name="welcome_sneh_chip_2">📷 Photos</string>
+    <string name="welcome_sneh_chip_3">🎶 Live music</string>
+    <string name="welcome_sneh_match">It\'s a match 💜</string>
 
     <!-- Phone Login -->
     <string name="phone_title">What\'s your number?</string>

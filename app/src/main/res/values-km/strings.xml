@@ -56,6 +56,19 @@
     <string name="welcome_already_member">មានគណនី Zolie រួចហើយ?</string>
     <string name="welcome_log_in">ចូលគណនី</string>
     <string name="welcome_browse_guest">ចូលមើលជាភ្ញៀវ</string>
+    <string name="welcome_chat_name">ស្រីពេជ្រ</string>
+    <string name="welcome_chat_active">កំពុងអនឡាញ</string>
+    <string name="welcome_chat_line_1">យប់នេះទៅមើលបុណ្យអុំទូកទេ? 🚣</string>
+    <string name="welcome_chat_line_2">ទៅ! ជួបគ្នាមាត់ទន្លេម៉ោង ៧ ណា?</string>
+    <string name="welcome_chat_line_3">ព្រម។ ខ្ញុំយកនំបញ្ចុកទៅផង 😋</string>
+    <string name="welcome_chat_seen">បានឃើញ</string>
+    <string name="welcome_sneh_badge">ស្នេហ៍ · ១៨+</string>
+    <string name="welcome_sneh_name">ដារ៉ា, ២៤</string>
+    <string name="welcome_sneh_prompt">ចុងសប្តាហ៍ល្អបំផុត៖ មើលថ្ងៃលិចនៅកំពត</string>
+    <string name="welcome_sneh_chip_1">☕ កាហ្វេ</string>
+    <string name="welcome_sneh_chip_2">📷 ថតរូប</string>
+    <string name="welcome_sneh_chip_3">🎶 តន្ត្រី</string>
+    <string name="welcome_sneh_match">ផ្គូផ្គងបានហើយ 💜</string>
 
     <!-- Phone Login -->
     <string name="phone_title">លេខទូរស័ព្ទរបស់អ្នក?</string>
