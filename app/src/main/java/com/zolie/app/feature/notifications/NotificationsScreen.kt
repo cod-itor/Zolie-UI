@@ -1,5 +1,10 @@
 package com.zolie.app.feature.notifications
 
+import com.zolie.app.feature.people.FollowButton
+import com.zolie.app.core.ui.ZoliePullRefresh
+import androidx.compose.foundation.LocalIndication
+import com.zolie.app.core.ui.pressScale
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -51,7 +56,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -171,8 +175,9 @@ fun NotificationsScreen(
                 }
             }
         )
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = pager.isRefreshing,
+            failed = pager.refreshFailed,
             onRefresh = ::refresh,
             modifier = Modifier.weight(1f)
         ) {
@@ -318,12 +323,14 @@ private fun NotificationRow(
         label = "notificationDot"
     )
 
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
+            .pressScale(pressSource, 0.98f)
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZolieRadius.lg))
             .background(container)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .semantics { if (!notification.read) stateDescription = unreadLabel }
             .padding(ZolieSpacing.md),
         verticalAlignment = Alignment.CenterVertically
@@ -350,6 +357,11 @@ private fun NotificationRow(
                     onDecline = { onRespond(requester.id, false) }
                 )
             }
+        }
+        val follower = notification.actor
+        if (notification.type == NotificationTypeValues.FOLLOW && follower != null && follower.isMe != true) {
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
+            FollowButton(follower, followsMe = true)
         }
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         Box(

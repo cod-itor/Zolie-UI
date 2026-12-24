@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_title">ជំនួយ និងសុវត្ថិភាព</string>
+    <string name="help_search_hint">ស្វែងរកអត្ថបទជំនួយ</string>
+    <string name="help_topic_popular">ពេញនិយម</string>
+    <string name="help_topic_account">គណនី</string>
+    <string name="help_topic_privacy">ឯកជនភាព</string>
+    <string name="help_topic_dating">សុវត្ថិភាពស្នេហ៍</string>
+    <string name="help_topic_reporting">ការរាយការណ៍</string>
+    <string name="help_empty_title">មិនទាន់មានអត្ថបទនៅឡើយ</string>
+    <string name="help_empty_body">សាកល្បងប្រធានបទផ្សេង។</string>
+    <string name="help_search_empty">គ្មានអត្ថបទត្រូវនឹងការស្វែងរករបស់អ្នក។</string>
+    <string name="help_get_help">ទទួលជំនួយ</string>
+    <string name="help_report_problem">រាយការណ៍បញ្ហា</string>
+    <string name="help_report_problem_body">មានអ្វីមិនដំណើរការ? ផ្ញើអ៊ីមែលមកយើង។</string>
+    <string name="help_report_subject">Zolie Android៖ បញ្ហា</string>
+    <string name="help_no_mail_app">រកមិនឃើញកម្មវិធីអ៊ីមែល។ សូមសរសេរទៅ %1$s</string>
+    <string name="help_privacy">ការកំណត់ឯកជនភាព</string>
+    <string name="help_privacy_body">ការបិទបាំង មិត្តជិតស្និទ្ធ អ្នកណាអាចទាក់ទងអ្នក</string>
+    <string name="help_your_reports">របាយការណ៍របស់អ្នក</string>
+    <string name="help_report_target_user">គណនី</string>
+    <string name="help_report_target_post">ការបង្ហោះ</string>
+    <string name="help_report_target_reel">ក្លីប</string>
+    <string name="help_report_target_comment">មតិ</string>
+    <string name="help_report_target_story">រឿង</string>
+    <string name="help_report_target_message">សារ</string>
+    <string name="help_report_target_other">របាយការណ៍</string>
+    <string name="help_report_open">បានទទួល</string>
+    <string name="help_report_reviewing">កំពុងពិនិត្យ</string>
+    <string name="help_report_resolved">បានចាត់វិធានការ</string>
+    <string name="help_report_dismissed">គ្មានការបំពាន</string>
+</resources>

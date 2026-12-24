@@ -1,6 +1,7 @@
 package com.zolie.app.feature.people
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
@@ -53,6 +57,7 @@ import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PlaceDto
 import com.zolie.app.core.network.dto.ProfileDto
 import com.zolie.app.core.network.dto.UserSummaryDto
+import com.zolie.app.core.ui.callingName
 
 /** What the header shows, for my own profile and for other people. */
 data class ProfileHeaderData(
@@ -122,9 +127,9 @@ fun ProfileHeader(
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = ZolieSpacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.offset(y = (-22).dp)) {
-                Box(Modifier.size(92.dp).clip(CircleShape).background(colors.surfaceBackground).padding(4.dp)) {
-                    UserAvatarCircle(data.avatarUrl, data.displayName, size = 84.dp)
+            Box(Modifier.offset(y = (-22).dp).zIndex(1f)) {
+                Box(Modifier.requiredSize(92.dp).clip(CircleShape).background(colors.surfaceBackground).border(3.dp, Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)), CircleShape).padding(5.dp)) {
+                    UserAvatarCircle(data.avatarUrl, data.displayName, size = 82.dp)
                 }
                 if (data.isOnline) {
                     val online = stringResource(R.string.people_online)
@@ -274,7 +279,7 @@ fun ProfileHeader(
 @Composable
 private fun MutualLine(mutuals: List<UserSummaryDto>, count: Long) {
     val colors = ZolieTheme.colors
-    val names = mutuals.take(2).joinToString(", ") { firstName(it.displayName) }
+    val names = mutuals.take(2).joinToString(", ") { callingName(it.displayName) }
     val others = (count - mutuals.take(2).size).coerceAtLeast(0)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {

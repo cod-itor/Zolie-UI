@@ -3,6 +3,7 @@ package com.zolie.app.feature.people
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,11 +26,14 @@ import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +46,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieErrorState
@@ -60,7 +66,12 @@ import com.zolie.app.core.network.dto.SavedItemDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.TrimBlackBarsTransformation
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.feature.clips.ClipState
+import com.zolie.app.feature.clips.state
+import com.zolie.app.feature.media.previewUrl
+import com.zolie.app.feature.media.videoLength
 
 /** One square (post) or tall (clip) tile. */
 data class MediaTile(
@@ -70,8 +81,10 @@ data class MediaTile(
     val text: String,
     val author: String,
     val badge: TileBadge? = null,
+    val videoLength: Int? = null,
     val pinned: Boolean = false,
-    val views: Long? = null
+    val views: Long? = null,
+    val clipState: ClipState = ClipState.READY
 ) {
     val key: String get() = (if (isClip) "clip-" else "post-") + id
     val collectionItem: CollectionItemRequestDto
@@ -85,7 +98,8 @@ fun PostDto.toTile(): MediaTile {
     return MediaTile(
         id = id,
         isClip = false,
-        imageUrl = first?.takeIf { it.kind == "image" }?.url,
+        imageUrl = first?.previewUrl,
+        videoLength = first?.takeIf { it.kind == "video" && media.size == 1 }?.durationMs,
         text = caption.orEmpty(),
         author = author.username,
         badge = when {
@@ -105,7 +119,8 @@ fun ReelDto.toTile(): MediaTile = MediaTile(
     imageUrl = thumbnailUrl,
     text = caption.orEmpty(),
     author = author.username,
-    views = viewCount
+    views = viewCount.takeIf { state == ClipState.READY },
+    clipState = state
 )
 
 /** The post or clip a saved item wraps; null when the content is gone. */
@@ -134,8 +149,11 @@ fun MediaTileView(
             .semantics { contentDescription = description }
     ) {
         if (tile.imageUrl != null) {
+            val context = LocalContext.current
             AsyncImage(
-                model = tile.imageUrl,
+                model = remember(tile.imageUrl) {
+                    ImageRequest.Builder(context).data(tile.imageUrl).transformations(TrimBlackBarsTransformation()).build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -178,6 +196,40 @@ fun MediaTileView(
                     .padding(3.dp)
                     .size(14.dp)
             )
+        }
+        videoLength(tile.videoLength)?.let { length ->
+            Text(
+                text = length,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(ZolieRadius.xs))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            )
+        }
+        if (tile.clipState != ClipState.READY) {
+            val failed = tile.clipState == ClipState.FAILED
+            Column(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).padding(ZolieSpacing.sm),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (failed) {
+                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                }
+                Text(
+                    text = stringResource(if (failed) R.string.video_tile_failed else R.string.video_tile_processing),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = ZolieSpacing.xs)
+                )
+            }
         }
         if (tile.views != null) {
             Row(

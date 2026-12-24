@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,8 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,6 +48,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.StoryRingDto
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.dataOrNull
 import com.zolie.app.feature.feed.FeedEnv
 import com.zolie.app.feature.feed.FeedRoute
@@ -52,7 +57,7 @@ import com.zolie.app.feature.feed.SkeletonBox
 import com.zolie.app.feature.feed.skeletonPulse
 
 @Composable
-fun StoryStrip(viewModel: StoryRingsViewModel, me: MeDto, env: FeedEnv) {
+fun StoryStrip(viewModel: StoryRingsViewModel, me: MeDto, env: FeedEnv, onFindFriends: (() -> Unit)? = null) {
     val state = viewModel.state
     val rings = state.dataOrNull().orEmpty()
     val mine = rings.firstOrNull { it.user.id == me.id }
@@ -86,11 +91,14 @@ fun StoryStrip(viewModel: StoryRingsViewModel, me: MeDto, env: FeedEnv) {
                 )
                 RingItem(
                     ring = ring,
-                    label = ring.user.displayName.substringBefore(' '),
+                    label = callingName(ring.user.displayName),
                     description = status,
                     modifier = Modifier.animateItem(),
                     onClick = { play(ring.user.id) }
                 )
+            }
+            if (onFindFriends != null && state is UiState.Content && others.size < FEW_RINGS) {
+                item(key = "find-friends") { FindFriendsBubble(onFindFriends, Modifier.animateItem()) }
             }
         }
         if (state is UiState.Error) InlineRetry(state.error, viewModel::load)
@@ -181,6 +189,44 @@ private fun OwnRing(me: MeDto, ring: StoryRingDto?, onOpen: () -> Unit, onAdd: (
             text = stringResource(R.string.feed_story_yours),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private const val FEW_RINGS = 3
+
+@Composable
+private fun FindFriendsBubble(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZolieTheme.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .width(76.dp)
+            .clip(RoundedCornerShape(ZolieRadius.md))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(68.dp)
+                .drawBehind {
+                    val stroke = 1.5.dp.toPx()
+                    drawCircle(
+                        color = colors.brandPrimary.copy(alpha = 0.55f),
+                        radius = size.minDimension / 2 - stroke,
+                        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+                    )
+                }
+        ) {
+            Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.home_find_friends),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

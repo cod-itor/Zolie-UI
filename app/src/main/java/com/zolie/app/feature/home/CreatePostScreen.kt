@@ -73,7 +73,6 @@ import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.MeDto
-import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.feature.feed.BackgroundSwatch
 import com.zolie.app.feature.feed.ConfirmDialog
 import com.zolie.app.feature.feed.ErrorNote
@@ -89,6 +88,11 @@ import com.zolie.app.feature.feed.VisibilityPicker
 import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.localName
 import com.zolie.app.feature.feed.posterStyle
+import com.zolie.app.feature.media.VideoThumbnail
+import com.zolie.app.feature.media.isVideoRefused
+import com.zolie.app.feature.media.percent
+import com.zolie.app.feature.media.pickedMedia
+import com.zolie.app.feature.media.videoUploads
 import com.zolie.app.feature.places.PlacePickerSheet
 
 @Composable
@@ -96,7 +100,7 @@ fun CreatePostScreen(
     me: MeDto,
     env: FeedEnv,
     onClose: () -> Unit,
-    onPostCreated: (PostDto) -> Unit,
+    onShared: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
@@ -105,7 +109,9 @@ fun CreatePostScreen(
     val vm = viewModel(key = "composer") {
         CreatePostViewModel(
             repository = env.feed,
-            uploader = ImageUploader(context.applicationContext.contentResolver, container.mediaApi, container.uploadClient, container.json)
+            uploader = ImageUploader(context.applicationContext.contentResolver, container.mediaApi, container.uploadClient, container.json),
+            videos = container.videoUploads(context),
+            center = container.uploadCenter
         )
     }
     val draft = vm.draft
@@ -130,12 +136,15 @@ fun CreatePostScreen(
         FeedTopBar(stringResource(R.string.composer_title), ::close, closeIcon = true) {
             ZolieButton(
                 text = stringResource(R.string.composer_publish),
-                onClick = { vm.publish(onPostCreated) },
+                onClick = { vm.publish(onShared) },
                 size = ZolieButtonSize.Small,
                 loading = vm.isPublishing,
                 modifier = Modifier.padding(end = ZolieSpacing.sm)
             )
         }
+        // Next to the button that was tapped; at the end of the form it could be out of sight.
+        val message = vm.problem?.let { stringResource(it) } ?: vm.error?.feedMessage(context)
+        if (message != null) ErrorNote(message, Modifier.padding(horizontal = ZolieSpacing.xl, vertical = ZolieSpacing.xs))
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -180,8 +189,6 @@ fun CreatePostScreen(
                 onChange = { value -> vm.edit { it.copy(commentsEnabled = value) } },
                 enabled = editable
             )
-            val message = vm.problem?.let { stringResource(it) } ?: vm.error?.feedMessage(context)
-            if (message != null) ErrorNote(message)
         }
     }
 
@@ -296,16 +303,17 @@ private fun CaptionField(draft: ComposerDraft, enabled: Boolean, onChange: (Stri
 
 @Composable
 private fun PhotosSection(vm: CreatePostViewModel, enabled: Boolean) {
+    val context = LocalContext.current
     val photos = vm.draft.photos
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(CreatePostViewModel.MAX_PHOTOS)
-    ) { uris: List<Uri> -> vm.addPhotos(uris.map { it.toString() }) }
+    ) { uris: List<Uri> -> vm.addMedia(uris.map(context::pickedMedia)) }
     Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
         photos.forEach { photo -> PhotoRow(photo, vm, enabled) }
         if (photos.size < CreatePostViewModel.MAX_PHOTOS) {
             ZolieButton(
                 text = stringResource(if (photos.isEmpty()) R.string.feed_pick_photos else R.string.feed_add_photos),
-                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                 modifier = Modifier.fillMaxWidth(),
                 style = ZolieButtonStyle.Tonal,
                 size = ZolieButtonSize.Pill,
@@ -314,6 +322,11 @@ private fun PhotosSection(vm: CreatePostViewModel, enabled: Boolean) {
         }
         Text(
             text = stringResource(R.string.feed_photo_count, photos.size, CreatePostViewModel.MAX_PHOTOS),
+            style = MaterialTheme.typography.bodySmall,
+            color = ZolieTheme.colors.textSecondary
+        )
+        Text(
+            text = stringResource(R.string.video_limits),
             style = MaterialTheme.typography.bodySmall,
             color = ZolieTheme.colors.textSecondary
         )
@@ -333,18 +346,22 @@ private fun PhotoRow(photo: ComposerPhoto, vm: CreatePostViewModel, enabled: Boo
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box(Modifier.size(88.dp).clip(RoundedCornerShape(ZolieRadius.md)), contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    model = Uri.parse(photo.uri),
-                    contentDescription = photo.altText.ifBlank { stringResource(R.string.feed_a11y_photo) },
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (error != null) {
+                if (photo.isVideo) {
+                    VideoThumbnail(photo.uri, ContentScale.Crop, vm::videoFrame, Modifier.fillMaxSize())
+                } else {
+                    AsyncImage(
+                        model = Uri.parse(photo.uri),
+                        contentDescription = photo.altText.ifBlank { stringResource(R.string.feed_a11y_photo) },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (error != null && !error.isVideoRefused) {
                     IconButton(
                         onClick = { vm.retryPhoto(photo.key) },
                         modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
                     ) { Icon(Icons.Rounded.Refresh, stringResource(R.string.action_retry), tint = Color.White) }
-                } else if (photo.mediaId == null) {
+                } else if (error == null && photo.mediaId == null) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
                             progress = { photo.progress },
@@ -352,7 +369,7 @@ private fun PhotoRow(photo: ComposerPhoto, vm: CreatePostViewModel, enabled: Boo
                             trackColor = Color.White.copy(alpha = 0.3f),
                             modifier = Modifier.size(40.dp)
                         )
-                        Text("${(photo.progress * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        Text("${percent(photo.progress)}%", style = MaterialTheme.typography.labelSmall, color = Color.White)
                     }
                 }
             }
@@ -360,14 +377,14 @@ private fun PhotoRow(photo: ComposerPhoto, vm: CreatePostViewModel, enabled: Boo
             ZolieTextField(
                 value = photo.altText,
                 onValueChange = { vm.setAltText(photo.key, it) },
-                placeholder = stringResource(R.string.feed_alt_hint),
+                placeholder = stringResource(if (photo.isVideo) R.string.video_alt_hint else R.string.feed_alt_hint),
                 singleLine = false,
                 maxLines = 3,
                 enabled = enabled,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { vm.removePhoto(photo.key) }, enabled = enabled) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.feed_remove_photo), tint = colors.iconInactive)
+                Icon(Icons.Outlined.Close, stringResource(if (photo.isVideo) R.string.video_remove else R.string.feed_remove_photo), tint = colors.iconInactive)
             }
         }
         if (error != null) {

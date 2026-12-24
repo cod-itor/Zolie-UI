@@ -51,4 +51,13 @@
     <string name="notif_request_decline">Decline</string>
     <string name="notif_request_accepted">Request accepted</string>
     <string name="notif_request_declined">Request declined</string>
+    <string name="notification_request_body">wants to send you a message</string>
+    <plurals name="notification_summary_chats">
+        <item quantity="one">New messages in %1$d chat</item>
+        <item quantity="other">New messages in %1$d chats</item>
+    </plurals>
+    <plurals name="notification_summary_activity">
+        <item quantity="one">%1$d new notification</item>
+        <item quantity="other">%1$d new notifications</item>
+    </plurals>
 </resources>

@@ -1,5 +1,9 @@
 package com.zolie.app.core.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import com.zolie.app.core.network.NetworkStatus
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -76,6 +80,7 @@ fun <T> ZolieStateContent(
             is UiState.Error -> {
                 val context = LocalContext.current
                 if (current.isOffline) {
+                    RetryWhenOnline(onRetry)
                     ZolieErrorState(onRetry = onRetry)
                 } else {
                     ZolieErrorState(
@@ -88,4 +93,11 @@ fun <T> ZolieStateContent(
             is UiState.Content -> content(current.data)
         }
     }
+}
+
+/** Retries an offline screen by itself as soon as the phone is back online. */
+@Composable
+fun RetryWhenOnline(onRetry: () -> Unit) {
+    val retry by rememberUpdatedState(onRetry)
+    LaunchedEffect(Unit) { NetworkStatus.restored.collect { retry() } }
 }

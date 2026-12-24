@@ -1,5 +1,6 @@
 package com.zolie.app.feature.stories
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -31,6 +32,7 @@ data class StoryGroup(
     val key: String,
     val userId: String? = null,
     val tracksSeen: Boolean = true,
+    val highlightId: String? = null,
     val load: suspend () -> ApiResult<List<StoryDto>>
 )
 
@@ -290,4 +292,56 @@ class StoryViewerViewModel(
     }
 
     private fun showError(error: AppError) = sync.show(FeedMessage.Error(error))
+
+    var highlightBusy by mutableStateOf(false)
+        private set
+
+    private fun highlightAction(request: suspend () -> ApiResult<*>, @StringRes done: Int, onSuccess: () -> Unit = {}) {
+        if (highlightBusy) return
+        highlightBusy = true
+        viewModelScope.launch {
+            when (val result = request()) {
+                is ApiResult.Success -> {
+                    onSuccess()
+                    sync.show(FeedMessage.Text(done))
+                    sync.publish(FeedChange.StoriesChanged)
+                }
+                is ApiResult.Failure -> showError(result.error)
+            }
+            highlightBusy = false
+        }
+    }
+
+    fun removeFromHighlight(storyId: String) {
+        val highlightId = group?.highlightId ?: return
+        highlightAction({ repository.removeFromHighlight(highlightId, storyId) }, R.string.highlight_removed) { dropStory(storyId) }
+    }
+
+    fun makeCover(storyId: String) {
+        val highlightId = group?.highlightId ?: return
+        highlightAction({ repository.setHighlightCover(highlightId, storyId) }, R.string.highlight_cover_changed)
+    }
+
+    fun addStoriesToCurrent(storyIds: List<String>) {
+        val current = group ?: return
+        val highlightId = current.highlightId ?: return
+        highlightAction({ addAll(highlightId, storyIds) }, R.string.highlight_added) {
+            states.remove(current.key)
+            load(groupIndex, fromEnd = false)
+        }
+    }
+
+    fun addToHighlight(highlightId: String, storyId: String, onDone: () -> Unit) =
+        highlightAction({ repository.addToHighlight(highlightId, storyId) }, R.string.highlight_added, onDone)
+
+    fun createHighlightWith(title: String, storyId: String, onDone: () -> Unit) =
+        highlightAction({ repository.createHighlight(title, listOf(storyId)) }, R.string.highlight_added, onDone)
+
+    private suspend fun addAll(highlightId: String, storyIds: List<String>): ApiResult<Unit> {
+        storyIds.forEach { id ->
+            val result = repository.addToHighlight(highlightId, id)
+            if (result is ApiResult.Failure) return result
+        }
+        return ApiResult.Success(Unit)
+    }
 }

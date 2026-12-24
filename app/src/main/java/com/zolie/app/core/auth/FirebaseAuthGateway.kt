@@ -85,10 +85,42 @@ class FirebaseAuthGateway(
 
     override suspend fun signInWithGoogleIdToken(
         idToken: String
-    ): ApiResult<FirebaseAuthAccount> = runAuthCall {
+    ): ApiResult<FirebaseAuthAccount> = try {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         val result = firebaseAuth.signInWithCredential(credential).await()
-        result.user?.toAccount() ?: error("Firebase returned no user after Google sign-in.")
+        ApiResult.Success(result.user?.toAccount() ?: error("Firebase returned no user after Google sign-in."))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: FirebaseAuthUserCollisionException) {
+        ApiResult.Failure(
+            AppError.Auth("An account with this email already exists.", AccountExistsException(e.email), R.string.error_auth_email_taken)
+        )
+    } catch (e: Exception) {
+        ApiResult.Failure(mapFirebaseError(e))
+    }
+
+    override suspend fun linkGoogle(idToken: String): ApiResult<FirebaseAuthAccount> = runAuthCall {
+        val user = firebaseAuth.currentUser ?: error("Not signed in.")
+        val result = user.linkWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        (result.user ?: user).toAccount()
+    }
+
+    override suspend fun linkPassword(password: String): ApiResult<FirebaseAuthAccount> = runAuthCall {
+        val user = firebaseAuth.currentUser ?: error("Not signed in.")
+        val email = user.email?.takeIf { it.isNotBlank() } ?: error("This account has no email.")
+        val result = user.linkWithCredential(EmailAuthProvider.getCredential(email, password)).await()
+        (result.user ?: user).toAccount()
+    }
+
+    override suspend fun unlink(method: SignInMethod): ApiResult<FirebaseAuthAccount> = runAuthCall {
+        val user = firebaseAuth.currentUser ?: error("Not signed in.")
+        val result = user.unlink(method.providerId).await()
+        (result.user ?: user).toAccount()
+    }
+
+    override suspend fun deleteCurrentUser(): ApiResult<Unit> = runAuthCall {
+        val user = firebaseAuth.currentUser ?: error("Not signed in.")
+        user.delete().await()
     }
 
     override suspend fun signInWithCustomToken(

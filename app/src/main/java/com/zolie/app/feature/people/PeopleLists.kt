@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,9 @@ import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
+import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.toUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -81,7 +82,7 @@ fun UserPagerList(
         loading = { UserRowsSkeleton() },
         modifier = modifier.fillMaxSize()
     ) { users ->
-        PullToRefreshBox(isRefreshing = pager.isRefreshing, onRefresh = { pager.refresh() }) {
+        ZoliePullRefresh(isRefreshing = pager.isRefreshing, failed = pager.refreshFailed, onRefresh = { pager.refresh() }) {
             val listState = rememberLazyListState()
             LoadMoreEffect(listState, pager)
             LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
@@ -117,7 +118,7 @@ class FollowsViewModel(
             when (val result = repository.removeFollower(user.id)) {
                 is ApiResult.Success -> {
                     onFollowerRemoved()
-                    showText(R.string.people_follower_removed, firstName(user.displayName))
+                    showText(R.string.people_follower_removed, callingName(user.displayName))
                 }
                 is ApiResult.Failure -> {
                     followers.update { now -> restoreAt(now, user, before.indexOf(user)) }
@@ -193,7 +194,7 @@ fun FollowsScreen(
 
     removing?.let { user ->
         ConfirmDialog(
-            title = stringResource(R.string.people_remove_follower_title, firstName(user.displayName)),
+            title = stringResource(R.string.people_remove_follower_title, callingName(user.displayName)),
             body = stringResource(R.string.people_remove_follower_body),
             confirmLabel = stringResource(R.string.people_remove),
             onConfirm = { viewModel.removeFollower(user) },
@@ -229,7 +230,7 @@ class FollowRequestsViewModel(
             when (val result = if (accept) repository.acceptRequest(user.id) else repository.declineRequest(user.id)) {
                 is ApiResult.Success -> if (accept) {
                     onAccepted()
-                    showText(R.string.people_request_accepted, firstName(user.displayName))
+                    showText(R.string.people_request_accepted, callingName(user.displayName))
                 }
                 is ApiResult.Failure -> {
                     requests.update { restoreAt(it, user, index) }
@@ -319,7 +320,7 @@ class SuggestedPeopleViewModel(
 /** Why someone is suggested. The server only writes English labels, so Khmer uses our own text. */
 @Composable
 fun suggestionReason(item: SuggestionItemDto): String {
-    val mutual = item.mutualName
+    val mutual = item.mutualName?.let(::callingName)
     if (item.reason == SuggestionReasonValues.MUTUAL && mutual != null) {
         val others = (item.mutualCount ?: 1L) - 1
         return if (others > 0) {

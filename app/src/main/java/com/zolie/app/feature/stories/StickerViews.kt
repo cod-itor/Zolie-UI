@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -151,7 +152,7 @@ fun StickerCard(sticker: StickerDto, interactive: Boolean, callbacks: StickerCal
         }
         if (answers != null && (sticker.responseCount ?: 0) > 0) {
             Text(
-                text = stringResource(R.string.feed_story_answer_count, sticker.responseCount ?: 0),
+                text = pluralStringResource(R.plurals.feed_story_answer_count, sticker.responseCount ?: 0, sticker.responseCount ?: 0),
                 style = MaterialTheme.typography.labelSmall,
                 color = InkSoft
             )

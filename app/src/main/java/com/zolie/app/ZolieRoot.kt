@@ -1,5 +1,6 @@
 package com.zolie.app
 
+import com.zolie.app.core.ui.RetryWhenOnline
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.togetherWith
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.core.auth.SessionState
@@ -72,12 +74,13 @@ fun ZolieRoot(container: AppContainer) {
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionNotice by container.sessionManager.notice.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(sessionNotice) {
         val noticeResId = sessionNotice ?: return@LaunchedEffect
         container.sessionManager.consumeNotice()
         snackbarHostState.currentSnackbarData?.dismiss()
-        snackbarHostState.showSnackbar(context.getString(noticeResId))
+        snackbarHostState.showSnackbar(resources.getString(noticeResId))
     }
 
     LaunchedEffect(Unit) {
@@ -222,6 +225,7 @@ fun ZolieRoot(container: AppContainer) {
                 }
 
                 is SessionState.ConnectionError -> {
+                    RetryWhenOnline { scope.launch { container.sessionManager.bootstrap() } }
                     Column(
                         modifier = Modifier
                             .fillMaxSize()

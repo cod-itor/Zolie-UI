@@ -151,8 +151,33 @@ class AuthRepository(
         return authGateway.signUpWithEmail(email.trim(), password)
     }
 
-    suspend fun signInWithGoogleIdToken(idToken: String): ApiResult<FirebaseAuthAccount> =
-        authGateway.signInWithGoogleIdToken(idToken)
+    /** The Google token of the last Google sign-in, kept so it can be connected to an existing account. */
+    var lastGoogleIdToken: String? = null
+        private set
+
+    suspend fun signInWithGoogleIdToken(idToken: String): ApiResult<FirebaseAuthAccount> {
+        lastGoogleIdToken = idToken
+        return authGateway.signInWithGoogleIdToken(idToken)
+    }
+
+    suspend fun linkGoogle(idToken: String): ApiResult<FirebaseAuthAccount> = authGateway.linkGoogle(idToken)
+
+    suspend fun linkPassword(password: String): ApiResult<FirebaseAuthAccount> {
+        if (password.length < AuthValidator.MIN_PASSWORD_LENGTH) {
+            return ApiResult.Failure(
+                AppError.Auth("Password is too weak. Use at least 8 characters.", messageResId = R.string.error_auth_password_weak)
+            )
+        }
+        return authGateway.linkPassword(password)
+    }
+
+    suspend fun unlink(method: SignInMethod): ApiResult<FirebaseAuthAccount> = authGateway.unlink(method)
+
+    suspend fun deleteCurrentUser(): ApiResult<Unit> = authGateway.deleteCurrentUser()
+
+    fun forgetGoogleIdToken() {
+        lastGoogleIdToken = null
+    }
 
     fun sendPhoneOtp(
         activity: Activity,

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting_morning_km" translatable="false">អរុណសួស្តី</string>
+    <string name="home_greeting_afternoon_km" translatable="false">ទិវាសួស្តី</string>
+    <string name="home_greeting_evening_km" translatable="false">សាយ័ណ្ហសួស្តី</string>
+    <string name="home_module_people">People you may know</string>
+    <string name="home_module_tags">Trending in Cambodia</string>
+    <string name="home_module_clips">Clips to watch</string>
+    <plurals name="home_tag_posts">
+        <item quantity="one">%1$d post</item>
+        <item quantity="other">%1$d posts</item>
+    </plurals>
+    <string name="home_caught_up_title">You\'re all caught up ✨</string>
+    <string name="home_caught_up_body">You\'ve seen everything new. Find more people to follow and your feed gets livelier.</string>
+    <string name="home_caught_up_action">Discover people</string>
+    <string name="home_find_friends">Find friends</string>
+    <plurals name="home_messages_unread">
+        <item quantity="one">Messages, %1$d unread chat</item>
+        <item quantity="other">Messages, %1$d unread chats</item>
+    </plurals>
+    <string name="home_layout_title">Home layout</string>
+    <string name="home_layout_classic">Classic</string>
+    <string name="home_layout_classic_sub">Full posts</string>
+    <string name="home_show_title">Show on my Home</string>
+    <string name="home_show_stories">Stories</string>
+    <string name="home_show_greeting">Daily greeting</string>
+    <string name="home_show_events">Events near you</string>
+    <string name="home_show_people">People you may know</string>
+    <string name="home_show_clips">Clips to watch</string>
+    <string name="home_show_trending">Trending in Cambodia</string>
+    <string name="dock_explore">Explore</string>
+    <string name="dock_messages">Messages</string>
+    <string name="dock_notifications">Notifications</string>
+    <string name="dock_events">Events</string>
+    <string name="dock_settings_title">Navigation bar</string>
+    <string name="dock_settings_done">Done</string>
+    <string name="dock_settings_hint">Choose 3 to 5. Drag the handle to reorder. Home and Profile always stay.</string>
+    <string name="dock_settings_full">Your bar is full (5). Turn one off first.</string>
+    <string name="dock_settings_too_few">Keep at least 3 in your bar.</string>
+    <string name="dock_settings_in_bar">In your bar · %1$d/%2$d</string>
+    <string name="dock_settings_more">More you can add</string>
+    <string name="dock_settings_reset">Reset to default</string>
+    <string name="dock_settings_move_up">Move up</string>
+    <string name="dock_settings_move_down">Move down</string>
+    <string name="dock_settings_locked">Always on</string>
+    <string name="home_layout_mosaic">Mosaic</string>
+    <string name="home_layout_mosaic_sub">Big and small tiles</string>
+    <string name="home_layout_focus">Focus</string>
+    <string name="home_layout_focus_sub">One post at a time</string>
+</resources>

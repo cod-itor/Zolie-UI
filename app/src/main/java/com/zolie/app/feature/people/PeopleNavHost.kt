@@ -1,5 +1,6 @@
 package com.zolie.app.feature.people
 
+import com.zolie.app.feature.bubbles.ChatBubblesSettingsScreen
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import com.zolie.app.feature.settings.LoginActivityScreen
 import com.zolie.app.feature.settings.NotificationPreferencesScreen
 import com.zolie.app.feature.settings.PeopleListKind
 import com.zolie.app.feature.settings.PeopleListScreen
+import com.zolie.app.feature.today.TodaySettingsScreen
 
 object PeopleRoutes {
     const val ROOT = "people/root"
@@ -44,12 +46,15 @@ object PeopleRoutes {
     const val DATA_EXPORT = "people/settings/data-export"
     const val DEACTIVATE = "people/settings/deactivate"
     const val NOTIFICATIONS = "people/settings/notifications"
+    const val CHAT_BUBBLES = "people/settings/chat-bubbles"
+    const val TODAY = "people/settings/cambodia-today"
 
     fun profile(username: String) = "people/profile/${Uri.encode(username)}"
     fun follows(userId: String, username: String, following: Boolean) =
         "people/follows/${Uri.encode(userId)}/${Uri.encode(username)}/$following"
     fun post(id: String) = "people/post/${Uri.encode(id)}"
-    fun clip(id: String) = "people/clip/${Uri.encode(id)}"
+    fun clip(id: String, commentId: String? = null) =
+        "people/clip/${Uri.encode(id)}" + (commentId?.let { "?comment=${Uri.encode(it)}" } ?: "")
     fun sound(id: String) = "people/sound/${Uri.encode(id)}"
     fun upload(soundId: String?) = if (soundId == null) "people/upload" else "people/upload?sound=${Uri.encode(soundId)}"
     fun hashtag(tag: String) = "people/tag/${Uri.encode(tag.removePrefix("#"))}"
@@ -106,7 +111,9 @@ fun PeopleNavHost(
                 CollectionScreen(it.arg("id"), it.arg("name"), container, onBack = host::back)
             }
 
-            screen("people/clip/{id}") { ClipsScreen(container, firstClipId = it.arg("id"), onBack = host::back) }
+            screen("people/clip/{id}?comment={comment}") {
+                ClipsScreen(container, firstClipId = it.arg("id"), focusCommentId = it.arg("comment").ifBlank { null }, onBack = host::back)
+            }
             screen("people/sound/{id}") { SoundScreen(it.arg("id"), container, onBack = host::back) }
             screen("people/upload?sound={sound}") {
                 ClipUploadScreen(it.arguments?.getString("sound"), container, onBack = host::back)
@@ -122,6 +129,8 @@ fun PeopleNavHost(
             screen(PeopleRoutes.DATA_EXPORT) { DataExportScreen(container, host::back) }
             screen(PeopleRoutes.DEACTIVATE) { DeactivateScreen(container, host::back) { onLogOut(true) } }
             screen(PeopleRoutes.NOTIFICATIONS) { NotificationPreferencesScreen(container, host::back) }
+            screen(PeopleRoutes.CHAT_BUBBLES) { ChatBubblesSettingsScreen(container, host::back) }
+            screen(PeopleRoutes.TODAY) { TodaySettingsScreen(container, host::back) }
         }
 
         if (host.isCoveringShell()) {

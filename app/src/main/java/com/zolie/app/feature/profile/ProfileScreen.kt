@@ -1,5 +1,6 @@
 package com.zolie.app.feature.profile
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,6 +146,9 @@ class MyProfileViewModel(
         posts.refresh()
         clips.refresh()
         viewModelScope.launch {
+            events.filterIsInstance<RealtimeEvent.ReelStatus>().collect { clips.refresh() }
+        }
+        viewModelScope.launch {
             events.filterIsInstance<RealtimeEvent.Notification>().collect {
                 if (it.notification.type == NotificationTypeValues.FOLLOW_REQUEST) loadRequests()
             }
@@ -213,7 +217,8 @@ fun ProfileScreen(
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    highlights: @Composable () -> Unit = {}
+    highlights: @Composable () -> Unit = {},
+    scrollToTopKey: Int = 0
 ) {
     val colors = ZolieTheme.colors
     if (me == null) {
@@ -266,6 +271,12 @@ fun ProfileScreen(
         MyProfileTab.COLLECTIONS -> null
     }
     val gridState = rememberLazyGridState()
+    LaunchedEffect(scrollToTopKey) {
+        if (scrollToTopKey > 0) {
+            if (gridState.firstVisibleItemIndex > 18) gridState.scrollToItem(18)
+            gridState.animateScrollToItem(0)
+        }
+    }
     if (pager != null) LoadMoreEffect(gridState, pager)
 
     val noPosts = emptySpec(Icons.Outlined.GridOn, R.string.profile_new_title, R.string.profile_new_body)
@@ -295,8 +306,9 @@ fun ProfileScreen(
                 Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = colors.iconDefault)
             }
         }
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = pager?.isRefreshing == true,
+            failed = pager?.refreshFailed == true,
             onRefresh = { viewModel.refresh(tab) },
             modifier = Modifier.weight(1f)
         ) {
@@ -459,6 +471,7 @@ private fun DeletionBanner(me: MeDto, container: AppContainer) {
     if (me.deleteAfter.isNullOrBlank()) return
     val host = LocalPeopleHost.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var cancelling by remember { mutableStateOf(false) }
     Spacer(Modifier.height(ZolieSpacing.lg))
@@ -472,7 +485,7 @@ private fun DeletionBanner(me: MeDto, container: AppContainer) {
                 when (val result = container.authRepository.cancelAccountDeletion()) {
                     is ApiResult.Success -> {
                         container.sessionManager.refreshSession()
-                        host.showMessage(context.getString(R.string.profile_deletion_cancelled))
+                        host.showMessage(resources.getString(R.string.profile_deletion_cancelled))
                     }
                     is ApiResult.Failure -> host.showMessage(result.error.resolveMessage(context))
                 }
@@ -495,7 +508,7 @@ private fun ProfileChecklist(me: MeDto, onEditProfile: () -> Unit) {
     val shape = RoundedCornerShape(ZolieRadius.lg)
     Spacer(Modifier.height(ZolieSpacing.lg))
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, colors.borderSubtle, shape)
+        Modifier.fillMaxWidth().clip(shape).background(colors.brandPrimaryContainer.copy(alpha = 0.45f))
             .padding(vertical = ZolieSpacing.md)
     ) {
         Text(

@@ -32,6 +32,20 @@ data class FirebaseAuthAccount(
         }
 }
 
+/** Firebase refused a sign-in because another account already uses this email. */
+class AccountExistsException(val email: String?) : Exception("An account with this email already exists.")
+
+/** Ways to sign in that can be connected to one account. */
+enum class SignInMethod(val providerId: String) {
+    PASSWORD("password"),
+    GOOGLE("google.com"),
+    PHONE("phone");
+
+    companion object {
+        fun fromProviderId(id: String): SignInMethod? = entries.firstOrNull { it.providerId == id }
+    }
+}
+
 sealed interface PhoneOtpEvent {
     data class CodeSent(val verificationId: String, val phoneNumber: String) : PhoneOtpEvent
     data class AutoSignedIn(val account: FirebaseAuthAccount) : PhoneOtpEvent
@@ -57,4 +71,18 @@ interface AuthGateway : TokenProvider {
     suspend fun updatePassword(currentPassword: String?, newPassword: String): ApiResult<Unit>
     fun setSignedOutListener(listener: (() -> Unit)?) {}
     fun signOut()
+
+    /** Adds Google to the signed-in account. */
+    suspend fun linkGoogle(idToken: String): ApiResult<FirebaseAuthAccount> = unsupported()
+
+    /** Adds email and password to the signed-in account, using its email. */
+    suspend fun linkPassword(password: String): ApiResult<FirebaseAuthAccount> = unsupported()
+
+    suspend fun unlink(method: SignInMethod): ApiResult<FirebaseAuthAccount> = unsupported()
+
+    /** Deletes the signed-in Firebase user. Only for a user created a moment ago by mistake. */
+    suspend fun deleteCurrentUser(): ApiResult<Unit> = unsupported()
 }
+
+private fun <T> unsupported(): ApiResult<T> =
+    ApiResult.Failure(AppError.Auth("This isn't available.", messageResId = com.zolie.app.R.string.error_auth_failed))

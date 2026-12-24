@@ -14,7 +14,8 @@ import retrofit2.Response
 data class ErrorResponseDto(
     val status: Int,
     val code: String,
-    val message: String
+    val message: String,
+    val methods: List<String> = emptyList()
 )
 
 object ApiErrorCode {
@@ -29,6 +30,7 @@ object ApiErrorCode {
     const val NOT_FOUND = "NOT_FOUND"
     const val USERNAME_TAKEN = "USERNAME_TAKEN"
     const val EMAIL_TAKEN = "EMAIL_TAKEN"
+    const val EMAIL_ALREADY_REGISTERED = "EMAIL_ALREADY_REGISTERED"
     const val FILE_TOO_LARGE = "FILE_TOO_LARGE"
     const val RULE_VIOLATION = "RULE_VIOLATION"
     const val RATE_LIMITED = "RATE_LIMITED"
@@ -52,8 +54,11 @@ sealed interface AppError {
         val status: Int,
         val code: String,
         override val userMessage: String,
-        val retryAfterSeconds: Long? = null
+        val retryAfterSeconds: Long? = null,
+        /** For EMAIL_ALREADY_REGISTERED: how the existing account signs in ("password", "google.com"). */
+        val methods: List<String> = emptyList()
     ) : AppError {
+        val isEmailAlreadyRegistered: Boolean get() = code == ApiErrorCode.EMAIL_ALREADY_REGISTERED
         val isProfileRequired: Boolean get() = code == ApiErrorCode.PROFILE_REQUIRED
         val isAccountSuspended: Boolean get() = code == ApiErrorCode.ACCOUNT_SUSPENDED
         val isInvalidCredentials: Boolean get() = code == ApiErrorCode.INVALID_CREDENTIALS
@@ -199,7 +204,8 @@ fun parseErrorBody(
                 status = parsed.status,
                 code = parsed.code,
                 userMessage = parsed.message,
-                retryAfterSeconds = retrySeconds
+                retryAfterSeconds = retrySeconds,
+                methods = parsed.methods
             )
         }
     }

@@ -1,5 +1,12 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.foundation.background
+import androidx.compose.runtime.remember
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +100,9 @@ class CommentsRepository(
 
     suspend fun delete(id: String): ApiResult<Unit> = safeEmptyApiCall(json) { postsApi.deleteComment(id) }
 
+    suspend fun replies(parentId: String): ApiResult<CursorPageDto<CommentDto>> =
+        safeApiCall(json) { postsApi.listReplies(parentId, limit = PAGE) }
+
     private companion object {
         const val PAGE = 30
     }
@@ -109,10 +119,48 @@ class CommentsViewModel(
     var error by mutableStateOf<AppError?>(null)
         private set
 
+    var focusedId by mutableStateOf<String?>(null)
+        private set
+    private var focusRequested: String? = null
+
     private val toggles = OptimisticToggles<String>(viewModelScope)
 
     init {
         comments.refresh()
+    }
+
+    /** Finds a comment (or a reply inside a thread) from a notification, then marks it for scrolling and a highlight. */
+    fun focus(commentId: String) {
+        if (focusRequested == commentId) return
+        focusRequested = commentId
+        viewModelScope.launch {
+            val found = mutableListOf<CommentDto>()
+            var cursor: String? = null
+            var pages = 0
+            while (pages < CommentFocusRules.MAX_PAGES) {
+                val page = repository.list(cursor) as? ApiResult.Success ?: break
+                found += page.data.items
+                pages++
+                if (found.any { it.id == commentId }) break
+                cursor = page.data.nextCursor ?: break
+            }
+            var merged = found.distinctBy { it.id }
+            if (merged.none { it.id == commentId }) {
+                for (parent in CommentFocusRules.threadsToSearch(merged)) {
+                    val replies = (repository.replies(parent.id) as? ApiResult.Success)?.data?.items.orEmpty()
+                    if (replies.any { it.id == commentId }) {
+                        merged = CommentFocusRules.insertReplies(merged, parent.id, replies)
+                        break
+                    }
+                }
+            }
+            if (merged.isNotEmpty()) comments.update { current -> CommentFocusRules.mergeLoaded(current, merged) }
+            if (merged.any { it.id == commentId }) focusedId = commentId
+        }
+    }
+
+    fun consumeFocus() {
+        focusedId = null
     }
 
     fun showInline(value: AppError?) {
@@ -172,7 +220,8 @@ fun ContentCommentsSheet(
     container: AppContainer,
     onCountChange: (Int) -> Unit,
     onDismiss: () -> Unit,
-    ownsContent: Boolean = false
+    ownsContent: Boolean = false,
+    focusCommentId: String? = null
 ) {
     val host = LocalPeopleHost.current
     val colors = ZolieTheme.colors
@@ -182,6 +231,7 @@ fun ContentCommentsSheet(
             CommentsRepository(targetId, isClip, container.postsApi, container.reelsApi, container.json), onCountChange
         )
     }
+    LaunchedEffect(focusCommentId) { focusCommentId?.let(viewModel::focus) }
     LaunchedEffect(viewModel.comments.loadMoreError) {
         viewModel.comments.loadMoreError?.let {
             viewModel.showInline(it)
@@ -201,11 +251,18 @@ fun ContentCommentsSheet(
             ) { comments ->
                 val listState = rememberLazyListState()
                 LoadMoreEffect(listState, viewModel.comments)
-                LaunchedEffect(comments.firstOrNull()?.id) { listState.animateScrollToItem(0) }
+                val focused = viewModel.focusedId
+                LaunchedEffect(comments.firstOrNull()?.id) { if (focused == null && focusCommentId == null) listState.animateScrollToItem(0) }
+                LaunchedEffect(focused, comments.size) {
+                    val index = comments.indexOfFirst { it.id == focused }
+                    if (focused != null && index >= 0) listState.animateScrollToItem(index)
+                }
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(comments, key = { it.id }) { comment ->
                         CommentRow(
                             comment = comment,
+                            highlighted = comment.id == focused,
+                            onHighlightShown = viewModel::consumeFocus,
                             modifier = Modifier.animateItem(),
                             onAuthor = {
                                 onDismiss()
@@ -282,6 +339,7 @@ fun ContentCommentsSheet(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CommentRow(
     comment: CommentDto,
@@ -289,11 +347,49 @@ private fun CommentRow(
     onLike: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    canDelete: Boolean = comment.isMine
+    canDelete: Boolean = comment.isMine,
+    highlighted: Boolean = false,
+    onHighlightShown: () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    Row(modifier = modifier.fillMaxWidth().padding(start = ZolieSpacing.lg, top = ZolieSpacing.sm, bottom = ZolieSpacing.sm)) {
+    val flash = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(highlighted) {
+        if (!highlighted) return@LaunchedEffect
+        flash.snapTo(0.9f)
+        kotlinx.coroutines.delay(700)
+        flash.animateTo(0f, androidx.compose.animation.core.tween(900))
+        onHighlightShown()
+    }
+    val haptic = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = colors.surfaceDefault) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.people_delete), color = colors.statusError) },
+            onClick = {
+                menuOpen = false
+                onDelete()
+            }
+        )
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.brandPrimaryContainer.copy(alpha = flash.value))
+            .padding(start = if (comment.parentId != null) 40.dp else 0.dp)
+            .then(
+                if (canDelete) {
+                    Modifier.combinedClickable(onClick = {}, onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    })
+                } else {
+                    Modifier
+                }
+            )
+            .padding(start = ZolieSpacing.lg, top = ZolieSpacing.sm, bottom = ZolieSpacing.sm)
+    ) {
         Box(Modifier.clickable(onClick = onAuthor)) {
             UserAvatarCircle(comment.author.avatarUrl, comment.author.displayName, size = 36.dp)
         }
@@ -352,6 +448,7 @@ private fun CommentRow(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -368,5 +465,28 @@ private fun CommentsSkeleton() {
                 }
             }
         }
+    }
+}
+
+object CommentFocusRules {
+    const val MAX_PAGES = 5
+    const val MAX_THREADS = 15
+
+    fun threadsToSearch(comments: List<CommentDto>): List<CommentDto> =
+        comments.filter { it.parentId == null && it.replyCount > 0 }.take(MAX_THREADS)
+
+    /** Puts a thread's replies right after their parent, without duplicates. */
+    fun insertReplies(comments: List<CommentDto>, parentId: String, replies: List<CommentDto>): List<CommentDto> {
+        val index = comments.indexOfFirst { it.id == parentId }
+        if (index < 0) return comments
+        val ids = comments.map { it.id }.toSet()
+        val fresh = replies.filter { it.id !in ids }
+        return comments.take(index + 1) + fresh + comments.drop(index + 1)
+    }
+
+    /** Keeps what is already shown and adds what the focus search loaded, in the loaded order. */
+    fun mergeLoaded(current: List<CommentDto>, loaded: List<CommentDto>): List<CommentDto> {
+        val loadedIds = loaded.map { it.id }.toSet()
+        return loaded + current.filter { it.id !in loadedIds }
     }
 }

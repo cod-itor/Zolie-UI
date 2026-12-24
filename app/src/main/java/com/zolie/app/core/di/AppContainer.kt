@@ -6,7 +6,10 @@ import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.FirebaseAuthGateway
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.auth.SessionState
+import com.zolie.app.core.media.VideoCache
 import com.zolie.app.core.network.NetworkClient
+import com.zolie.app.core.network.NetworkMonitor
 import com.zolie.app.core.network.SessionEventBus
 import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.AccountExtrasApi
@@ -18,6 +21,8 @@ import com.zolie.app.core.network.api.EventsApi
 import com.zolie.app.core.network.api.ExploreApi
 import com.zolie.app.core.network.api.FeedApi
 import com.zolie.app.core.network.api.HashtagsApi
+import com.zolie.app.core.network.api.HelpApi
+import com.zolie.app.core.network.api.InsightsApi
 import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.api.MediaApi
 import com.zolie.app.core.network.api.NotesApi
@@ -38,7 +43,10 @@ import com.zolie.app.core.push.PushRegistrar
 import com.zolie.app.core.push.PushRouter
 import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.home.GreetingGate
+import com.zolie.app.feature.media.UploadCenter
 import com.zolie.app.feature.profile.ProfileRepository
+import com.zolie.app.feature.today.TodayIntroGate
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -77,6 +85,8 @@ class AppContainer(context: Context) {
     val exploreApi: ExploreApi = retrofit.create(ExploreApi::class.java)
     val collectionsApi: CollectionsApi = retrofit.create(CollectionsApi::class.java)
     val reportsApi: ReportsApi = retrofit.create(ReportsApi::class.java)
+    val insightsApi: InsightsApi = retrofit.create(InsightsApi::class.java)
+    val helpApi: HelpApi = retrofit.create(HelpApi::class.java)
     val profilesApi: ProfilesApi = retrofit.create(ProfilesApi::class.java)
     val chatApi: ChatApi = retrofit.create(ChatApi::class.java)
     val notesApi: NotesApi = retrofit.create(NotesApi::class.java)
@@ -90,6 +100,14 @@ class AppContainer(context: Context) {
         tokenProvider = authGateway,
         json = json
     )
+
+    /** The daily greeting waits until the Cambodia Today intro is closed. */
+    val greetingGate: GreetingGate = object : GreetingGate {
+        override val blocking = TodayIntroGate.blocking
+    }
+
+    val networkMonitor: NetworkMonitor = NetworkMonitor(appContext, listOf(apiClient, uploadClient)) { realtime.reconnectNow() }
+        .also { it.start() }
 
     val authRepository: AuthRepository = AuthRepository(
         authGateway = authGateway,
@@ -105,6 +123,10 @@ class AppContainer(context: Context) {
         sessionEvents = sessionEvents
     )
 
+    val videoCache: VideoCache = VideoCache(appContext, uploadClient) {
+        (sessionManager.state.value as? SessionState.Authenticated)?.me?.settings?.dataSaver == true
+    }
+
     val feedRepository: FeedRepository = FeedRepository(
         feedApi = feedApi,
         json = json,
@@ -112,6 +134,7 @@ class AppContainer(context: Context) {
         searchApi = searchApi
     )
 
+    val uploadCenter: UploadCenter = UploadCenter()
     val pushRouter: PushRouter = PushRouter()
     val pushNotifier: PushNotifier = PushNotifier(appContext)
     val pushRegistrar: PushRegistrar = PushRegistrar(
@@ -131,6 +154,7 @@ class AppContainer(context: Context) {
     init {
         pushRegistrar.bind(sessionManager.state)
         realtime.bind(sessionManager.state)
+        sessionManager.addSignOutHook { uploadCenter.clear() }
         sessionManager.addSignOutHook { pushRegistrar.unregisterBeforeSignOut() }
     }
 }

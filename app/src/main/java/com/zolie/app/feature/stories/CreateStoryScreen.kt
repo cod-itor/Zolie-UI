@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,6 +87,11 @@ import com.zolie.app.feature.feed.FieldLabel
 import com.zolie.app.feature.feed.ImageUploader
 import com.zolie.app.feature.feed.SheetTitle
 import com.zolie.app.feature.feed.feedMessage
+import com.zolie.app.feature.media.VideoThumbnail
+import com.zolie.app.feature.media.isVideoRefused
+import com.zolie.app.feature.media.percent
+import com.zolie.app.feature.media.pickedMedia
+import com.zolie.app.feature.media.videoUploads
 
 private val STICKER_LABELS = listOf(
     StickerTypeValues.POLL to R.string.feed_sticker_poll,
@@ -105,13 +110,15 @@ fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
     val vm = viewModel(key = "create_story") {
         CreateStoryViewModel(
             env.stories,
-            ImageUploader(context.applicationContext.contentResolver, container.mediaApi, container.uploadClient, container.json)
+            ImageUploader(context.applicationContext.contentResolver, container.mediaApi, container.uploadClient, container.json),
+            container.videoUploads(context),
+            container.uploadCenter
         )
     }
     var editing by remember { mutableStateOf<StickerDraft?>(null) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) vm.pickPhoto(uri.toString())
+        if (uri != null) vm.pickMedia(context.pickedMedia(uri))
     }
     fun close() {
         if (vm.isPosting) return
@@ -142,7 +149,7 @@ fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
             val error = vm.error ?: vm.photo?.error
             if (error != null) {
                 ErrorNote(error.feedMessage(context))
-                if (vm.photo?.error != null) {
+                if (vm.photo?.error?.isVideoRefused == false) {
                     TextButton(onClick = vm::upload) { Text(stringResource(R.string.action_retry), color = colors.brandPrimary) }
                 }
             }
@@ -152,9 +159,9 @@ fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FeedChip(
-                    label = stringResource(if (vm.photo == null) R.string.composer_type_photo else R.string.composer_change_photo),
+                    label = stringResource(if (vm.photo == null) R.string.video_photo_or_video else R.string.video_change_media),
                     selected = false,
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                     icon = Icons.Outlined.Image,
                     enabled = !vm.isPosting
                 )
@@ -166,7 +173,7 @@ fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
                     }
                 } else {
                     TextButton(onClick = vm::clearPhoto, enabled = !vm.isPosting) {
-                        Text(stringResource(R.string.feed_remove_photo), color = colors.textSecondary)
+                        Text(stringResource(if (vm.photo?.isVideo == true) R.string.video_remove else R.string.feed_remove_photo), color = colors.textSecondary)
                     }
                 }
             }
@@ -232,19 +239,23 @@ private fun StoryPreview(vm: CreateStoryViewModel, onEditSticker: (StickerDraft)
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         if (photo != null) {
-            AsyncImage(
-                model = Uri.parse(photo.uri),
-                contentDescription = stringResource(R.string.feed_a11y_photo),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (photo.isVideo) {
+                VideoThumbnail(photo.uri, ContentScale.Fit, vm::videoFrame, Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = Uri.parse(photo.uri),
+                    contentDescription = stringResource(R.string.feed_a11y_photo),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             if (photo.mediaId == null && photo.error == null) {
                 Column(
                     Modifier.align(Alignment.Center).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(ZolieSpacing.lg),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     CircularProgressIndicator(progress = { vm.uploadProgress }, color = Color.White, trackColor = Color.White.copy(alpha = 0.3f))
-                    Text("${(vm.uploadProgress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                    Text("${percent(vm.uploadProgress)}%", style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
             }
         } else {

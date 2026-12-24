@@ -69,4 +69,11 @@ class StoriesRepository(private val api: StoriesApi, private val json: Json) {
         safeApiCall(json) { api.updateHighlight(id, HighlightRequestDto(title = title.trim())) }
 
     suspend fun deleteHighlight(id: String): ApiResult<Unit> = safeEmptyApiCall(json) { api.deleteHighlight(id) }
+
+    suspend fun addToHighlight(id: String, storyId: String): ApiResult<Unit> = safeEmptyApiCall(json) { api.addHighlightStory(id, storyId) }
+
+    suspend fun removeFromHighlight(id: String, storyId: String): ApiResult<Unit> = safeEmptyApiCall(json) { api.removeHighlightStory(id, storyId) }
+
+    suspend fun setHighlightCover(id: String, storyId: String): ApiResult<HighlightDto> =
+        safeApiCall(json) { api.updateHighlight(id, HighlightRequestDto(coverStoryId = storyId)) }
 }

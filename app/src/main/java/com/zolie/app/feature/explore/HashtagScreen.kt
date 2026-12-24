@@ -1,5 +1,6 @@
 package com.zolie.app.feature.explore
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,6 @@ import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +113,7 @@ fun HashtagScreen(tag: String, container: AppContainer, onBack: () -> Unit) {
     val empty = emptySpec(Icons.Outlined.Tag, R.string.people_tag_empty_title, R.string.people_tag_empty_body)
 
     PeopleScaffold(title = "#$tag", onBack = onBack) {
-        PullToRefreshBox(isRefreshing = pager.isRefreshing, onRefresh = { viewModel.refresh(showClips) }) {
+        ZoliePullRefresh(isRefreshing = pager.isRefreshing, failed = pager.refreshFailed, onRefresh = { viewModel.refresh(showClips) }) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 state = gridState,

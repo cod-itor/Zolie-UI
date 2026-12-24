@@ -3,11 +3,13 @@ package com.zolie.app.feature.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -34,6 +36,12 @@ fun AuthNavHost(
     var loginPrefill by rememberSaveable { mutableStateOf<String?>(null) }
     var emailCodePrefill by rememberSaveable { mutableStateOf<String?>(null) }
     var forgotPrefill by rememberSaveable { mutableStateOf<String?>(null) }
+    val pendingLink by sessionManager.pendingLink.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingLink) {
+        if (pendingLink != null && navController.currentDestination?.route != AuthRoutes.ACCOUNT_EXISTS) {
+            navController.navigate(AuthRoutes.ACCOUNT_EXISTS) { launchSingleTop = true }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -108,6 +116,33 @@ fun AuthNavHost(
                 },
                 onCreateAccount = { navController.navigate(AuthRoutes.SIGN_UP) }
             )
+        }
+
+        composable(AuthRoutes.ACCOUNT_EXISTS) {
+            val link = pendingLink
+            if (link != null) {
+                AccountExistsScreen(
+                    link = link,
+                    onPassword = {
+                        loginPrefill = link.email
+                        navController.navigate(AuthRoutes.LOGIN) { launchSingleTop = true }
+                    },
+                    onEmailCode = {
+                        emailCodePrefill = link.email
+                        navController.navigate(AuthRoutes.EMAIL_CODE_LOGIN) { launchSingleTop = true }
+                    },
+                    onGoogle = {
+                        loginPrefill = link.email
+                        navController.navigate(AuthRoutes.LOGIN) { launchSingleTop = true }
+                    },
+                    onBack = {
+                        sessionManager.clearPendingLink()
+                        if (!navController.popBackStack()) {
+                            navController.navigate(AuthRoutes.WELCOME) { popUpTo(0) { inclusive = true } }
+                        }
+                    }
+                )
+            }
         }
 
         composable(AuthRoutes.EMAIL_CODE_LOGIN) {

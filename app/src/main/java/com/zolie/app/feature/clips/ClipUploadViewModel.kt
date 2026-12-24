@@ -1,46 +1,41 @@
 package com.zolie.app.feature.clips
 
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.zolie.app.R
 import com.zolie.app.core.network.ApiResult
-import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.dto.CreateReelRequestDto
 import com.zolie.app.core.network.dto.SoundDto
 import com.zolie.app.core.realtime.RealtimeEvent
+import com.zolie.app.feature.media.PickedVideo
+import com.zolie.app.feature.media.PublishKind
+import com.zolie.app.feature.media.UploadCenter
+import com.zolie.app.feature.media.VideoProblem
+import com.zolie.app.feature.media.VideoPurpose
+import com.zolie.app.feature.media.VideoUploads
+import com.zolie.app.feature.media.problemFor
 import com.zolie.app.feature.people.PeopleViewModel
-import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
-sealed interface ClipUploadStep {
-    data object Pick : ClipUploadStep
-    data object Edit : ClipUploadStep
-    data object Uploading : ClipUploadStep
-    data class Processing(val clipId: String) : ClipUploadStep
-    data class Ready(val clipId: String) : ClipUploadStep
-    data object Failed : ClipUploadStep
-}
+/** Pick a video, trim it and choose its cover, then write about it and share. */
+enum class ClipUploadStep { PICK, TRIM, DETAILS }
 
 class ClipUploadViewModel(
     private val soundId: String?,
-    private val uploads: ClipUploads,
+    private val uploads: VideoUploads,
     private val repository: ClipsRepository,
-    private val events: Flow<RealtimeEvent>
+    private val events: Flow<RealtimeEvent>,
+    private val center: UploadCenter
 ) : PeopleViewModel() {
-    var step by mutableStateOf<ClipUploadStep>(ClipUploadStep.Pick)
+    var step by mutableStateOf(ClipUploadStep.PICK)
         private set
-    var clip by mutableStateOf<PickedClip?>(null)
+    var clip by mutableStateOf<PickedVideo?>(null)
         private set
     var trim by mutableStateOf(ClipTrim(0, 0, 0))
         private set
@@ -49,23 +44,15 @@ class ClipUploadViewModel(
     var caption by mutableStateOf("")
         private set
     var visibility by mutableStateOf("public")
-    var progress by mutableFloatStateOf(0f)
-        private set
     var isReading by mutableStateOf(false)
         private set
-    var problem by mutableStateOf<ClipFileProblem?>(null)
-        private set
-    var error by mutableStateOf<AppError?>(null)
+    var problem by mutableStateOf<VideoProblem?>(null)
         private set
     var sound by mutableStateOf<SoundDto?>(null)
         private set
 
     private var coverJob: Job? = null
-    private var publishJob: Job? = null
-
-    // Kept across retries so a repeated "Share" never uploads or creates the clip twice.
-    private var uploadedMediaId: String? = null
-    private var idempotencyKey = UUID.randomUUID().toString()
+    private var isShared = false
 
     init {
         if (soundId != null) {
@@ -78,23 +65,17 @@ class ClipUploadViewModel(
         }
     }
 
-    fun pick(uri: Uri) {
+    fun pick(uri: String) {
         isReading = true
         problem = null
-        error = null
         viewModelScope.launch {
             val picked = uploads.read(uri)
-            problem = if (picked == null) {
-                ClipFileProblem.NOT_VIDEO
-            } else {
-                clipFileProblem(picked.mimeType, picked.sizeBytes, picked.durationMs)
-            }
+            problem = if (picked == null) VideoProblem.UNREADABLE else picked.problemFor(VideoPurpose.CLIP)
             if (picked != null && problem == null) {
                 clip = picked
+                cover = null
                 trim = defaultTrim(picked.durationMs)
-                uploadedMediaId = null
-                idempotencyKey = UUID.randomUUID().toString()
-                step = ClipUploadStep.Edit
+                step = ClipUploadStep.TRIM
                 loadCover()
             }
             isReading = false
@@ -117,67 +98,34 @@ class ClipUploadViewModel(
         loadCover()
     }
 
-    fun publish() {
+    fun next() {
+        if (step == ClipUploadStep.TRIM) step = ClipUploadStep.DETAILS
+    }
+
+    fun backToTrim() {
+        if (step == ClipUploadStep.DETAILS) step = ClipUploadStep.TRIM
+    }
+
+    /** Hands the clip over; the upload goes on after this screen closes. */
+    fun share(onShared: () -> Unit) {
         val picked = clip ?: return
-        if (step != ClipUploadStep.Edit) return
-        error = null
-        progress = 0f
-        step = ClipUploadStep.Uploading
-        publishJob = viewModelScope.launch {
-            val mediaId = uploadedMediaId ?: when (val sent = uploads.upload(picked) { progress = it }) {
-                is ApiResult.Success -> sent.data.id.also { uploadedMediaId = it }
-                is ApiResult.Failure -> return@launch backToEdit(sent.error)
-            }
-            progress = 1f
-            val fields = trim.toFields(picked.durationMs)
-            val request = CreateReelRequestDto(
-                videoMediaId = mediaId, caption = caption.trim().ifEmpty { null }, visibility = visibility, soundId = soundId,
-                trimStartMs = fields.startMs, trimEndMs = fields.endMs, coverTimeMs = fields.coverMs
-            )
-            when (val created = repository.create(request, idempotencyKey)) {
-                is ApiResult.Success -> {
-                    step = ClipUploadStep.Processing(created.data.id)
-                    step = finish(created.data.id, created.data.status)
-                }
-                is ApiResult.Failure -> {
-                    // A refused request may be corrected and sent again, which needs a new key.
-                    if (created.error is AppError.Api) idempotencyKey = UUID.randomUUID().toString()
-                    backToEdit(created.error)
-                }
-            }
-        }
-    }
-
-    fun cancelUpload() {
-        if (step != ClipUploadStep.Uploading) return
-        publishJob?.cancel()
-        step = ClipUploadStep.Edit
-    }
-
-    fun startOver() {
-        clip = null
-        cover = null
-        step = ClipUploadStep.Pick
-    }
-
-    private fun backToEdit(cause: AppError) {
-        error = cause
-        step = ClipUploadStep.Edit
-    }
-
-    /** Waits for the live "ready" event and also asks every few seconds, in case the event is missed. */
-    private suspend fun finish(id: String, initial: String?): ClipUploadStep {
-        var status = initial
-        var wait = 2_000L
-        while (status != "ready" && status != "failed") {
-            val live = withTimeoutOrNull(wait) {
-                events.filterIsInstance<RealtimeEvent.ReelStatus>()
-                    .first { it.reelId == id && (it.status == "ready" || it.status == "failed") }.status
-            }
-            status = live ?: (repository.clip(id) as? ApiResult.Success)?.data?.status ?: status
-            wait = (wait + 1_000L).coerceAtMost(6_000L)
-        }
-        return if (status == "ready") ClipUploadStep.Ready(id) else ClipUploadStep.Failed
+        if (step != ClipUploadStep.DETAILS || isShared) return
+        isShared = true
+        val fields = trim.toFields(picked.durationMs)
+        val text = caption.trim().ifEmpty { null }
+        val audience = visibility
+        val publisher = ClipPublisher(
+            video = picked,
+            request = { mediaId ->
+                CreateReelRequestDto(
+                    videoMediaId = mediaId, caption = text, visibility = audience, soundId = soundId,
+                    trimStartMs = fields.startMs, trimEndMs = fields.endMs, coverTimeMs = fields.coverMs
+                )
+            },
+            uploads = uploads, repository = repository, events = events
+        )
+        center.start(PublishKind.CLIP) { publisher.publish(this) }
+        onShared()
     }
 
     private fun loadCover() {

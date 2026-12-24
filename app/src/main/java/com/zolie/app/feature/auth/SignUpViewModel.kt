@@ -88,7 +88,7 @@ class SignUpViewModel(
                         sessionManager.onProfileSynced(synced.data, showInterests = true)
                     }
                 }
-                is ApiResult.Failure -> error = synced.error
+                is ApiResult.Failure -> if (!sessionManager.onEmailAlreadyRegistered(synced.error)) error = synced.error
             }
             isSubmitting = false
         }

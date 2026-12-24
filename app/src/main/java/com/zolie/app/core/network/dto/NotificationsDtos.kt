@@ -50,6 +50,9 @@ data class NotificationDto(
     val actorCount: Long? = null,
     val targetType: String? = null,
     val targetId: String? = null,
+    val postId: String? = null,
+    val reelId: String? = null,
+    val storyId: String? = null,
     val read: Boolean = false,
     val createdAt: String
 )

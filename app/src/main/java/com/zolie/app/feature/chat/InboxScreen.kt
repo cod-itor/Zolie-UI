@@ -1,5 +1,10 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.designsystem.components.ZolieIcons
+import com.zolie.app.core.ui.ZoliePullRefresh
+import androidx.compose.foundation.LocalIndication
+import com.zolie.app.core.ui.pressScale
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,7 +53,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -177,8 +181,9 @@ internal fun InboxScreen(
             snapshotFlow { nearEnd }.distinctUntilChanged().collect { if (it) viewModel.pager.loadMore() }
         }
 
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = viewModel.pager.isRefreshing,
+            failed = viewModel.pager.refreshFailed,
             onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize()
         ) {
@@ -332,13 +337,13 @@ private fun LazyListScope.inboxBody(
                             onRetry = { viewModel.pager.refresh() },
                             empty = if (requests) {
                                 EmptySpec(
-                                    icon = Icons.AutoMirrored.Outlined.Chat,
+                                    icon = ZolieIcons.Chat,
                                     title = stringResource(R.string.chat_requests_empty_title),
                                     subtitle = stringResource(R.string.chat_requests_empty_body)
                                 )
                             } else {
                                 EmptySpec(
-                                    icon = Icons.AutoMirrored.Outlined.Chat,
+                                    icon = ZolieIcons.Chat,
                                     title = stringResource(R.string.chat_inbox_empty_title),
                                     subtitle = stringResource(R.string.chat_inbox_empty_body),
                                     actionLabel = stringResource(R.string.chat_new_message),
@@ -545,7 +550,11 @@ internal fun ConversationRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress)
+            .then(remember { MutableInteractionSource() }.let { source ->
+                Modifier
+                    .pressScale(source, 0.98f)
+                    .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick, onLongClick = onLongPress)
+            })
             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

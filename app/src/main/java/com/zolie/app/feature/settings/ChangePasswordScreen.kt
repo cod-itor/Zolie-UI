@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,6 +57,7 @@ fun ChangePasswordScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val viewModel = viewModel { ChangePasswordViewModel(sessionManager) }
 
     val currentPassword = viewModel.currentPassword
@@ -71,7 +73,7 @@ fun ChangePasswordScreen(
     val canSubmit = viewModel.canSubmit
 
     LaunchedEffect(viewModel.savedMessageResId) {
-        viewModel.savedMessageResId?.let { onPasswordUpdated(context.getString(it)) }
+        viewModel.savedMessageResId?.let { onPasswordUpdated(resources.getString(it)) }
     }
 
     fun submit() {

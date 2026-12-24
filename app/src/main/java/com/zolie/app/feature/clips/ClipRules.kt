@@ -2,11 +2,11 @@ package com.zolie.app.feature.clips
 
 import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.network.dto.ReelViewDto
+import com.zolie.app.feature.media.CLIP_MIN_MS
 
 const val CLIP_MAX_MS = 90_000
-const val CLIP_MAX_BYTES = 100L * 1024 * 1024
 const val CLIP_CAPTION_MAX = 2200
-const val TRIM_MIN_MS = 1_000
+const val TRIM_MIN_MS = CLIP_MIN_MS
 
 const val DEFAULT_REACTION = "💜"
 
@@ -80,14 +80,15 @@ fun ClipTrim.toFields(durationMs: Int) = TrimFields(
     coverMs = coverMs.takeIf { it > 0 }
 )
 
-enum class ClipFileProblem { NOT_VIDEO, TOO_LARGE, TOO_SHORT }
+/** The server prepares a new clip before anyone can watch it. Only its owner sees it until then. */
+enum class ClipState { READY, PROCESSING, FAILED }
 
-fun clipFileProblem(mimeType: String?, sizeBytes: Long, durationMs: Int): ClipFileProblem? = when {
-    mimeType?.startsWith("video/") != true || sizeBytes <= 0 -> ClipFileProblem.NOT_VIDEO
-    sizeBytes > CLIP_MAX_BYTES -> ClipFileProblem.TOO_LARGE
-    durationMs < TRIM_MIN_MS -> ClipFileProblem.TOO_SHORT
-    else -> null
-}
+val ReelDto.state: ClipState
+    get() = when (status) {
+        "processing" -> ClipState.PROCESSING
+        "failed" -> ClipState.FAILED
+        else -> ClipState.READY
+    }
 
 /** 0:07, 1:30 */
 fun clipTime(ms: Int): String = "%d:%02d".format(java.util.Locale.ROOT, ms / 60_000, ms / 1_000 % 60)

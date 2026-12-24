@@ -59,6 +59,10 @@ class SessionManager(
     private val _notice = MutableStateFlow<Int?>(null)
     val notice: StateFlow<Int?> = _notice.asStateFlow()
 
+    private val _pendingLink = MutableStateFlow<PendingLink?>(null)
+    /** Set while someone must log in to an account that already uses their email. */
+    val pendingLink: StateFlow<PendingLink?> = _pendingLink.asStateFlow()
+
     private val sessionCheckMutex = Mutex()
     private val activeRenewals = AtomicInteger(0)
     private val signOutHooks = CopyOnWriteArrayList<suspend () -> Unit>()
@@ -113,7 +117,64 @@ class SessionManager(
 
     suspend fun onFirebaseSignedIn(account: FirebaseAuthAccount): ApiResult<SessionState> {
         preferences.setGuest(false)
-        return resolveSignedInSession(account)
+        val result = resolveSignedInSession(account)
+        val signedIn = (result as? ApiResult.Success)?.data
+        if (signedIn is SessionState.Authenticated || signedIn is SessionState.NeedsInterests) {
+            connectPendingGoogle(account)
+        }
+        return result
+    }
+
+    /** Shows "you already have an account" for [link]; any login after it connects the waiting Google sign-in. */
+    fun showAccountExists(link: PendingLink) {
+        _pendingLink.value = link
+        _state.value = SessionState.Unauthenticated
+    }
+
+    fun clearPendingLink() {
+        _pendingLink.value = null
+        authRepository.forgetGoogleIdToken()
+    }
+
+    /**
+     * POST /me/sync said the email already has a Zolie account. The Firebase user made just now is removed
+     * (when it holds nothing else), the person is signed out and asked to log in to the account they have.
+     */
+    suspend fun onEmailAlreadyRegistered(error: AppError): Boolean = sessionCheckMutex.withLock {
+        val account = authRepository.currentAccount() ?: return@withLock false
+        val link = AccountLinkRules.fromSyncConflict(error, account, authRepository.lastGoogleIdToken) ?: return@withLock false
+        activeRenewals.incrementAndGet()
+        try {
+            if (AccountLinkRules.shouldDeleteStrayUser(account)) authRepository.deleteCurrentUser()
+            authRepository.signOutFirebase()
+            preferences.setGuest(false)
+            preferences.setPendingInterestsUserId(null)
+            showAccountExists(link)
+        } finally {
+            activeRenewals.decrementAndGet()
+        }
+        true
+    }
+
+    private suspend fun connectPendingGoogle(account: FirebaseAuthAccount): LinkOutcome {
+        val link = _pendingLink.value ?: return LinkOutcome.NOT_NEEDED
+        _pendingLink.value = null
+        authRepository.forgetGoogleIdToken()
+        if (!AccountLinkRules.shouldLink(link, account)) return LinkOutcome.NOT_NEEDED
+        return when (authRepository.linkGoogle(link.googleIdToken.orEmpty())) {
+            is ApiResult.Success -> {
+                _notice.value = R.string.notice_google_connected
+                authRepository.currentAccount()?.let { linked ->
+                    (_state.value as? SessionState.Authenticated)?.let { _state.value = it.copy(account = linked) }
+                    (_state.value as? SessionState.NeedsInterests)?.let { _state.value = it.copy(account = linked) }
+                }
+                LinkOutcome.LINKED
+            }
+            is ApiResult.Failure -> {
+                _notice.value = R.string.notice_google_connect_failed
+                LinkOutcome.FAILED
+            }
+        }
     }
 
     suspend fun markInterestsPending(userId: String) {

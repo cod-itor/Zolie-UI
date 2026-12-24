@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubbles_section">ការជជែក</string>
+    <string name="bubbles_title">ពពុះការជជែក</string>
+    <string name="bubbles_row_body">ការជជែកអណ្តែតលើកម្មវិធីផ្សេង</string>
+    <string name="bubbles_toggle">បង្ហាញការជជែកជាពពុះ</string>
+    <string name="bubbles_toggle_body">សារថ្មីអណ្តែតលើអេក្រង់ពេលអ្នកនៅក្រៅ Zolie។ ចុចពពុះដើម្បីឆ្លើយតបដោយមិនចាំបាច់ចាកចេញ។</string>
+    <string name="bubbles_unsupported">ពពុះការជជែកត្រូវការ Android 11 ឬថ្មីជាងនេះ។</string>
+    <string name="bubbles_system_off">ពពុះត្រូវបានបិទសម្រាប់ Zolie ក្នុងការកំណត់ Android។</string>
+    <string name="bubbles_system_open">បើកក្នុងការកំណត់ Android</string>
+    <string name="bubbles_which">ការជជែកណាខ្លះ</string>
+    <string name="bubbles_all">ការជជែកទាំងអស់</string>
+    <string name="bubbles_chosen">តែការជជែកដែលខ្ញុំជ្រើស</string>
+    <string name="bubbles_chosen_hint">បើក «បង្ហាញជាពពុះ» ក្នុងព័ត៌មានលម្អិតរបស់ការជជែក។</string>
+    <string name="bubbles_look">រូបរាង</string>
+    <string name="bubbles_icon_style">រចនាប័ទ្មពពុះ</string>
+    <string name="bubbles_style_plain">ធម្មតា</string>
+    <string name="bubbles_style_ring">រង្វង់ Zolie</string>
+    <string name="bubbles_style_logo">រង្វង់ + ឡូហ្គោ</string>
+    <string name="bubbles_ring_colour">ពណ៌រង្វង់</string>
+    <string name="bubbles_unread_dot">ចំណុចមិនទាន់អាន</string>
+    <string name="bubbles_unread_dot_body">បង្ហាញចំណុច ហើយរក្សាសារក្នុងការជូនដំណឹង</string>
+    <string name="bubbles_preview">មើលពពុះសាកល្បង</string>
+    <string name="bubbles_preview_hint">បង្ហាញពពុះការជជែកគំរូ។ គ្មានអ្វីត្រូវបានផ្ញើទេ។</string>
+    <string name="bubbles_preview_title">ឆ្លើយតបពីគ្រប់ទីកន្លែង</string>
+    <string name="bubbles_preview_body">សារថ្មីរបស់មិត្តអណ្តែតនៅលើកម្មវិធីផ្សេង។</string>
+    <string name="bubbles_preview_name">ការមើលសាកល្បង Zolie</string>
+    <string name="bubbles_preview_message">សួស្តី! នេះជារបៀបដែលពពុះការជជែកមើលទៅ 💜</string>
+    <string name="bubbles_preview_reply">ស្អាតណាស់ ✨</string>
+    <string name="bubbles_preview_badge">មើលសាកល្បង</string>
+    <string name="bubbles_preview_footer">នេះជាគំរូ។ ពពុះពិតនឹងបើកការជជែករបស់អ្នក។</string>
+    <string name="bubbles_show_in_chat">បង្ហាញជាពពុះ</string>
+</resources>

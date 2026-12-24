@@ -1,5 +1,6 @@
 package com.zolie.app.feature.events
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -136,9 +137,10 @@ fun EventCover(event: EventDto, modifier: Modifier = Modifier) {
 
 /** The "Happening near you" row on Home. It takes no space when there is nothing to show. */
 @Composable
-fun HomeEventsSection(viewModel: EventsViewModel, env: FeedEnv) {
+fun HomeEventsSection(viewModel: EventsViewModel, env: FeedEnv, showEmpty: Boolean = true) {
     val colors = ZolieTheme.colors
     val state = viewModel.pager.state
+    if (!showEmpty && (state is UiState.Empty || state is UiState.Error)) return
     Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -178,7 +180,6 @@ private fun EventCard(event: EventDto, env: FeedEnv, onRsvp: () -> Unit, modifie
         modifier
             .clip(shape)
             .background(colors.surfaceDefault)
-            .border(1.dp, colors.borderSubtle, shape)
             .clickable { env.open(FeedRoute.Event(event.id)) }
     ) {
         EventCover(event, Modifier.fillMaxWidth().height(124.dp))
@@ -264,7 +265,7 @@ fun EventsScreen(env: FeedEnv, onBack: () -> Unit) {
                 )
             }
         }
-        PullToRefreshBox(isRefreshing = pager.isRefreshing, onRefresh = { pager.refresh() }, modifier = Modifier.weight(1f)) {
+        ZoliePullRefresh(isRefreshing = pager.isRefreshing, failed = pager.refreshFailed, onRefresh = { pager.refresh() }, modifier = Modifier.weight(1f)) {
             ZolieStateContent(
                 state = pager.state,
                 onRetry = { pager.refresh() },
@@ -462,7 +463,7 @@ private fun GuestSummary(event: EventDto, env: FeedEnv, onAttendees: (String) ->
             )
             if (event.friendsGoingCount > 0) {
                 Text(
-                    stringResource(R.string.feed_event_friends_going, event.friendsGoingCount),
+                    pluralStringResource(R.plurals.feed_event_friends_going, event.friendsGoingCount, event.friendsGoingCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )

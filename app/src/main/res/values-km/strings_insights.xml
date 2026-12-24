@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_title">ការយល់ដឹងរបស់អ្នក</string>
+    <string name="insights_days">%1$d ថ្ងៃ</string>
+    <string name="insights_reached">គណនីដែលបានឈានដល់</string>
+    <string name="insights_visits">ការចូលមើលប្រវត្តិរូប</string>
+    <string name="insights_followers">អ្នកតាមដានថ្មី</string>
+    <string name="insights_chart_reach">ការឈានដល់ប្រចាំថ្ងៃ</string>
+    <string name="insights_chart_visits">ការចូលមើលប្រវត្តិរូបប្រចាំថ្ងៃ</string>
+    <string name="insights_chart_followers">អ្នកតាមដានថ្មីប្រចាំថ្ងៃ</string>
+    <string name="insights_top_posts">ការបង្ហោះល្អបំផុត</string>
+    <string name="insights_no_posts">គ្មានការបង្ហោះក្នុងចន្លោះនេះ។ បង្ហោះអ្វីមួយ ហើយពិនិត្យម្តងទៀត។</string>
+    <string name="insights_audience">អ្នកមើលនៅឯណា</string>
+    <string name="insights_no_audience">មិនទាន់មានអ្នកមើលគ្រប់គ្រាន់។</string>
+    <string name="insights_post_untitled">ការបង្ហោះ</string>
+    <string name="insights_post_meta">%1$s · %2$s</string>
+    <string name="insights_reached_short">បានឈានដល់</string>
+    <string name="insights_empty_title">មិនទាន់មានសកម្មភាព 📈</string>
+    <string name="insights_empty_body">ចែករំលែកការបង្ហោះ ឬរឿង ហើយលេខរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។</string>
+    <plurals name="insights_reactions">
+        <item quantity="other">ប្រតិកម្ម %1$d</item>
+    </plurals>
+    <plurals name="insights_comments">
+        <item quantity="other">មតិ %1$d</item>
+    </plurals>
+</resources>

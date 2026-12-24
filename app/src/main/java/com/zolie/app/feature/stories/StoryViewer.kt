@@ -33,10 +33,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +64,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -92,6 +98,7 @@ import com.zolie.app.core.designsystem.components.ZOLIE_REACTIONS
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.core.network.dto.PostDto
@@ -118,6 +125,7 @@ import com.zolie.app.feature.feed.SheetTitle
 import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.rememberSimplePlayer
 import com.zolie.app.feature.home.RelativeTimeFormatter
+import com.zolie.app.feature.media.previewUrl
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -129,6 +137,8 @@ private sealed interface StorySheet {
     data object Viewers : StorySheet
     data object Report : StorySheet
     data object Delete : StorySheet
+    data object AddToHighlight : StorySheet
+    data object AddStories : StorySheet
     data class Answers(val sticker: StickerDto) : StorySheet
     data class Ask(val sticker: StickerDto) : StorySheet
 }
@@ -139,7 +149,7 @@ fun StoryViewer(viewModel: StoryViewerViewModel, env: FeedEnv, onClose: () -> Un
     val vm = viewModel
     LaunchedEffect(vm.finished) { if (vm.finished) onClose() }
     LightStatusBarIcons()
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(StoryBackdrop)) {
         val story = vm.story
         when (val state = vm.state) {
             is UiState.Error -> StoryError(state.error.feedMessage(LocalContext.current), vm::retry, onClose)
@@ -226,6 +236,8 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
     }
 
     val close by rememberUpdatedState(onClose)
+    val replyFocus = remember { FocusRequester() }
+    val canReply = !story.isMine
     val isTyping by rememberUpdatedState(typing)
     // The gesture layer itself stays still, otherwise the finger position would move along with the drag.
     val dragged = Modifier.graphicsLayer {
@@ -303,6 +315,7 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
                         if (!released) return@awaitEachGesture
                         when {
                             dy > 120.dp.toPx() && dy > abs(dx) -> close()
+                            canReply && dy < -80.dp.toPx() && abs(dy) > abs(dx) -> runCatching { replyFocus.requestFocus() }
                             abs(dx) > size.width * 0.2f && abs(dx) > abs(dy) -> if (dx < 0) vm.nextGroup() else vm.previousGroup()
                             !wasHeld && time - down.uptimeMillis <= HOLD_MS * 2 && abs(dx) < viewConfiguration.touchSlop * 2 ->
                                 if (down.position.x < size.width / 3f) vm.previous() else vm.next()
@@ -332,7 +345,7 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
                 if (story.isMine) {
                     ViewersButton(story, Modifier.align(Alignment.BottomStart)) { sheet = StorySheet.Viewers }
                 } else {
-                    ReplyBar(vm, story, onTyping = { typing = it }, modifier = Modifier.align(Alignment.BottomCenter))
+                    ReplyBar(vm, story, onTyping = { typing = it }, focusRequester = replyFocus, modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -363,8 +376,13 @@ private fun StoryMedia(
             LaunchedEffect(player.progress) { onProgress(player.progress) }
             LaunchedEffect(player.completions) { if (player.completions > 0) onFinished() }
             LaunchedEffect(player.hasFailed) { if (player.hasFailed) onFailed() }
-            PlayerSurface(player)
-            if (!player.isReady && !player.hasFailed) {
+            PlayerSurface(player, fit = true)
+            if (!player.hasFrame) {
+                media.previewUrl?.let { poster ->
+                    AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
+            }
+            if (rememberStalled(!paused && !player.hasFailed && (!player.isReady || player.isBuffering))) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
             }
         }
@@ -490,7 +508,7 @@ private fun StoryHeader(
                                 scaleX = value
                                 transformOrigin = TransformOrigin(0f, 0.5f)
                             }
-                            .background(Color.White)
+                            .background(Brush.horizontalGradient(listOf(Color.White, StoryProgressTint)))
                     )
                 }
             }
@@ -548,7 +566,7 @@ private fun ViewersButton(story: StoryDto, modifier: Modifier, onClick: () -> Un
 }
 
 @Composable
-private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boolean) -> Unit, modifier: Modifier) {
+private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boolean) -> Unit, focusRequester: FocusRequester, modifier: Modifier) {
     val focus = LocalFocusManager.current
     val hint = stringResource(R.string.story_reply_placeholder)
     fun send() = vm.sendReply { focus.clearFocus() }
@@ -577,7 +595,7 @@ private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boole
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
-                modifier = Modifier.weight(1f).onFocusChanged { onTyping(it.isFocused) }.semantics { contentDescription = hint },
+                modifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onTyping(it.isFocused) }.semantics { contentDescription = hint },
                 decorationBox = { field ->
                     Box(
                         Modifier
@@ -616,7 +634,18 @@ private fun StorySheets(
     when (sheet) {
         null -> Unit
         StorySheet.Menu -> FeedSheet(env.snackbar, dismiss) {
-            if (story.isMine) {
+            if (story.isMine && vm.group?.highlightId != null) {
+                MenuRow(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.highlight_add_stories)) { show(StorySheet.AddStories) }
+                MenuRow(Icons.Outlined.Image, stringResource(R.string.highlight_make_cover)) {
+                    dismiss()
+                    vm.makeCover(story.id)
+                }
+                MenuRow(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.highlight_remove_story), danger = true) {
+                    dismiss()
+                    vm.removeFromHighlight(story.id)
+                }
+            } else if (story.isMine) {
+                MenuRow(Icons.Outlined.BookmarkAdd, stringResource(R.string.highlight_add_to)) { show(StorySheet.AddToHighlight) }
                 if (showArchiveLink) {
                     MenuRow(Icons.Outlined.Archive, stringResource(R.string.feed_archive_title)) {
                         dismiss()
@@ -638,6 +667,32 @@ private fun StorySheets(
             onDismiss = dismiss
         )
         StorySheet.Viewers -> ViewersSheet(story.id, env, dismiss)
+        StorySheet.AddToHighlight -> env.me?.let { me ->
+            AddToHighlightSheet(
+                repository = env.stories,
+                myId = me.id,
+                busy = vm.highlightBusy,
+                onPick = { id -> vm.addToHighlight(id, story.id, dismiss) },
+                onCreate = { title -> vm.createHighlightWith(title, story.id, dismiss) },
+                onDismiss = dismiss
+            )
+        }
+        StorySheet.AddStories -> {
+            val scope = rememberCoroutineScope()
+            val archive = remember { CursorPager<StoryDto, String>(scope, { it.id }) { env.stories.archive(it) }.also { it.refresh() } }
+            StoryPickerSheet(
+                title = stringResource(R.string.highlight_add_stories),
+                confirmLabel = stringResource(R.string.highlight_add_confirm),
+                pager = archive,
+                single = false,
+                busy = vm.highlightBusy,
+                onConfirm = { ids ->
+                    vm.addStoriesToCurrent(ids)
+                    dismiss()
+                },
+                onDismiss = dismiss
+            )
+        }
         is StorySheet.Answers -> AnswersSheet(story.id, sheet.sticker, env, dismiss)
         is StorySheet.Ask -> AskSheet(sheet.sticker, env, dismiss) { text ->
             vm.answer(sheet.sticker, text = text)
@@ -719,3 +774,6 @@ private fun AskSheet(sticker: StickerDto, env: FeedEnv, onDismiss: () -> Unit, o
         )
     }
 }
+
+private val StoryBackdrop = Color(0xFF0E0A1A)
+private val StoryProgressTint = Color(0xFFE9D8FF)

@@ -103,7 +103,7 @@ fun FeedRoutesHost(env: FeedEnv, modifier: Modifier = Modifier) {
 private fun FeedRouteContent(entry: FeedEntry, env: FeedEnv) {
     val close = { env.navigator.close(entry) }
     when (val route = entry.route) {
-        is FeedRoute.Post -> PostDetailScreen(route.postId, route.focusComments, env, close)
+        is FeedRoute.Post -> PostDetailScreen(route.postId, route.focusComments, env, close, focusCommentId = route.commentId)
         is FeedRoute.Place -> PlaceScreen(route.placeId, env, close)
         FeedRoute.Events -> EventsScreen(env, close)
         is FeedRoute.Event -> EventDetailScreen(route.eventId, env, close)
@@ -128,7 +128,7 @@ private fun FeedRouteContent(entry: FeedEntry, env: FeedEnv) {
             val vm = viewModel(key = "highlights") {
                 StoryViewerViewModel(
                     groups = route.highlightIds.map { id ->
-                        StoryGroup(key = "highlight:$id", tracksSeen = false) {
+                        StoryGroup(key = "highlight:$id", tracksSeen = false, highlightId = id) {
                             when (val result = env.stories.highlight(id)) {
                                 is ApiResult.Success -> ApiResult.Success(result.data.stories)
                                 is ApiResult.Failure -> result

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zolie.app.core.auth.AccountLinkRules
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.network.ApiResult
@@ -59,7 +60,10 @@ class LoginViewModel(
         isGoogleLoading = true
         viewModelScope.launch {
             val result = sessionManager.signIn { authRepository.signInWithGoogleIdToken(idToken) }
-            if (result is ApiResult.Failure) error = result.error
+            if (result is ApiResult.Failure) {
+                val link = AccountLinkRules.fromGoogleCollision(result.error, idToken)
+                if (link != null) sessionManager.showAccountExists(link) else error = result.error
+            }
             isGoogleLoading = false
         }
     }

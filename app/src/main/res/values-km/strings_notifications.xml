@@ -50,4 +50,11 @@
     <string name="notif_request_decline">បដិសេធ</string>
     <string name="notif_request_accepted">បានទទួលយកសំណើ</string>
     <string name="notif_request_declined">បានបដិសេធសំណើ</string>
+    <string name="notification_request_body">ចង់ផ្ញើសារមកអ្នក</string>
+    <plurals name="notification_summary_chats">
+        <item quantity="other">សារថ្មីពីការជជែក %1$d</item>
+    </plurals>
+    <plurals name="notification_summary_activity">
+        <item quantity="other">ការជូនដំណឹងថ្មី %1$d</item>
+    </plurals>
 </resources>

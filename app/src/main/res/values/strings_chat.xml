@@ -150,5 +150,4 @@
         <item quantity="one">%1$d new message</item>
         <item quantity="other">%1$d new messages</item>
     </plurals>
-    <string name="chat_profile_unavailable">Can\'t open this profile right now.</string>
 </resources>

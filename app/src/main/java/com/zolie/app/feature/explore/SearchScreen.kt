@@ -1,5 +1,7 @@
 package com.zolie.app.feature.explore
 
+import androidx.compose.ui.graphics.Brush
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -159,7 +160,7 @@ private fun ExploreGrid(viewModel: SearchViewModel, container: AppContainer) {
     }
     val empty = emptySpec(Icons.Outlined.Explore, R.string.people_explore_empty_title, R.string.people_explore_empty_body)
 
-    PullToRefreshBox(isRefreshing = viewModel.explore.isRefreshing, onRefresh = viewModel::refreshExplore) {
+    ZoliePullRefresh(isRefreshing = viewModel.explore.isRefreshing, failed = viewModel.explore.refreshFailed, onRefresh = viewModel::refreshExplore) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             state = gridState,
@@ -225,7 +226,7 @@ private fun SectionTitle(title: String, action: String, onAction: () -> Unit) {
 private fun SuggestedRow(people: List<SuggestionItemDto>, onSeeAll: () -> Unit) {
     val host = LocalPeopleHost.current
     val colors = ZolieTheme.colors
-    val shape = RoundedCornerShape(ZolieRadius.lg)
+    val shape = RoundedCornerShape(ZolieRadius.xl)
     Column(Modifier.padding(bottom = ZolieSpacing.md)) {
         SectionTitle(stringResource(R.string.people_suggested_title), stringResource(R.string.people_see_all), onSeeAll)
         LazyRow(
@@ -237,8 +238,7 @@ private fun SuggestedRow(people: List<SuggestionItemDto>, onSeeAll: () -> Unit) 
                     modifier = Modifier
                         .width(148.dp)
                         .clip(shape)
-                        .background(colors.surfaceDefault)
-                        .border(1.dp, colors.borderSubtle, shape)
+                        .background(Brush.verticalGradient(listOf(colors.brandPrimaryContainer.copy(alpha = 0.7f), colors.surfaceDefault)))
                         .clickable { host.openProfile(item.user.username) }
                         .padding(ZolieSpacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally

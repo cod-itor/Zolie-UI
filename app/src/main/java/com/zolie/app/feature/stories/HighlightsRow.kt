@@ -69,6 +69,10 @@ import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZolieStateContent
+import androidx.compose.runtime.rememberCoroutineScope
+import com.zolie.app.core.network.dto.CursorPageDto
+import com.zolie.app.feature.feed.FeedChange
+import com.zolie.app.feature.feed.FeedSync
 import kotlinx.coroutines.launch
 
 class HighlightsViewModel(
@@ -85,12 +89,47 @@ class HighlightsViewModel(
 
     val archive = CursorPager<StoryDto, String>(viewModelScope, { it.id }) { cursor -> repository.archive(cursor) }
 
+    private val stopSync = FeedSync.shared.register { if (it == FeedChange.StoriesChanged) load() }
+
+    override fun onCleared() {
+        stopSync()
+        super.onCleared()
+    }
+
     init {
         load()
     }
 
+    fun addStories(id: String, storyIds: List<String>, onDone: () -> Unit) =
+        run({ addAll(id, storyIds) }) {
+            load()
+            onDone()
+        }
+
+    fun setCover(id: String, storyId: String, onDone: () -> Unit) =
+        run({ repository.setHighlightCover(id, storyId) }) { updated ->
+            highlights = UiState.Content(current().map { if (it.id == id) updated else it })
+            onDone()
+        }
+
+    suspend fun storiesOf(id: String): ApiResult<List<StoryDto>> = when (val result = repository.highlight(id)) {
+        is ApiResult.Success -> ApiResult.Success(result.data.stories)
+        is ApiResult.Failure -> result
+    }
+
+    private suspend fun addAll(id: String, storyIds: List<String>): ApiResult<Unit> {
+        storyIds.forEach { storyId ->
+            val result = repository.addToHighlight(id, storyId)
+            if (result is ApiResult.Failure) return result
+        }
+        return ApiResult.Success(Unit)
+    }
+
+    private var loadJob: kotlinx.coroutines.Job? = null
+
     fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             highlights = when (val result = repository.highlights(userId)) {
                 is ApiResult.Success -> if (result.data.isEmpty()) UiState.Empty else UiState.Content(result.data)
                 is ApiResult.Failure -> UiState.Error(result.error)
@@ -157,6 +196,8 @@ fun HighlightsRow(
     var editing by remember { mutableStateOf<HighlightDto?>(null) }
     var renaming by remember { mutableStateOf<HighlightDto?>(null) }
     var confirmDelete by remember { mutableStateOf<HighlightDto?>(null) }
+    var addingTo by remember { mutableStateOf<HighlightDto?>(null) }
+    var coverFor by remember { mutableStateOf<HighlightDto?>(null) }
 
     LaunchedEffect(vm.notice) {
         vm.notice?.let {
@@ -208,6 +249,15 @@ fun HighlightsRow(
             Column(Modifier.navigationBarsPadding().padding(bottom = ZolieSpacing.lg)) {
                 TextButton(onClick = {
                     editing = null
+                    vm.loadArchive()
+                    addingTo = highlight
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.highlight_add_stories)) }
+                TextButton(onClick = {
+                    editing = null
+                    coverFor = highlight
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.highlight_change_cover)) }
+                TextButton(onClick = {
+                    editing = null
                     renaming = highlight
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.highlight_rename)) }
                 TextButton(onClick = {
@@ -216,6 +266,43 @@ fun HighlightsRow(
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.highlight_delete), color = colors.statusError) }
             }
         }
+    }
+
+    addingTo?.let { highlight ->
+        StoryPickerSheet(
+            title = stringResource(R.string.highlight_add_stories),
+            confirmLabel = stringResource(R.string.highlight_add_confirm),
+            pager = vm.archive,
+            single = false,
+            busy = vm.busy,
+            onConfirm = { ids -> vm.addStories(highlight.id, ids) { addingTo = null } },
+            onDismiss = { addingTo = null }
+        )
+    }
+
+    coverFor?.let { highlight ->
+        val scope = rememberCoroutineScope()
+        val pager = remember(highlight.id) {
+            CursorPager<StoryDto, String>(scope, { it.id }) { cursor ->
+                if (cursor != null) {
+                    ApiResult.Success(CursorPageDto(emptyList()))
+                } else {
+                    when (val result = vm.storiesOf(highlight.id)) {
+                        is ApiResult.Success -> ApiResult.Success(CursorPageDto(result.data))
+                        is ApiResult.Failure -> result
+                    }
+                }
+            }.also { it.refresh() }
+        }
+        StoryPickerSheet(
+            title = stringResource(R.string.highlight_change_cover),
+            confirmLabel = stringResource(R.string.highlight_save),
+            pager = pager,
+            single = true,
+            busy = vm.busy,
+            onConfirm = { ids -> ids.firstOrNull()?.let { vm.setCover(highlight.id, it) { coverFor = null } } },
+            onDismiss = { coverFor = null }
+        )
     }
 
     renaming?.let { highlight ->
@@ -296,63 +383,178 @@ private fun CreateHighlightSheet(vm: HighlightsViewModel, onDismiss: () -> Unit)
             Spacer(Modifier.height(ZolieSpacing.sm))
             Text(stringResource(R.string.highlight_pick_stories), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
             Spacer(Modifier.height(ZolieSpacing.sm))
-            Box(Modifier.heightIn(min = 200.dp, max = 420.dp)) {
-                ZolieStateContent(
-                    state = vm.archive.state,
-                    onRetry = { vm.archive.refresh() },
-                    loading = { Box(Modifier.fillMaxWidth().height(200.dp)) }
-                ) { stories ->
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(stories, key = { it.id }) { story ->
-                            val checked = story.id in selected
-                            Box(
-                                modifier = Modifier
-                                    .aspectRatio(9f / 16f)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceContainer)
-                                    .clickable { selected = if (checked) selected - story.id else selected + story.id }
-                            ) {
-                                val url = story.media?.url
-                                if (url != null) {
-                                    AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f))
-                                } else {
-                                    Text(
-                                        story.text.orEmpty(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textPrimary,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 4,
-                                        modifier = Modifier.align(Alignment.Center).padding(4.dp)
-                                    )
-                                }
-                                if (checked) {
-                                    Icon(
-                                        Icons.Outlined.CheckCircle,
-                                        contentDescription = null,
-                                        tint = colors.brandPrimary,
-                                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).background(colors.surfaceDefault, CircleShape)
-                                    )
-                                }
-                            }
-                        }
-                        if (!vm.archive.endReached) {
-                            item {
-                                LaunchedEffect(stories.size) { vm.archive.loadMore() }
-                                Box(Modifier.aspectRatio(9f / 16f))
-                            }
-                        }
-                    }
-                }
-            }
+            StoryPickGrid(pager = vm.archive, selected = selected, single = false, onChange = { selected = it })
             ZolieButton(
                 text = stringResource(R.string.highlight_create),
                 onClick = { vm.create(title, selected, onDismiss) },
                 enabled = title.isNotBlank() && selected.isNotEmpty() && !vm.busy,
                 loading = vm.busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = ZolieSpacing.lg)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StoryPickerSheet(
+    title: String,
+    confirmLabel: String,
+    pager: CursorPager<StoryDto, String>,
+    single: Boolean,
+    busy: Boolean,
+    onConfirm: (List<String>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ZolieTheme.colors
+    var selected by remember { mutableStateOf<List<String>>(emptyList()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+        Column(Modifier.navigationBarsPadding().padding(horizontal = ZolieSpacing.lg)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            Spacer(Modifier.height(ZolieSpacing.sm))
+            StoryPickGrid(pager = pager, selected = selected, single = single, onChange = { selected = it })
+            ZolieButton(
+                text = confirmLabel,
+                onClick = { onConfirm(selected) },
+                enabled = selected.isNotEmpty() && !busy,
+                loading = busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = ZolieSpacing.lg)
+            )
+        }
+    }
+}
+
+@Composable
+fun StoryPickGrid(
+    pager: CursorPager<StoryDto, String>,
+    selected: List<String>,
+    single: Boolean,
+    onChange: (List<String>) -> Unit
+) {
+    val colors = ZolieTheme.colors
+    Box(Modifier.heightIn(min = 200.dp, max = 420.dp)) {
+        ZolieStateContent(
+            state = pager.state,
+            onRetry = { pager.refresh() },
+            loading = { Box(Modifier.fillMaxWidth().height(200.dp)) }
+        ) { stories ->
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(stories, key = { it.id }) { story ->
+                    val checked = story.id in selected
+                    Box(
+                        modifier = Modifier
+                            .aspectRatio(9f / 16f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surfaceContainer)
+                            .clickable {
+                                onChange(
+                                    when {
+                                        checked -> selected - story.id
+                                        single -> listOf(story.id)
+                                        else -> selected + story.id
+                                    }
+                                )
+                            }
+                    ) {
+                        val url = story.media?.url
+                        if (url != null) {
+                            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f))
+                        } else {
+                            Text(
+                                story.text.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 4,
+                                modifier = Modifier.align(Alignment.Center).padding(4.dp)
+                            )
+                        }
+                        if (checked) {
+                            Icon(
+                                Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = colors.brandPrimary,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).background(colors.surfaceDefault, CircleShape)
+                            )
+                        }
+                    }
+                }
+                if (!pager.endReached) {
+                    item {
+                        LaunchedEffect(stories.size) { pager.loadMore() }
+                        Box(Modifier.aspectRatio(9f / 16f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddToHighlightSheet(
+    repository: StoriesRepository,
+    myId: String,
+    busy: Boolean,
+    onPick: (String) -> Unit,
+    onCreate: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ZolieTheme.colors
+    var state by remember { mutableStateOf<UiState<List<HighlightDto>>>(UiState.Loading) }
+    var reload by remember { mutableStateOf(0) }
+    var title by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(myId, reload) {
+        state = when (val result = repository.highlights(myId)) {
+            is ApiResult.Success -> if (result.data.isEmpty()) UiState.Empty else UiState.Content(result.data)
+            is ApiResult.Failure -> UiState.Error(result.error)
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+        Column(Modifier.navigationBarsPadding().padding(horizontal = ZolieSpacing.lg)) {
+            Text(stringResource(R.string.highlight_add_to), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+            Spacer(Modifier.height(ZolieSpacing.sm))
+            when (val current = state) {
+                is UiState.Content -> LazyRow(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
+                    items(current.data, key = { it.id }) { highlight ->
+                        HighlightBubble(
+                            label = highlight.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.highlight_untitled),
+                            onClick = { if (!busy) onPick(highlight.id) }
+                        ) {
+                            AsyncImage(
+                                model = highlight.cover?.url,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(60.dp).clip(CircleShape)
+                            )
+                        }
+                    }
+                }
+                is UiState.Error -> ZolieStateContent(state = current, onRetry = { reload++ }, loading = {}) {}
+                UiState.Empty, UiState.Loading -> Unit
+            }
+            Spacer(Modifier.height(ZolieSpacing.md))
+            Text(stringResource(R.string.highlight_new_title), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+            Spacer(Modifier.height(ZolieSpacing.xs))
+            ZolieTextField(
+                value = title,
+                onValueChange = { title = it.take(TITLE_MAX) },
+                placeholder = stringResource(R.string.highlight_title_hint),
+                modifier = Modifier.fillMaxWidth()
+            )
+            ZolieButton(
+                text = stringResource(R.string.highlight_create),
+                onClick = { onCreate(title) },
+                enabled = title.isNotBlank() && !busy,
+                loading = busy,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = ZolieSpacing.lg)

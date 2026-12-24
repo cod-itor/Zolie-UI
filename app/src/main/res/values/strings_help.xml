@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_title">Help and safety</string>
+    <string name="help_search_hint">Search help articles</string>
+    <string name="help_topic_popular">Popular</string>
+    <string name="help_topic_account">Account</string>
+    <string name="help_topic_privacy">Privacy</string>
+    <string name="help_topic_dating">Sneh safety</string>
+    <string name="help_topic_reporting">Reporting</string>
+    <string name="help_empty_title">No articles here yet</string>
+    <string name="help_empty_body">Try another topic.</string>
+    <string name="help_search_empty">No articles match your search.</string>
+    <string name="help_get_help">Get help</string>
+    <string name="help_report_problem">Report a problem</string>
+    <string name="help_report_problem_body">Something not working? Email us.</string>
+    <string name="help_report_subject">Zolie Android: a problem</string>
+    <string name="help_no_mail_app">No email app found. Write to %1$s</string>
+    <string name="help_privacy">Privacy settings</string>
+    <string name="help_privacy_body">Blocking, close friends, who can reach you</string>
+    <string name="help_your_reports">Your reports</string>
+    <string name="help_report_target_user">Account</string>
+    <string name="help_report_target_post">Post</string>
+    <string name="help_report_target_reel">Clip</string>
+    <string name="help_report_target_comment">Comment</string>
+    <string name="help_report_target_story">Story</string>
+    <string name="help_report_target_message">Message</string>
+    <string name="help_report_target_other">Report</string>
+    <string name="help_report_open">Received</string>
+    <string name="help_report_reviewing">In review</string>
+    <string name="help_report_resolved">Action taken</string>
+    <string name="help_report_dismissed">No violation</string>
+</resources>

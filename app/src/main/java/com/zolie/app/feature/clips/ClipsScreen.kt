@@ -1,9 +1,17 @@
 package com.zolie.app.feature.clips
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,16 +22,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,7 +52,10 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MusicNote
@@ -70,11 +86,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,6 +100,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,6 +117,8 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.media.mediaCacheKey
+import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.core.network.dto.PlaceDto
 import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.network.dto.ReelFeedTabValues
@@ -106,6 +127,7 @@ import com.zolie.app.core.network.dto.SoundDto
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.ZolieStateContent
+import com.zolie.app.core.ui.rememberAnimationsOff
 import com.zolie.app.feature.people.ConfirmDialog
 import com.zolie.app.feature.people.ContentCommentsSheet
 import com.zolie.app.feature.people.FollowButton
@@ -137,8 +159,11 @@ fun ClipsScreen(
     container: AppContainer,
     modifier: Modifier = Modifier,
     firstClipId: String? = null,
+    focusCommentId: String? = null,
     onOpenSearch: (() -> Unit)? = null,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    immersive: Boolean = false,
+    onImmersiveChange: ((Boolean) -> Unit)? = null
 ) {
     val host = LocalPeopleHost.current
     val colors = ZolieTheme.colors
@@ -167,14 +192,32 @@ fun ClipsScreen(
         onDispose { container.realtime.watches.clear("clips-$firstClipId") }
     }
     val covered = onBack == null && host.isCoveringShell()
+    var localImmersive by rememberSaveable { mutableStateOf(ClipsViewRules.startsImmersive(firstClipId != null, false)) }
+    val isImmersive = if (onImmersiveChange != null) immersive else localImmersive
+    val setImmersive: (Boolean) -> Unit = { on -> if (onImmersiveChange != null) onImmersiveChange(on) else localImmersive = on }
+    val shownNow = started && !covered
+    ImmersiveSystemBars(on = isImmersive && shownNow)
+    BackHandler(enabled = isImmersive && onBack == null && shownNow) { setImmersive(false) }
+    val animationsOff = rememberAnimationsOff()
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
-            .statusBarsPadding()
-            .then(if (onBack != null) Modifier.navigationBarsPadding() else Modifier)
+            .background(
+                when {
+                    isImmersive -> Color.Black
+                    colors.isDark -> colors.surfaceBackground
+                    else -> colors.surfaceContainerTint
+                }
+            )
+            .then(if (isImmersive) Modifier else Modifier.statusBarsPadding())
+            .then(if (onBack != null && !isImmersive) Modifier.navigationBarsPadding() else Modifier)
     ) {
+        AnimatedVisibility(
+            visible = !isImmersive,
+            enter = if (animationsOff) EnterTransition.None else expandVertically() + fadeIn(),
+            exit = if (animationsOff) ExitTransition.None else shrinkVertically() + fadeOut()
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -210,6 +253,7 @@ fun ClipsScreen(
                 )
             }
         }
+        }
 
         val following = viewModel.tab == ReelFeedTabValues.FOLLOWING
         ZolieStateContent(
@@ -238,7 +282,15 @@ fun ClipsScreen(
                 clips = viewModel.clips,
                 container = container,
                 active = started && !covered,
-                bottomPadding = if (onBack == null) 108.dp else ZolieSpacing.sm,
+                bottomPadding = when {
+                    isImmersive -> 0.dp
+                    onBack == null -> 108.dp
+                    else -> ZolieSpacing.sm
+                },
+                immersive = isImmersive,
+                onToggleImmersive = { setImmersive(!isImmersive) },
+                firstClipId = firstClipId,
+                focusCommentId = focusCommentId,
                 onDeleted = { id ->
                     host.markDeleted(id)
                     if (id == firstClipId) onBack?.invoke()
@@ -255,18 +307,31 @@ private fun ClipPager(
     container: AppContainer,
     active: Boolean,
     bottomPadding: Dp,
+    immersive: Boolean,
+    onToggleImmersive: () -> Unit,
+    firstClipId: String?,
+    focusCommentId: String?,
     onDeleted: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val host = LocalPeopleHost.current
     val visible = clips.items.filterNot { host.isDeleted(it.id) }
     val pagerState = key(clips) { rememberPagerState { visible.size } }
     val pool = remember { ClipPlayerPool(context.applicationContext, viewModel::onPlaybackError) }
-    val preload = host.me?.settings?.dataSaver != true
+    val dataSaver = host.me?.settings?.dataSaver == true
+    val videoCache = container.videoCache
     val current = visible.getOrNull(pagerState.settledPage)
-    val next = visible.getOrNull(pagerState.settledPage + 1)
+    val upcoming = visible.drop(pagerState.settledPage + 1).take(2)
     var paused by remember(current?.id) { mutableStateOf(false) }
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusCommentId, clips.items.size) {
+        if (focusCommentId != null && !focusHandled && clips.items.any { it.id == firstClipId }) {
+            focusHandled = true
+            commentsFor = firstClipId
+        }
+    }
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     DisposableEffect(pool) { onDispose { pool.releaseAll() } }
@@ -277,17 +342,29 @@ private fun ClipPager(
         onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(active) { if (!active) pool.releaseAll() }
-    val links = listOf(current, next).map { clip -> clip?.let { Triple(it.id, it.videoUrl, viewModel.linkVersions[it.id]) } }
-    LaunchedEffect(links, active, paused, ClipSound.muted, preload) {
+    LaunchedEffect(current?.id, current?.videoUrl, viewModel.linkVersions[current?.id], active, paused, ClipSound.muted) {
         val url = current?.videoUrl
-        if (!active || url == null) return@LaunchedEffect
-        pool.show(
-            currentId = current.id,
-            currentUrl = url,
-            next = next?.videoUrl?.let { next.id to it }?.takeIf { preload },
-            playing = !paused,
-            muted = ClipSound.muted
-        )
+        if (!active) return@LaunchedEffect
+        if (url == null) {
+            // A clip that isn't ready has no video; the one before it must not play on unseen.
+            pool.pauseAll()
+            return@LaunchedEffect
+        }
+        // The clip before stops at once, also while the preload of this one is being ended.
+        if (pool.playerFor(current.id) == null) pool.pauseAll()
+        videoCache.stopPreload(url)
+        pool.show(id = current.id, url = url, playing = !paused, muted = ClipSound.muted)
+    }
+    LaunchedEffect(current?.id, upcoming.map { it.videoUrl?.let(::mediaCacheKey) }, active, dataSaver) {
+        val id = current?.id ?: return@LaunchedEffect
+        if (!active || dataSaver) return@LaunchedEffect
+        // On a slow network the clip being watched comes first.
+        while (pool.playerFor(id)?.hasReserve != true) delay(250)
+        upcoming.take(videoCache.preloadLimit).forEachIndexed { index, clip ->
+            val url = clip.videoUrl ?: return@forEachIndexed
+            videoCache.preload(url)
+            if (index == 0) pool.prepareNext(clip.id, url, currentId = id)
+        }
     }
     LaunchedEffect(current?.id, active) {
         val id = current?.id ?: return@LaunchedEffect
@@ -322,13 +399,15 @@ private fun ClipPager(
             failed = viewModel.failedClips[clip.id] == true,
             topReactions = viewModel.topReactions[clip.id] ?: listOfNotNull(clip.myReaction),
             bottomPadding = bottomPadding,
+            immersive = immersive,
+            onToggleImmersive = onToggleImmersive,
             onTogglePause = { paused = !paused },
             onRetry = { viewModel.retryPlayback(clip.id) },
             onDoubleTap = { host.ifSignedIn { viewModel.like(clip) } },
             onReact = { host.ifSignedIn { viewModel.react(clip, it) } },
             onComment = { commentsFor = clip.id },
             onShare = {
-                context.shareText(context.getString(R.string.people_clip_share, clip.author.username, clip.caption.orEmpty()).trim())
+                context.shareText(resources.getString(R.string.people_clip_share, clip.author.username, clip.caption.orEmpty()).trim())
                 viewModel.countShare(clip)
             },
             onSave = { host.ifSignedIn { viewModel.toggleSave(clip) } },
@@ -340,7 +419,8 @@ private fun ClipPager(
         ContentCommentsSheet(
             targetId = clip.id, isClip = true, commentsEnabled = clip.commentsEnabled, container = container,
             onCountChange = { viewModel.changeCommentCount(clip.id, it) }, onDismiss = { commentsFor = null },
-            ownsContent = clip.author.id == host.me?.id
+            ownsContent = clip.author.id == host.me?.id,
+            focusCommentId = focusCommentId.takeIf { clip.id == firstClipId }
         )
     }
     clips.items.firstOrNull { it.id == menuFor }?.let { clip ->
@@ -381,6 +461,8 @@ private fun ClipPage(
     failed: Boolean,
     topReactions: List<String>,
     bottomPadding: Dp,
+    immersive: Boolean,
+    onToggleImmersive: () -> Unit,
     onTogglePause: () -> Unit,
     onRetry: () -> Unit,
     onDoubleTap: () -> Unit,
@@ -393,9 +475,20 @@ private fun ClipPage(
     val colors = ZolieTheme.colors
     val host = LocalPeopleHost.current
     Column(
-        Modifier.fillMaxSize().padding(horizontal = ZolieSpacing.lg).padding(top = ZolieSpacing.xs, bottom = bottomPadding)
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (immersive) Modifier
+                else Modifier.padding(horizontal = ZolieSpacing.lg).padding(top = ZolieSpacing.xs, bottom = bottomPadding)
+            )
     ) {
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(if (immersive) RectangleShape else RoundedCornerShape(24.dp))
+                .background(Color.Black)
+        ) {
             if (player != null) key(player) { ClipVideo(player, Modifier.fillMaxSize()) }
             // The cover stays until the first frame is drawn, so swiping never flashes black.
             val coverAlpha by animateFloatAsState(
@@ -407,31 +500,36 @@ private fun ClipPage(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha }
             )
-            TapLayer(paused, onTogglePause, onDoubleTap)
+            if (clip.state == ClipState.READY) TapLayer(paused, onTogglePause, onDoubleTap)
+            val stalled = rememberStalled(isCurrent && !paused && player?.isBuffering == true)
             when {
+                clip.state != ClipState.READY -> ClipNotReady(clip.state, Modifier.align(Alignment.Center))
                 failed -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.people_clip_failed), style = MaterialTheme.typography.titleSmall, color = Color.White)
                     Spacer(Modifier.height(ZolieSpacing.md))
                     ZolieButton(stringResource(R.string.people_retry), onRetry, size = ZolieButtonSize.Small)
                 }
-                isCurrent && !paused && player?.isBuffering == true -> CircularProgressIndicator(
+                stalled -> CircularProgressIndicator(
                     color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(36.dp)
                 )
             }
-            Box(
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .then(
+                        if (immersive) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        else Modifier
+                    )
                     .padding(ZolieSpacing.sm)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { ClipSound.muted = !ClipSound.muted },
-                contentAlignment = Alignment.Center
             ) {
-                Icon(
+                OverlayIcon(
                     if (ClipSound.muted) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
-                    contentDescription = stringResource(if (ClipSound.muted) R.string.people_a11y_unmute else R.string.people_a11y_mute),
-                    tint = Color.White,
-                    modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(9.dp).size(18.dp)
+                    stringResource(if (ClipSound.muted) R.string.people_a11y_unmute else R.string.people_a11y_mute)
+                ) { ClipSound.muted = !ClipSound.muted }
+                OverlayIcon(
+                    if (immersive) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
+                    stringResource(if (immersive) R.string.clips_a11y_exit_full_screen else R.string.clips_a11y_full_screen),
+                    onToggleImmersive
                 )
             }
             ClipInfo(clip, Modifier.align(Alignment.BottomStart))
@@ -439,27 +537,69 @@ private fun ClipPage(
 
         ProgressBar(player.takeIf { isCurrent })
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ReactionPillWithPicker(
-                likedByMe = clip.likedByMe,
-                myReaction = clip.myReaction,
-                topReactions = topReactions,
-                count = clip.likeCount,
-                accessibilityLabel = stringResource(R.string.a11y_like),
-                onQuickToggle = { onReact(clip.myReaction?.takeIf { clip.likedByMe } ?: DEFAULT_REACTION) },
-                onSelectReaction = onReact
-            )
-            CountPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
-            CountPill(Icons.Outlined.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
-            Spacer(Modifier.weight(1f))
-            PlainIcon(
-                if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                stringResource(if (clip.savedByMe) R.string.people_a11y_unsave else R.string.action_save),
-                if (clip.savedByMe) colors.brandPrimary else colors.iconDefault,
-                onSave
-            )
-            if (!host.isGuest) PlainIcon(Icons.Outlined.MoreHoriz, stringResource(R.string.people_more_options), colors.iconDefault, onMore)
+        Row(
+            modifier = if (immersive) {
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = ZolieSpacing.sm)
+            } else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // The server refuses these until the clip is ready.
+            if (clip.state == ClipState.READY) {
+                ReactionPillWithPicker(
+                    likedByMe = clip.likedByMe,
+                    myReaction = clip.myReaction,
+                    topReactions = topReactions,
+                    count = clip.likeCount,
+                    accessibilityLabel = stringResource(R.string.a11y_like),
+                    onQuickToggle = { onReact(clip.myReaction?.takeIf { clip.likedByMe } ?: DEFAULT_REACTION) },
+                    onSelectReaction = onReact
+                )
+                CountPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
+                CountPill(Icons.Outlined.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
+                Spacer(Modifier.weight(1f))
+                PlainIcon(
+                    if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    stringResource(if (clip.savedByMe) R.string.people_a11y_unsave else R.string.action_save),
+                    when {
+                        clip.savedByMe -> colors.brandPrimary
+                        immersive -> Color.White
+                        else -> colors.iconDefault
+                    },
+                    onSave
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (!host.isGuest) PlainIcon(Icons.Outlined.MoreHoriz, stringResource(R.string.people_more_options), if (immersive) Color.White else colors.iconDefault, onMore)
         }
+    }
+}
+
+/** Only the owner sees this: other people get a clip once it is ready. */
+@Composable
+private fun ClipNotReady(state: ClipState, modifier: Modifier) {
+    val failed = state == ClipState.FAILED
+    Column(
+        modifier.padding(horizontal = ZolieSpacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+    ) {
+        if (failed) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+        } else {
+            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+        }
+        Text(
+            stringResource(if (failed) R.string.people_clip_process_failed else R.string.people_processing),
+            style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = TextAlign.Center
+        )
+        Text(
+            stringResource(if (failed) R.string.video_clip_failed_hint else R.string.video_clip_processing_hint),
+            style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -641,6 +781,21 @@ private fun CountPill(icon: ImageVector, label: String, count: Int, onClick: () 
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary
             )
         }
+    }
+}
+
+@Composable
+private fun OverlayIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).padding(9.dp).size(18.dp)
+        )
     }
 }
 

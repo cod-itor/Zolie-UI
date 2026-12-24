@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_title">Your insights</string>
+    <string name="insights_days">%1$d days</string>
+    <string name="insights_reached">Accounts reached</string>
+    <string name="insights_visits">Profile visits</string>
+    <string name="insights_followers">New followers</string>
+    <string name="insights_chart_reach">Reach per day</string>
+    <string name="insights_chart_visits">Profile visits per day</string>
+    <string name="insights_chart_followers">New followers per day</string>
+    <string name="insights_top_posts">Top posts</string>
+    <string name="insights_no_posts">No posts in this range. Post something and check back.</string>
+    <string name="insights_audience">Where viewers are</string>
+    <string name="insights_no_audience">Not enough viewers yet.</string>
+    <string name="insights_post_untitled">Post</string>
+    <string name="insights_post_meta">%1$s · %2$s</string>
+    <string name="insights_reached_short">reached</string>
+    <string name="insights_empty_title">No activity yet 📈</string>
+    <string name="insights_empty_body">Share a post or a story and your numbers will show up here.</string>
+    <plurals name="insights_reactions">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <plurals name="insights_comments">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+</resources>

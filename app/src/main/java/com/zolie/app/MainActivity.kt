@@ -19,9 +19,8 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val container = (application as ZolieApp).container
         container.pushNotifier.ensureChannels(this)
-        if (savedInstanceState == null) {
-            handlePushIntent(intent)
-        }
+        lastHandledPush = savedInstanceState?.getString(KEY_HANDLED_PUSH)
+        handlePushIntent(intent)
 
         setContent {
             val themeMode by container.preferences.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
@@ -49,10 +48,24 @@ class MainActivity : AppCompatActivity() {
         handlePushIntent(intent)
     }
 
+    private var lastHandledPush: String? = null
+
     private fun handlePushIntent(intent: Intent?) {
         val payload = PushIntents.read(intent) ?: return
-        (application as ZolieApp).container.pushRouter.open(payload)
+        val key = PushIntents.keyOf(intent)
         intent?.let(PushIntents::clear)
+        if (key != null && key == lastHandledPush) return
+        lastHandledPush = key
+        (application as ZolieApp).container.pushRouter.open(payload)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        lastHandledPush?.let { outState.putString(KEY_HANDLED_PUSH, it) }
+    }
+
+    private companion object {
+        const val KEY_HANDLED_PUSH = "zolie.handled_push"
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

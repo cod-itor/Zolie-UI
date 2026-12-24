@@ -17,6 +17,7 @@ import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.OptimisticToggles
 import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.people.CommentFocusRules
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -69,6 +70,51 @@ class CommentsViewModel(
         if (ownsPost) hiddenPager.refresh()
         viewModelScope.launch { realtime.events.collect(::onRealtime) }
     }
+
+    var focusedId by mutableStateOf<String?>(null)
+        private set
+    private var focusRequested: String? = null
+
+    /** Finds a comment from a notification, opening its thread if it is a reply, and marks it for a scroll and a highlight. */
+    fun focus(commentId: String) {
+        if (focusRequested == commentId) return
+        focusRequested = commentId
+        viewModelScope.launch {
+            val found = mutableListOf<CommentDto>()
+            var cursor: String? = null
+            var pages = 0
+            while (pages < CommentFocusRules.MAX_PAGES) {
+                val page = repository.listCommentsPage(postId, sort, cursor) as? ApiResult.Success ?: break
+                found += page.data.items
+                pages++
+                if (found.any { it.id == commentId }) break
+                cursor = page.data.nextCursor ?: break
+            }
+            val loaded = found.distinctBy { it.id }
+            if (loaded.isNotEmpty()) pager.update { current -> CommentFocusRules.mergeLoaded(current, loaded) }
+            if (loaded.any { it.id == commentId }) {
+                focusedId = commentId
+                return@launch
+            }
+            for (parent in CommentFocusRules.threadsToSearch(loaded)) {
+                val page = (repository.listReplies(parent.id, null) as? ApiResult.Success)?.data ?: continue
+                if (page.items.any { it.id == commentId }) {
+                    _threads[parent.id] = ReplyThread(items = page.items, nextCursor = page.nextCursor, loaded = true)
+                    focusedId = commentId
+                    return@launch
+                }
+            }
+        }
+    }
+
+    fun consumeFocus() {
+        focusedId = null
+    }
+
+    /** The top-level comment whose row holds [commentId], itself or its thread's parent. */
+    fun rowFor(commentId: String): String? =
+        pager.items.firstOrNull { it.id == commentId }?.id
+            ?: _threads.entries.firstOrNull { (_, thread) -> thread.items.any { it.id == commentId } }?.key
 
     fun changeSort(next: String) {
         if (next == sort) return

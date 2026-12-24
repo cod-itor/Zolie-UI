@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubbles_section">Chats</string>
+    <string name="bubbles_title">Chat bubbles</string>
+    <string name="bubbles_row_body">Floating chats over other apps</string>
+    <string name="bubbles_toggle">Show chats as bubbles</string>
+    <string name="bubbles_toggle_body">New messages float on your screen when you\'re outside Zolie. Tap a bubble to reply without leaving what you\'re doing.</string>
+    <string name="bubbles_unsupported">Chat bubbles need Android 11 or newer.</string>
+    <string name="bubbles_system_off">Bubbles are turned off for Zolie in Android settings.</string>
+    <string name="bubbles_system_open">Turn on in Android settings</string>
+    <string name="bubbles_which">Which chats</string>
+    <string name="bubbles_all">All chats</string>
+    <string name="bubbles_chosen">Only chats I choose</string>
+    <string name="bubbles_chosen_hint">Turn on “Show as bubble” in a chat\'s details.</string>
+    <string name="bubbles_look">Look</string>
+    <string name="bubbles_icon_style">Bubble style</string>
+    <string name="bubbles_style_plain">Plain</string>
+    <string name="bubbles_style_ring">Zolie ring</string>
+    <string name="bubbles_style_logo">Ring + logo</string>
+    <string name="bubbles_ring_colour">Ring colour</string>
+    <string name="bubbles_unread_dot">Unread dot</string>
+    <string name="bubbles_unread_dot_body">Show a dot and keep the message in your notifications</string>
+    <string name="bubbles_preview">Preview a bubble</string>
+    <string name="bubbles_preview_hint">Shows a sample chat bubble. Nothing is sent.</string>
+    <string name="bubbles_preview_title">Reply from anywhere</string>
+    <string name="bubbles_preview_body">Your friends\' new messages float on top of other apps.</string>
+    <string name="bubbles_preview_name">Zolie preview</string>
+    <string name="bubbles_preview_message">Hi! This is how a chat bubble looks 💜</string>
+    <string name="bubbles_preview_reply">Looks great ✨</string>
+    <string name="bubbles_preview_badge">Preview</string>
+    <string name="bubbles_preview_footer">This is a sample. Real bubbles open your actual chat.</string>
+    <string name="bubbles_show_in_chat">Show as bubble</string>
+</resources>

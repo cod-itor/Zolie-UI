@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,16 +30,22 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,6 +69,8 @@ import com.zolie.app.core.designsystem.components.ZolieTopBar
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.media.clearMediaCache
+import com.zolie.app.core.media.mediaCacheBytes
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
@@ -69,6 +79,9 @@ import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.feature.home.HomeLayout
+import com.zolie.app.feature.home.HomePrefs
+import com.zolie.app.feature.home.HomePrefsStore
 import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
@@ -87,21 +100,31 @@ fun SettingsScreen(
     onLogOut: (rememberLogin: Boolean) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenSneh: (() -> Unit)? = null
+    onOpenSneh: (() -> Unit)? = null,
+    onOpenInsights: () -> Unit = {},
+    onOpenHelp: () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val currentLocale = LocaleController.current()
 
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var showHomeLayoutSheet by rememberSaveable { mutableStateOf(false) }
+    var showDockSheet by rememberSaveable { mutableStateOf(false) }
+    val homePrefsStore = remember(context) { HomePrefsStore(context.applicationContext) }
+    val homePrefs by homePrefsStore.prefs.collectAsState(initial = HomePrefs())
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showLogOutDialog by rememberSaveable { mutableStateOf(false) }
     var dataSaver by rememberSaveable(me.settings.dataSaver) { mutableStateOf(me.settings.dataSaver) }
     var updatingDataSaver by rememberSaveable { mutableStateOf(false) }
 
-    val comingSoonMsg = stringResource(R.string.state_coming_soon)
+    var cacheBytes by remember { mutableStateOf<Long?>(null) }
+    var clearingCache by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { cacheBytes = mediaCacheBytes(context) }
+
     var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
 
     LifecycleResumeEffect(Unit) {
@@ -223,11 +246,38 @@ fun SettingsScreen(
                     onClick = { people.openSetting(PeopleRoutes.NOTIFICATIONS) }
                 )
                 SettingsDivider()
+                // CAMBODIA TODAY
+                SettingsNavRow(
+                    icon = Icons.Outlined.WbSunny,
+                    title = stringResource(R.string.today_title),
+                    subtitle = stringResource(R.string.today_settings_sub),
+                    onClick = people::openTodaySettings
+                )
+                SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.Outlined.DarkMode,
                     title = stringResource(R.string.theme_title),
                     valueText = themeLabel,
                     onClick = { showThemeSheet = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.Dashboard,
+                    title = stringResource(R.string.home_layout_title),
+                    valueText = stringResource(
+                        when (homePrefs.layout) {
+                            HomeLayout.CLASSIC -> R.string.home_layout_classic
+                            HomeLayout.MOSAIC -> R.string.home_layout_mosaic
+                            HomeLayout.FOCUS -> R.string.home_layout_focus
+                        }
+                    ),
+                    onClick = { showHomeLayoutSheet = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.ViewWeek,
+                    title = stringResource(R.string.dock_settings_title),
+                    onClick = { showDockSheet = true }
                 )
                 SettingsDivider()
                 SettingsNavRow(
@@ -259,6 +309,23 @@ fun SettingsScreen(
                         }
                     }
                 )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.DeleteSweep,
+                    title = cacheBytes?.let { stringResource(R.string.video_cache_clear_size, Formatter.formatShortFileSize(context, it)) }
+                        ?: stringResource(R.string.video_cache_clear),
+                    subtitle = stringResource(R.string.video_cache_sub),
+                    showChevron = false,
+                    onClick = {
+                        if (!clearingCache) scope.launch {
+                            clearingCache = true
+                            val cleared = clearMediaCache(context)
+                            cacheBytes = mediaCacheBytes(context)
+                            clearingCache = false
+                            onShowMessage(resources.getString(if (cleared) R.string.video_cache_cleared else R.string.video_cache_clear_failed))
+                        }
+                    }
+                )
             }
 
             // Sneh Section
@@ -279,15 +346,13 @@ fun SettingsScreen(
                 SettingsNavRow(
                     icon = Icons.Outlined.BarChart,
                     title = stringResource(R.string.settings_insights),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = onOpenInsights
                 )
                 SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.AutoMirrored.Outlined.HelpOutline,
                     title = stringResource(R.string.settings_help),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = onOpenHelp
                 )
                 SettingsDivider()
                 SettingsNavRow(
@@ -311,6 +376,12 @@ fun SettingsScreen(
         }
     }
 
+    if (showDockSheet) {
+        DockSettingsSheet(snehEligible = me.dating.eligible, onDismiss = { showDockSheet = false })
+    }
+    if (showHomeLayoutSheet) {
+        HomeLayoutSheet(onDismiss = { showHomeLayoutSheet = false })
+    }
     if (showThemeSheet) {
         ThemePickerSheet(
             selected = themeMode,
@@ -319,7 +390,7 @@ fun SettingsScreen(
                     preferences.setThemeMode(chosen)
                     when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(theme = chosen.apiValue))) {
                         is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
-                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                        is ApiResult.Failure -> onShowMessage(resources.getString(R.string.settings_sync_local_only))
                     }
                 }
             },
@@ -335,7 +406,7 @@ fun SettingsScreen(
                     preferences.setLocale(chosen)
                     when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(locale = chosen.tag))) {
                         is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
-                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                        is ApiResult.Failure -> onShowMessage(resources.getString(R.string.settings_sync_local_only))
                     }
                 }
                 if (chosen != currentLocale) {

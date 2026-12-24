@@ -35,7 +35,6 @@
 
     <!-- Generic States -->
     <string name="state_loading">កំពុងផ្ទុក…</string>
-    <string name="state_coming_soon">មកដល់ឆាប់ៗនេះ</string>
     <string name="state_error_generic">មានបញ្ហាអ្វីមួយបានកើតឡើង</string>
     <string name="state_empty_title">មិនទាន់មានអ្វីនៅទីនេះទេ</string>
     <string name="state_empty_body">ពេលមានអ្វីបង្ហាញ វានឹងលេចឡើងនៅទីនេះ។</string>
@@ -165,9 +164,6 @@
     <string name="notice_password_changed_login_again">ពាក្យសម្ងាត់របស់អ្នកត្រូវបានប្តូរ។ សូមចូលគណនីម្តងទៀតដោយប្រើពាក្យសម្ងាត់ថ្មី។</string>
 
     <!-- Home & Main Shell -->
-    <string name="home_greeting_morning">អរុណសួស្តី ☀️</string>
-    <string name="home_greeting_afternoon">ទិវាសួស្តី 🌤️</string>
-    <string name="home_greeting_evening">សាយ័ណ្ហសួស្តី 🌙</string>
     <string name="home_tab_for_you">សម្រាប់អ្នក</string>
     <string name="home_tab_nearby">ជិតអ្នក</string>
     <string name="home_empty_title">មិនទាន់មានប្រកាសទេ</string>
@@ -269,7 +265,9 @@
     <string name="account_connected">បានភ្ជាប់</string>
     <string name="account_not_connected">មិនទាន់ភ្ជាប់</string>
     <string name="account_devices">ឧបករណ៍ដែលអ្នកកំពុងចូល</string>
-    <string name="account_devices_count">%1$d ឧបករណ៍</string>
+    <plurals name="account_devices_count">
+        <item quantity="other">%1$d ឧបករណ៍</item>
+    </plurals>
     <string name="account_devices_this_device">ឧបករណ៍នេះ</string>
     <string name="account_delete">លុបគណនី</string>
 
@@ -408,14 +406,12 @@
     <string name="composer_title">ប្រកាសថ្មី</string>
     <string name="composer_publish">បង្ហោះ</string>
     <string name="composer_type_text">អត្ថបទ</string>
-    <string name="composer_type_photo">រូបភាព</string>
+    <string name="composer_type_photo">រូប/វីដេអូ</string>
     <string name="composer_type_poll">ស្ទង់មតិ</string>
     <string name="composer_caption_hint">តើមានអ្វីកំពុងកើតឡើងនៅជុំវិញអ្នក?</string>
-    <string name="composer_change_photo">ប្តូររូបភាព</string>
     <string name="composer_poll_option_hint">ជម្រើសទី %1$d</string>
     <string name="composer_poll_add_option">បន្ថែមជម្រើស</string>
     <string name="composer_place_label">បន្ថែមទីកន្លែង (ស្រេចចិត្ត)</string>
-    <string name="composer_posted_toast">បានបង្ហោះទៅកាន់ Zolie</string>
     <string name="composer_error_poll_options">សូមបន្ថែមជម្រើសស្ទង់មតិយ៉ាងតិច ២។</string>
     <string name="comments_title">មតិយោបល់</string>
     <string name="comments_empty">មិនទាន់មានមតិយោបល់ទេ។ ចាប់ផ្តើមការសន្ទនា!</string>
@@ -445,4 +441,27 @@
     <string name="home_events_title">ព្រឹត្តិការណ៍នៅជិតអ្នក</string>
     <string name="home_event_interested">ចាប់អារម្មណ៍</string>
     <string name="home_event_going">នឹងទៅ ✓</string>
+    <string name="home_greeting_morning_name">អរុណសួស្តី %1$s ☀️</string>
+    <string name="home_greeting_afternoon_name">ទិវាសួស្តី %1$s 🌤️</string>
+    <string name="home_greeting_evening_name">សាយ័ណ្ហសួស្តី %1$s 🌙</string>
+    <string name="account_exists_title">អ្នកមានគណនីរួចហើយ</string>
+    <string name="account_exists_body">អ្នកមានគណនី Zolie ជាមួយ %1$s រួចហើយ។ សូមចូលដើម្បីបន្ត។</string>
+    <string name="account_exists_body_no_email">អ៊ីមែលនេះមានគណនី Zolie រួចហើយ។ សូមចូលដើម្បីបន្ត។</string>
+    <string name="account_exists_google_after">ពេលអ្នកចូលរួច យើងនឹងភ្ជាប់ Google ដើម្បីប្រើបានលើកក្រោយ។</string>
+    <string name="account_exists_password">ចូលដោយពាក្យសម្ងាត់</string>
+    <string name="account_exists_email_code">ផ្ញើលេខកូដតាមអ៊ីមែល</string>
+    <string name="account_exists_google">បន្តជាមួយ Google</string>
+    <string name="notice_google_connected">Google ត្រូវបានភ្ជាប់ហើយ ✓</string>
+    <string name="notice_google_connect_failed">មិនអាចភ្ជាប់ Google បានទេ។ អ្នកអាចសាកម្តងទៀតនៅ ការកំណត់ → គណនី។</string>
+    <string name="sign_in_methods_title">វិធីចូលដែលបានភ្ជាប់</string>
+    <string name="sign_in_methods_password">អ៊ីមែល និងពាក្យសម្ងាត់</string>
+    <string name="sign_in_methods_connect">ភ្ជាប់</string>
+    <string name="sign_in_methods_disconnect">ផ្តាច់</string>
+    <string name="sign_in_methods_connected_toast">បានភ្ជាប់</string>
+    <string name="sign_in_methods_disconnected_toast">បានផ្តាច់</string>
+    <string name="sign_in_methods_last">នេះជាវិធីចូលតែមួយគត់របស់អ្នក ដូច្នេះមិនអាចដកចេញបានទេ។</string>
+    <string name="sign_in_methods_disconnect_title">ផ្តាច់វិធីចូលនេះ?</string>
+    <string name="sign_in_methods_disconnect_body">អ្នកនឹងមិនអាចចូលតាមវិធីនេះបានទេ រហូតដល់អ្នកភ្ជាប់វាម្តងទៀត។</string>
+    <string name="sign_in_methods_set_password">កំណត់ពាក្យសម្ងាត់</string>
+    <string name="sign_in_methods_new_password">ពាក្យសម្ងាត់ថ្មី (៨ តួអក្សរឡើងទៅ)</string>
 </resources>
