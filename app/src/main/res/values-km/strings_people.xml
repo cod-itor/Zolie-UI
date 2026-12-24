@@ -39,7 +39,6 @@
     <string name="people_clip_ready">ឃ្លីបរបស់អ្នករួចរាល់ហើយ</string>
     <string name="people_clip_ready_body">គេអាចមើលវាបានហើយ។</string>
     <string name="people_clip_share">មើលឃ្លីបរបស់ @%1$s នៅលើ Zolie។ %2$s</string>
-    <string name="people_clip_watch">មើលវា</string>
     <string name="people_clips_empty_body">ធ្វើជាអ្នកដំបូងដែលចែករំលែក។</string>
     <string name="people_clips_empty_title">មិនទាន់មានឃ្លីបទេ</string>
     <string name="people_clips_following_body">ឃ្លីបពីអ្នកដែលអ្នកតាមដាននឹងបង្ហាញនៅទីនេះ។</string>
@@ -77,7 +76,6 @@
     <string name="people_delete_collection_body">អ្វីៗក្នុងវានៅតែមានក្នុងបានរក្សាទុក។</string>
     <string name="people_delete_collection_title">លុបបណ្ដុំនេះ?</string>
     <string name="people_delete_post_title">លុបការបង្ហោះនេះ?</string>
-    <string name="people_done">រួចរាល់</string>
     <string name="people_explore_empty_body">សាកចំណាប់អារម្មណ៍ផ្សេង ឬត្រឡប់មកពេលក្រោយ។</string>
     <string name="people_explore_empty_title">មិនទាន់មានអ្វីនៅទីនេះទេ</string>
     <string name="people_export_body">ទទួលច្បាប់ចម្លងនៃប្រវត្តិរូប ការបង្ហោះ សារ និងការកំណត់របស់អ្នក។ ការរៀបចំអាចចំណាយពេលបន្តិច ហើយយើងនឹងប្រាប់អ្នកពេលរួចរាល់។</string>
@@ -175,7 +173,6 @@
     <string name="people_private_body">តាមដានគណនីនេះ ដើម្បីមើលការបង្ហោះ និងឃ្លីប។</string>
     <string name="people_private_title">គណនីនេះជាគណនីឯកជន</string>
     <string name="people_processing">កំពុងរៀបចំឃ្លីបរបស់អ្នក</string>
-    <string name="people_processing_body">ជាធម្មតាចំណាយពេលតិចជាងមួយនាទី។ អ្នកអាចចាកចេញពីទំព័រនេះ ឃ្លីបនឹងបង្ហាញលើប្រវត្តិរូបរបស់អ្នក។</string>
     <string name="people_reason_fake">គណនីក្លែងក្លាយ</string>
     <string name="people_reason_false_info">ព័ត៌មានមិនពិត</string>
     <string name="people_reason_harassment">ការគំរាម ឬរំខាន</string>
@@ -257,15 +254,8 @@
     <string name="people_upload_discard">ចាកចេញ</string>
     <string name="people_upload_discard_body">វីដេអូ និងចំណងជើងរបស់អ្នកនឹងមិនត្រូវបានរក្សាទុកទេ។</string>
     <string name="people_upload_discard_title">ចាកចេញដោយមិនចែករំលែក?</string>
-    <string name="people_upload_failed">វីដេអូមិនបានបង្ហោះទេ។ សូមព្យាយាមម្ដងទៀត។</string>
-    <string name="people_upload_network">ការតភ្ជាប់ដាច់ពេលកំពុងបង្ហោះ។ សូមព្យាយាមម្ដងទៀត។</string>
-    <string name="people_upload_not_video">យើងអានឯកសារនេះមិនបានទេ។ សូមជ្រើសវីដេអូ។</string>
     <string name="people_upload_pick_body">រហូតដល់ ៩០ វិនាទី និង 100 MB។ អ្នកអាចកាត់វីដេអូដែលវែងជាងនេះ។</string>
     <string name="people_upload_pick_title">ចែករំលែកវីដេអូខ្លី</string>
-    <string name="people_upload_too_large">វីដេអូនេះលើសពី 100 MB។ សូមជ្រើសវីដេអូតូចជាងនេះ។</string>
-    <string name="people_upload_too_short">វីដេអូនេះខ្លីពេក។ សូមជ្រើសវីដេអូយ៉ាងតិច ១ វិនាទី។</string>
-    <string name="people_uploading">កំពុងបង្ហោះឃ្លីប</string>
-    <string name="people_uploading_body">សូមបើក Zolie រហូតដល់រួចរាល់។</string>
     <string name="people_verified">បានផ្ទៀងផ្ទាត់</string>
     <string name="people_views">ការមើល %1$s</string>
     <string name="people_visibility">អ្នកណាអាចមើល</string>

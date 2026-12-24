@@ -1,6 +1,10 @@
 package com.zolie.app
 
 import android.app.Activity
+import android.graphics.Bitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.zolie.app.core.auth.AuthGateway
 import com.zolie.app.core.auth.FirebaseAuthAccount
 import com.zolie.app.core.auth.PhoneOtpEvent
@@ -41,10 +45,16 @@ import com.zolie.app.feature.feed.FeedMessage
 import com.zolie.app.feature.feed.FeedRealtime
 import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.feature.feed.MediaUploader
+import com.zolie.app.feature.media.PickedVideo
+import com.zolie.app.feature.media.Published
+import com.zolie.app.feature.media.UploadCenter
+import com.zolie.app.feature.media.VideoPurpose
+import com.zolie.app.feature.media.VideoUploads
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -359,6 +369,13 @@ inline fun <reified T : Any> unimplemented(): T =
 abstract class MainDispatcherTest {
     protected val dispatcher = StandardTestDispatcher()
     protected val sync by lazy { FeedSync(CoroutineScope(dispatcher)) }
+    protected val center by lazy { UploadCenter(CoroutineScope(SupervisorJob() + dispatcher)) }
+
+    protected fun TestScope.collectPublished(): List<Published> {
+        val published = mutableListOf<Published>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { center.published.collect { published += it } }
+        return published
+    }
 
     @Before
     fun setMainDispatcher() {
@@ -402,6 +419,42 @@ class FakeUploader : MediaUploader {
     override suspend fun uploadImage(uri: String, purpose: String, onProgress: (Float) -> Unit): ApiResult<String> {
         uploaded += uri
         return handler(uri)
+    }
+}
+
+/** Destroys [viewModel] the way leaving its screen does, which calls onCleared. */
+@Suppress("UNCHECKED_CAST")
+fun clearViewModel(viewModel: ViewModel) {
+    val store = ViewModelStore()
+    val factory = object : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = viewModel as T
+    }
+    ViewModelProvider(store, factory)[viewModel.javaClass]
+    store.clear()
+}
+
+fun testVideo(
+    uri: String = "video",
+    mimeType: String? = "video/mp4",
+    sizeBytes: Long = 1_000,
+    durationMs: Int = 10_000,
+    isHdr: Boolean = false
+) = PickedVideo(uri, mimeType, sizeBytes, durationMs, isHdr = isHdr)
+
+/** Every picked uri is a good 10 second MP4 until [readHandler] says otherwise. */
+class FakeVideoUploads : VideoUploads {
+    val uploaded = mutableListOf<String>()
+    val purposes = mutableListOf<VideoPurpose>()
+    var readHandler: suspend (String) -> PickedVideo? = { testVideo(it) }
+    var handler: suspend (PickedVideo, (Float) -> Unit) -> ApiResult<String> =
+        { video, _ -> ApiResult.Success("media-${video.uri}") }
+
+    override suspend fun read(uri: String): PickedVideo? = readHandler(uri)
+    override suspend fun frame(uri: String, atMs: Int): Bitmap? = null
+    override suspend fun upload(video: PickedVideo, purpose: VideoPurpose, onProgress: (Float) -> Unit): ApiResult<String> {
+        uploaded += video.uri
+        purposes += purpose
+        return handler(video, onProgress)
     }
 }
 

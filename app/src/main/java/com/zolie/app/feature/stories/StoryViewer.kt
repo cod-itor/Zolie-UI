@@ -369,7 +369,7 @@ private fun StoryMedia(
             LaunchedEffect(player.progress) { onProgress(player.progress) }
             LaunchedEffect(player.completions) { if (player.completions > 0) onFinished() }
             LaunchedEffect(player.hasFailed) { if (player.hasFailed) onFailed() }
-            PlayerSurface(player)
+            PlayerSurface(player, fit = true)
             if (!player.isReady && !player.hasFailed) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
             }

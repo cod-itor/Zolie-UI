@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -82,6 +83,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -280,7 +282,12 @@ private fun ClipPager(
     val links = listOf(current, next).map { clip -> clip?.let { Triple(it.id, it.videoUrl, viewModel.linkVersions[it.id]) } }
     LaunchedEffect(links, active, paused, ClipSound.muted, preload) {
         val url = current?.videoUrl
-        if (!active || url == null) return@LaunchedEffect
+        if (!active) return@LaunchedEffect
+        if (url == null) {
+            // A clip that isn't ready has no video; the one before it must not play on unseen.
+            pool.pauseAll()
+            return@LaunchedEffect
+        }
         pool.show(
             currentId = current.id,
             currentUrl = url,
@@ -407,8 +414,9 @@ private fun ClipPage(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha }
             )
-            TapLayer(paused, onTogglePause, onDoubleTap)
+            if (clip.state == ClipState.READY) TapLayer(paused, onTogglePause, onDoubleTap)
             when {
+                clip.state != ClipState.READY -> ClipNotReady(clip.state, Modifier.align(Alignment.Center))
                 failed -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.people_clip_failed), style = MaterialTheme.typography.titleSmall, color = Color.White)
                     Spacer(Modifier.height(ZolieSpacing.md))
@@ -440,26 +448,56 @@ private fun ClipPage(
         ProgressBar(player.takeIf { isCurrent })
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ReactionPillWithPicker(
-                likedByMe = clip.likedByMe,
-                myReaction = clip.myReaction,
-                topReactions = topReactions,
-                count = clip.likeCount,
-                accessibilityLabel = stringResource(R.string.a11y_like),
-                onQuickToggle = { onReact(clip.myReaction?.takeIf { clip.likedByMe } ?: DEFAULT_REACTION) },
-                onSelectReaction = onReact
-            )
-            CountPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
-            CountPill(Icons.Outlined.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
-            Spacer(Modifier.weight(1f))
-            PlainIcon(
-                if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                stringResource(if (clip.savedByMe) R.string.people_a11y_unsave else R.string.action_save),
-                if (clip.savedByMe) colors.brandPrimary else colors.iconDefault,
-                onSave
-            )
+            // The server refuses these until the clip is ready.
+            if (clip.state == ClipState.READY) {
+                ReactionPillWithPicker(
+                    likedByMe = clip.likedByMe,
+                    myReaction = clip.myReaction,
+                    topReactions = topReactions,
+                    count = clip.likeCount,
+                    accessibilityLabel = stringResource(R.string.a11y_like),
+                    onQuickToggle = { onReact(clip.myReaction?.takeIf { clip.likedByMe } ?: DEFAULT_REACTION) },
+                    onSelectReaction = onReact
+                )
+                CountPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
+                CountPill(Icons.Outlined.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
+                Spacer(Modifier.weight(1f))
+                PlainIcon(
+                    if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    stringResource(if (clip.savedByMe) R.string.people_a11y_unsave else R.string.action_save),
+                    if (clip.savedByMe) colors.brandPrimary else colors.iconDefault,
+                    onSave
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
             if (!host.isGuest) PlainIcon(Icons.Outlined.MoreHoriz, stringResource(R.string.people_more_options), colors.iconDefault, onMore)
         }
+    }
+}
+
+/** Only the owner sees this: other people get a clip once it is ready. */
+@Composable
+private fun ClipNotReady(state: ClipState, modifier: Modifier) {
+    val failed = state == ClipState.FAILED
+    Column(
+        modifier.padding(horizontal = ZolieSpacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+    ) {
+        if (failed) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+        } else {
+            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+        }
+        Text(
+            stringResource(if (failed) R.string.people_clip_process_failed else R.string.people_processing),
+            style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = TextAlign.Center
+        )
+        Text(
+            stringResource(if (failed) R.string.video_clip_failed_hint else R.string.video_clip_processing_hint),
+            style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center
+        )
     }
 }
 

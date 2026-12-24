@@ -18,6 +18,8 @@ import com.zolie.app.core.network.api.EventsApi
 import com.zolie.app.core.network.api.ExploreApi
 import com.zolie.app.core.network.api.FeedApi
 import com.zolie.app.core.network.api.HashtagsApi
+import com.zolie.app.core.network.api.HelpApi
+import com.zolie.app.core.network.api.InsightsApi
 import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.api.MediaApi
 import com.zolie.app.core.network.api.NotesApi
@@ -26,8 +28,6 @@ import com.zolie.app.core.network.api.PlacesApi
 import com.zolie.app.core.network.api.PostsApi
 import com.zolie.app.core.network.api.ProfilesApi
 import com.zolie.app.core.network.api.ReelsApi
-import com.zolie.app.core.network.api.HelpApi
-import com.zolie.app.core.network.api.InsightsApi
 import com.zolie.app.core.network.api.ReportsApi
 import com.zolie.app.core.network.api.SearchApi
 import com.zolie.app.core.network.api.SoundsApi
@@ -40,6 +40,7 @@ import com.zolie.app.core.push.PushRegistrar
 import com.zolie.app.core.push.PushRouter
 import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.media.UploadCenter
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -116,6 +117,7 @@ class AppContainer(context: Context) {
         searchApi = searchApi
     )
 
+    val uploadCenter: UploadCenter = UploadCenter()
     val pushRouter: PushRouter = PushRouter()
     val pushNotifier: PushNotifier = PushNotifier(appContext)
     val pushRegistrar: PushRegistrar = PushRegistrar(
@@ -135,6 +137,7 @@ class AppContainer(context: Context) {
     init {
         pushRegistrar.bind(sessionManager.state)
         realtime.bind(sessionManager.state)
+        sessionManager.addSignOutHook { uploadCenter.clear() }
         sessionManager.addSignOutHook { pushRegistrar.unregisterBeforeSignOut() }
     }
 }

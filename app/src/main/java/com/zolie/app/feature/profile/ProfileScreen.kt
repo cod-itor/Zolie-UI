@@ -145,6 +145,9 @@ class MyProfileViewModel(
         posts.refresh()
         clips.refresh()
         viewModelScope.launch {
+            events.filterIsInstance<RealtimeEvent.ReelStatus>().collect { clips.refresh() }
+        }
+        viewModelScope.launch {
             events.filterIsInstance<RealtimeEvent.Notification>().collect {
                 if (it.notification.type == NotificationTypeValues.FOLLOW_REQUEST) loadRequests()
             }

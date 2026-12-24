@@ -1,18 +1,17 @@
 package com.zolie.app
 
 import com.zolie.app.core.network.dto.ReelViewDto
-import com.zolie.app.feature.clips.ClipFileProblem
 import com.zolie.app.feature.clips.ClipTrim
 import com.zolie.app.feature.clips.TrimFields
 import com.zolie.app.feature.clips.WatchBuffer
-import com.zolie.app.feature.clips.clipFileProblem
 import com.zolie.app.feature.clips.clipTime
+import com.zolie.app.feature.clips.defaultTrim
 import com.zolie.app.feature.clips.moveTo
 import com.zolie.app.feature.clips.toFields
 import com.zolie.app.feature.clips.watchedDelta
 import com.zolie.app.feature.clips.withReaction
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClipRulesTest {
@@ -75,12 +74,28 @@ class ClipRulesTest {
     }
 
     @Test
-    fun badFilesAreNamed() {
-        assertEquals(ClipFileProblem.NOT_VIDEO, clipFileProblem("image/png", 10, 5_000))
-        assertEquals(ClipFileProblem.NOT_VIDEO, clipFileProblem("video/mp4", 0, 5_000))
-        assertEquals(ClipFileProblem.TOO_LARGE, clipFileProblem("video/mp4", 100L * 1024 * 1024 + 1, 5_000))
-        assertEquals(ClipFileProblem.TOO_SHORT, clipFileProblem("video/mp4", 10, 999))
-        assertNull(clipFileProblem("video/mp4", 100L * 1024 * 1024, 1_000))
+    fun aLongVideoStartsTrimmedToNinetySeconds() {
+        assertEquals(ClipTrim(0, 90_000, 0), defaultTrim(120_000))
+        assertEquals(ClipTrim(0, 90_000, 0), defaultTrim(600_000))
+        assertEquals(ClipTrim(0, 30_000, 0), defaultTrim(30_000))
+    }
+
+    @Test
+    fun movingALongVideoNeverLeavesTheLimits() {
+        for (duration in listOf(90_001, 91_000, 120_000, 600_000)) {
+            val points = listOf(
+                -5_000, 0, 1, 999, 1_000, 29_999, 89_000, 90_000, 90_001,
+                duration - 90_001, duration - 1_000, duration - 999, duration - 1, duration, duration + 5_000
+            )
+            val trims = listOf(defaultTrim(duration), ClipTrim(duration - 50_000, duration, duration - 20_000))
+            for (from in trims) for (start in points) for (end in points) {
+                val moved = from.moveTo(start, end, duration)
+                val label = "$from moveTo($start, $end, $duration) = $moved"
+                assertTrue(label, moved.keptMs in 1_000..90_000)
+                assertTrue(label, moved.startMs >= 0 && moved.endMs <= duration)
+                assertTrue(label, moved.coverMs in moved.startMs..moved.endMs)
+            }
+        }
     }
 
     @Test

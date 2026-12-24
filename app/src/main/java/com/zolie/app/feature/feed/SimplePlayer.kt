@@ -151,9 +151,9 @@ fun rememberSimplePlayer(url: String): SimplePlayer {
     return player
 }
 
-/** The picture of [player], cropped to fill its box. */
+/** The picture of [player]. It fills its box and is cropped, or with [fit] is shown whole. */
 @Composable
-fun PlayerSurface(player: SimplePlayer, modifier: Modifier = Modifier) {
+fun PlayerSurface(player: SimplePlayer, modifier: Modifier = Modifier, fit: Boolean = false) {
     val ratio = player.aspectRatio
     key(player) {
         AndroidView(
@@ -163,11 +163,11 @@ fun PlayerSurface(player: SimplePlayer, modifier: Modifier = Modifier) {
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                         override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
                             player.attach(Surface(texture))
-                            crop(player.aspectRatio)
+                            scale(player.aspectRatio, fit)
                         }
 
                         override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) =
-                            crop(player.aspectRatio)
+                            scale(player.aspectRatio, fit)
 
                         override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
                             player.attach(null)
@@ -178,15 +178,16 @@ fun PlayerSurface(player: SimplePlayer, modifier: Modifier = Modifier) {
                     }
                 }
             },
-            update = { it.crop(ratio) }
+            update = { it.scale(ratio, fit) }
         )
     }
 }
 
-private fun TextureView.crop(videoRatio: Float) {
+private fun TextureView.scale(videoRatio: Float, fit: Boolean) {
     if (videoRatio <= 0f || width == 0 || height == 0) return
     val viewRatio = width.toFloat() / height
-    val scaleX = if (videoRatio > viewRatio) videoRatio / viewRatio else 1f
-    val scaleY = if (videoRatio > viewRatio) 1f else viewRatio / videoRatio
+    val wider = videoRatio > viewRatio
+    val scaleX = if (wider == fit) 1f else videoRatio / viewRatio
+    val scaleY = if (wider == fit) viewRatio / videoRatio else 1f
     setTransform(android.graphics.Matrix().apply { setScale(scaleX, scaleY, width / 2f, height / 2f) })
 }

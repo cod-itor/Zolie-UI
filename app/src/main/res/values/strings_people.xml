@@ -39,7 +39,6 @@
     <string name="people_clip_ready">Your Clip is live</string>
     <string name="people_clip_ready_body">People can watch it now.</string>
     <string name="people_clip_share">Watch @%1$s’s Clip on Zolie. %2$s</string>
-    <string name="people_clip_watch">Watch it</string>
     <string name="people_clips_empty_body">Be the first to share one.</string>
     <string name="people_clips_empty_title">No Clips yet</string>
     <string name="people_clips_following_body">Clips from people you follow show up here.</string>
@@ -77,7 +76,6 @@
     <string name="people_delete_collection_body">The things in it stay in Saved.</string>
     <string name="people_delete_collection_title">Delete this collection?</string>
     <string name="people_delete_post_title">Delete this post?</string>
-    <string name="people_done">Done</string>
     <string name="people_explore_empty_body">Try another interest, or come back later.</string>
     <string name="people_explore_empty_title">Nothing to explore here yet</string>
     <string name="people_export_body">Get a copy of your profile, posts, messages and settings. It can take a while to prepare, and we’ll tell you when it’s ready.</string>
@@ -176,7 +174,6 @@
     <string name="people_private_body">Follow this account to see its posts and Clips.</string>
     <string name="people_private_title">This account is private</string>
     <string name="people_processing">Getting your Clip ready</string>
-    <string name="people_processing_body">This usually takes under a minute. You can leave this page; your Clip will appear on your profile.</string>
     <string name="people_reason_fake">Fake account</string>
     <string name="people_reason_false_info">False information</string>
     <string name="people_reason_harassment">Bullying or harassment</string>
@@ -258,15 +255,8 @@
     <string name="people_upload_discard">Leave</string>
     <string name="people_upload_discard_body">Your video and caption won’t be kept.</string>
     <string name="people_upload_discard_title">Leave without sharing?</string>
-    <string name="people_upload_failed">The video didn’t upload. Please try again.</string>
-    <string name="people_upload_network">The connection dropped during the upload. Please try again.</string>
-    <string name="people_upload_not_video">We can’t read this file. Choose a video.</string>
     <string name="people_upload_pick_body">Up to 90 seconds and 100 MB. You can trim a longer video.</string>
     <string name="people_upload_pick_title">Share a short video</string>
-    <string name="people_upload_too_large">This video is over 100 MB. Choose a smaller one.</string>
-    <string name="people_upload_too_short">This video is too short. Choose one of at least 1 second.</string>
-    <string name="people_uploading">Uploading your Clip</string>
-    <string name="people_uploading_body">Keep Zolie open until this finishes.</string>
     <string name="people_verified">Verified</string>
     <string name="people_views">%1$s views</string>
     <string name="people_visibility">Who can watch</string>

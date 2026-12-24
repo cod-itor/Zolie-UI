@@ -14,7 +14,7 @@
     <string name="feed_a11y_unsave">Remove from saved</string>
     <string name="feed_a11y_verified">Verified</string>
     <string name="feed_a11y_your_vote">Your vote</string>
-    <string name="feed_add_photos">Add more photos</string>
+    <string name="feed_add_photos">Add more photos or videos</string>
     <string name="feed_all">All</string>
     <string name="feed_allow_comments">Allow comments</string>
     <string name="feed_alt_hint">Describe this photo for people who can\'t see it</string>
@@ -30,11 +30,11 @@
     <string name="feed_comment_sign_in">Log in to comment</string>
     <string name="feed_comments_off">Comments are turned off for this post.</string>
     <string name="feed_comments_review">To review (%1$d)</string>
-    <string name="feed_composer_error_photo">Add at least one photo.</string>
+    <string name="feed_composer_error_photo">Add at least one photo or video.</string>
     <string name="feed_composer_error_question">Write a question for your poll.</string>
     <string name="feed_composer_error_same_options">Each poll option must be different.</string>
     <string name="feed_composer_error_text">Write something first.</string>
-    <string name="feed_composer_error_upload_failed">A photo did not upload. Try it again or remove it.</string>
+    <string name="feed_composer_error_upload_failed">A photo or video did not upload. Try it again or remove it.</string>
     <string name="feed_composer_error_uploading">Wait for your photos to finish uploading.</string>
     <string name="feed_countdown_ended">It\'s time! 🎉</string>
     <string name="feed_create_first">Create a post</string>
@@ -132,8 +132,8 @@
     <string name="feed_menu_reactions">See reactions</string>
     <string name="feed_menu_unpin">Unpin from profile</string>
     <string name="feed_no_app">No app on this phone can open this.</string>
-    <string name="feed_photo_count">%1$d of %2$d photos</string>
-    <string name="feed_pick_photos">Choose photos</string>
+    <string name="feed_photo_count">%1$d of %2$d photos and videos</string>
+    <string name="feed_pick_photos">Choose photos or videos</string>
     <string name="feed_pin_comment">Pin comment</string>
     <string name="feed_pinned">Pinned</string>
     <string name="feed_pinned_toast">Pinned to your profile</string>
@@ -228,7 +228,6 @@
     <string name="feed_story_see_answers">See answers</string>
     <string name="feed_story_share">Share</string>
     <string name="feed_story_shared">Story shared</string>
-    <string name="feed_story_shared_close_friends">Shared with close friends</string>
     <string name="feed_story_slider_average">Average: %1$d%%</string>
     <string name="feed_story_text_hint">Tap to write…</string>
     <string name="feed_story_viewers">Viewers</string>

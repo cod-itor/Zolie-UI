@@ -1,5 +1,6 @@
 package com.zolie.app.feature.home
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,7 +16,6 @@ import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.dto.PostTypeValues
 import com.zolie.app.core.network.dto.VisibilityValues
 import com.zolie.app.feature.feed.FeedChange
-import com.zolie.app.feature.feed.FeedMessage
 import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.feature.feed.MAX_ALT_TEXT
 import com.zolie.app.feature.feed.MAX_CAPTION
@@ -23,8 +23,18 @@ import com.zolie.app.feature.feed.MediaUploader
 import com.zolie.app.feature.feed.POSTER_MAX
 import com.zolie.app.feature.feed.UploadPurpose
 import com.zolie.app.feature.feed.isoUtc
+import com.zolie.app.feature.media.PickedMedia
+import com.zolie.app.feature.media.PublishKind
+import com.zolie.app.feature.media.PublishProgress
+import com.zolie.app.feature.media.Published
+import com.zolie.app.feature.media.UploadCenter
+import com.zolie.app.feature.media.VideoPurpose
+import com.zolie.app.feature.media.VideoUploads
+import com.zolie.app.feature.media.checkAndUpload
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -33,9 +43,11 @@ enum class ComposerType { TEXT, PHOTO, POLL }
 
 enum class PollDuration(val hours: Int) { ONE_DAY(24), THREE_DAYS(72), ONE_WEEK(168), NO_END(0) }
 
+/** A photo or video in the post. */
 data class ComposerPhoto(
     val key: String,
     val uri: String,
+    val isVideo: Boolean = false,
     val progress: Float = 0f,
     val mediaId: String? = null,
     val error: AppError? = null,
@@ -58,7 +70,9 @@ data class ComposerDraft(
     val isDirty: Boolean get() = caption.isNotBlank() || photos.isNotEmpty() || pollOptions.any { it.isNotBlank() }
     val canUseBackground: Boolean get() = type == ComposerType.TEXT && caption.trim().length <= POSTER_MAX
 
-    /** The first problem with the draft, or null when it can be posted. */
+    val isUploading: Boolean get() = type == ComposerType.PHOTO && photos.any { it.mediaId == null }
+
+    /** The first problem with the draft, or null when it can be posted. Uploads may still be running. */
     fun problem(): Int? {
         val text = caption.trim()
         return when (type) {
@@ -66,7 +80,6 @@ data class ComposerDraft(
             ComposerType.PHOTO -> when {
                 photos.isEmpty() -> R.string.feed_composer_error_photo
                 photos.any { it.error != null } -> R.string.feed_composer_error_upload_failed
-                photos.any { it.mediaId == null } -> R.string.feed_composer_error_uploading
                 else -> null
             }
             ComposerType.POLL -> {
@@ -86,7 +99,11 @@ data class ComposerDraft(
         return CreatePostRequestDto(
             type = when (type) {
                 ComposerType.TEXT -> PostTypeValues.TEXT
-                ComposerType.PHOTO -> if (photos.size > 1) PostTypeValues.CAROUSEL else PostTypeValues.PHOTO
+                ComposerType.PHOTO -> when {
+                    photos.size > 1 -> PostTypeValues.CAROUSEL
+                    photos.any { it.isVideo } -> PostTypeValues.VIDEO
+                    else -> PostTypeValues.PHOTO
+                }
                 ComposerType.POLL -> PostTypeValues.POLL
             },
             caption = text.ifEmpty { null },
@@ -116,6 +133,8 @@ data class ComposerDraft(
 class CreatePostViewModel(
     private val repository: FeedRepository,
     private val uploader: MediaUploader,
+    private val videos: VideoUploads,
+    private val center: UploadCenter,
     private val sync: FeedSync = FeedSync.shared
 ) : ViewModel() {
     var draft by mutableStateOf(ComposerDraft())
@@ -130,6 +149,8 @@ class CreatePostViewModel(
     private val uploads = mutableMapOf<String, Job>()
     private val uploadSlots = Semaphore(PARALLEL_UPLOADS)
     private var idempotencyKey = UUID.randomUUID().toString()
+    private var handedOver = false
+    private var onUploadProgress: (Float) -> Unit = {}
 
     fun edit(transform: (ComposerDraft) -> ComposerDraft) {
         if (isPublishing) return
@@ -141,10 +162,11 @@ class CreatePostViewModel(
         idempotencyKey = UUID.randomUUID().toString()
     }
 
-    fun addPhotos(uris: List<String>) {
+    fun addMedia(picks: List<PickedMedia>) {
+        if (isPublishing) return
         val room = MAX_PHOTOS - draft.photos.size
-        val fresh = uris.filter { uri -> draft.photos.none { it.uri == uri } }.take(room)
-            .map { ComposerPhoto(key = UUID.randomUUID().toString(), uri = it) }
+        val fresh = picks.filter { pick -> draft.photos.none { it.uri == pick.uri } }.take(room)
+            .map { ComposerPhoto(key = UUID.randomUUID().toString(), uri = it.uri, isVideo = it.isVideo) }
         if (fresh.isEmpty()) return
         edit { it.copy(type = ComposerType.PHOTO, photos = it.photos + fresh) }
         fresh.forEach(::upload)
@@ -166,11 +188,19 @@ class CreatePostViewModel(
         d.copy(photos = d.photos.map { if (it.key == key) it.copy(altText = text.take(MAX_ALT_TEXT)) else it })
     }
 
+    suspend fun videoFrame(uri: String): Bitmap? = videos.frame(uri, 0)
+
     private fun upload(photo: ComposerPhoto) {
-        uploads[photo.key] = viewModelScope.launch {
+        uploads[photo.key] = center.scope.launch {
             val result = uploadSlots.withPermit {
-                uploader.uploadImage(photo.uri, UploadPurpose.POST) { progress ->
-                    viewModelScope.launch { updatePhoto(photo.key) { it.copy(progress = maxOf(it.progress, progress)) } }
+                val onProgress = { progress: Float ->
+                    center.scope.launch { updatePhoto(photo.key) { it.copy(progress = maxOf(it.progress, progress)) } }
+                    Unit
+                }
+                if (photo.isVideo) {
+                    videos.checkAndUpload(photo.uri, VideoPurpose.POST, onProgress)
+                } else {
+                    uploader.uploadImage(photo.uri, UploadPurpose.POST, onProgress)
                 }
             }
             updatePhoto(photo.key) {
@@ -184,25 +214,59 @@ class CreatePostViewModel(
 
     private fun updatePhoto(key: String, transform: (ComposerPhoto) -> ComposerPhoto) {
         draft = draft.copy(photos = draft.photos.map { if (it.key == key) transform(it) else it })
+        onUploadProgress(draft.photos.map { it.progress }.average().toFloat())
     }
 
-    fun publish(onCreated: (PostDto) -> Unit) {
+    /** [onShared] closes the composer. Photos and videos still uploading go on in the background. */
+    fun publish(onShared: () -> Unit) {
         if (isPublishing) return
         problem = draft.problem()
         if (problem != null) return
         error = null
         isPublishing = true
+        if (draft.isUploading) {
+            handedOver = true
+            center.start(PublishKind.POST) { finishUploadsAndPost(this) }
+            onShared()
+            return
+        }
         viewModelScope.launch {
             when (val result = repository.createPost(draft.toRequest(System.currentTimeMillis()), idempotencyKey)) {
                 is ApiResult.Success -> {
                     sync.publish(FeedChange.Created(result.data))
-                    sync.show(FeedMessage.Text(R.string.composer_posted_toast))
-                    onCreated(result.data)
+                    center.announce(Published(PublishKind.POST, result.data.id))
+                    onShared()
                 }
                 is ApiResult.Failure -> error = result.error
             }
             isPublishing = false
         }
+    }
+
+    private suspend fun finishUploadsAndPost(progress: PublishProgress): ApiResult<String> {
+        onUploadProgress = progress::uploading
+        draft.photos.filter { it.error != null }.forEach { retryPhoto(it.key) }
+        try {
+            uploads.values.toList().joinAll()
+        } catch (e: CancellationException) {
+            cancelUploads()
+            throw e
+        }
+        draft.photos.firstNotNullOfOrNull { it.error }?.let { return ApiResult.Failure(it) }
+        progress.finishing()
+        return when (val result = repository.createPost(draft.toRequest(System.currentTimeMillis()), idempotencyKey)) {
+            is ApiResult.Success -> {
+                sync.publish(FeedChange.Created(result.data))
+                ApiResult.Success(result.data.id)
+            }
+            is ApiResult.Failure -> result
+        }
+    }
+
+    private fun cancelUploads() = uploads.values.forEach { it.cancel() }
+
+    override fun onCleared() {
+        if (!handedOver) cancelUploads()
     }
 
     companion object {

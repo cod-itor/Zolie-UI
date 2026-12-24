@@ -7,21 +7,28 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,21 +45,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.zIndex
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.zolie.app.R
 import com.zolie.app.core.auth.FirebaseAuthAccount
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.navigation.ZolieRoute
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.network.safeApiCall
 import com.zolie.app.core.preferences.ThemeMode
-import com.zolie.app.core.navigation.ZolieRoute
 import com.zolie.app.core.push.PushDestination
 import com.zolie.app.core.push.toRoute
 import com.zolie.app.core.ui.ScopedViewModelOwner
@@ -70,10 +77,12 @@ import com.zolie.app.feature.feed.FeedRoutesHost
 import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.feature.feed.LocalFeedLinks
 import com.zolie.app.feature.feed.rememberFeedNavigator
-import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.help.HelpScreen
+import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
 import com.zolie.app.feature.insights.InsightsScreen
+import com.zolie.app.feature.media.PublishKind
+import com.zolie.app.feature.media.UploadBanner
 import com.zolie.app.feature.notifications.NotificationBadge
 import com.zolie.app.feature.notifications.NotificationsScreen
 import com.zolie.app.feature.people.LocalPeopleHost
@@ -187,6 +196,8 @@ private fun MainShellContent(
         )
     }
     CollectMessages(FeedSync.shared.messages, ::showMessage)
+    val uploads by container.uploadCenter.jobs.collectAsStateWithLifecycle()
+    val shownUploads = uploads.filterNot { it.hidden }
     // END FEED ROUTES
 
     val context = LocalContext.current
@@ -239,6 +250,33 @@ private fun MainShellContent(
                     feedEnv.open(FeedRoute.Stories(listOf(authorId), authorId, storyId))
                 }
                 is ApiResult.Failure -> showMessage(result.error.resolveMessage(context))
+            }
+        }
+    }
+
+    // UPLOADS: tells when a clip, post or story is live, wherever the person is by then
+    val viewLabel = stringResource(R.string.video_view)
+    LaunchedEffect(container.uploadCenter) {
+        container.uploadCenter.published.collect { published ->
+            if (published.kind == PublishKind.POST) {
+                postsRefreshKey += 1
+                container.sessionManager.refreshSession()
+            }
+            val posted = when (published.kind) {
+                PublishKind.CLIP -> R.string.people_clip_ready
+                PublishKind.POST -> R.string.video_posted
+                PublishKind.STORY -> R.string.feed_story_shared
+            }
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar(context.getString(posted), viewLabel, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) {
+                    when (published.kind) {
+                        PublishKind.CLIP -> peopleHost.openClip(published.contentId)
+                        PublishKind.POST -> feedEnv.open(FeedRoute.Post(published.contentId))
+                        PublishKind.STORY -> openStory(published.contentId)
+                    }
+                }
             }
         }
     }
@@ -370,56 +408,69 @@ private fun MainShellContent(
             if (currentOverlay == MainOverlay.NONE) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // 4-Tab Root Shell
-                    AnimatedContent(
-                        targetState = selectedTab,
-                        transitionSpec = { ZolieMotion.tabEnter() togetherWith ZolieMotion.tabExit() },
-                        label = "mainTabTransition"
-                    ) { tab ->
-                        tabStateHolder.SaveableStateProvider(tab.name) {
-                            when (tab) {
-                                MainTab.HOME -> {
-                                    HomeScreen(
-                                        env = feedEnv,
-                                        onLogInClick = { onNavigateToAuth(AuthRoutes.LOGIN) },
-                                        onProfileClick = { selectedTab = MainTab.ME },
-                                        onOpenSearch = { overlay = MainOverlay.SEARCH },
-                                        onOpenMessages = { openChat() },
-                                        onOpenActivity = { overlay = MainOverlay.ACTIVITY },
-                                        onCreatePost = { feedEnv.member { overlay = MainOverlay.CREATE_POST } },
-                                        onShowMessage = ::showMessage,
-                                        hasUnreadMessages = chatUnread > 0,
-                                        hasUnreadActivity = notificationUnread > 0,
-                                        scrollToTopKey = reselected[MainTab.HOME] ?: 0
-                                    )
-                                }
+                    Column(Modifier.fillMaxSize()) {
+                        AnimatedVisibility(visible = shownUploads.isNotEmpty()) {
+                            UploadBanner(
+                                jobs = shownUploads,
+                                onRetry = container.uploadCenter::retry,
+                                onDismiss = container.uploadCenter::dismiss,
+                                modifier = Modifier.background(ZolieTheme.colors.surfaceDefault).statusBarsPadding()
+                            )
+                        }
+                        AnimatedContent(
+                            targetState = selectedTab,
+                            transitionSpec = { ZolieMotion.tabEnter() togetherWith ZolieMotion.tabExit() },
+                            label = "mainTabTransition",
+                            modifier = Modifier.weight(1f).then(
+                                if (shownUploads.isEmpty()) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                            )
+                        ) { tab ->
+                            tabStateHolder.SaveableStateProvider(tab.name) {
+                                when (tab) {
+                                    MainTab.HOME -> {
+                                        HomeScreen(
+                                            env = feedEnv,
+                                            onLogInClick = { onNavigateToAuth(AuthRoutes.LOGIN) },
+                                            onProfileClick = { selectedTab = MainTab.ME },
+                                            onOpenSearch = { overlay = MainOverlay.SEARCH },
+                                            onOpenMessages = { openChat() },
+                                            onOpenActivity = { overlay = MainOverlay.ACTIVITY },
+                                            onCreatePost = { feedEnv.member { overlay = MainOverlay.CREATE_POST } },
+                                            onShowMessage = ::showMessage,
+                                            hasUnreadMessages = chatUnread > 0,
+                                            hasUnreadActivity = notificationUnread > 0,
+                                            scrollToTopKey = reselected[MainTab.HOME] ?: 0
+                                        )
+                                    }
 
-                                MainTab.CLIPS -> {
-                                    ClipsScreen(container = container, onOpenSearch = { overlay = MainOverlay.SEARCH })
-                                }
+                                    MainTab.CLIPS -> {
+                                        ClipsScreen(container = container, onOpenSearch = { overlay = MainOverlay.SEARCH })
+                                    }
 
-                                MainTab.SNEH -> {
-                                    SnehScreen(
-                                        container = container,
-                                        me = me,
-                                        onRequireAuth = { showGuestPrompt = true },
-                                        onOpenChat = { convId -> openChat(conversationId = convId) },
-                                        onShowMessage = ::showMessage
-                                    )
-                                }
+                                    MainTab.SNEH -> {
+                                        SnehScreen(
+                                            container = container,
+                                            me = me,
+                                            onRequireAuth = { showGuestPrompt = true },
+                                            onOpenChat = { convId -> openChat(conversationId = convId) },
+                                            onShowMessage = ::showMessage
+                                        )
+                                    }
 
-                                MainTab.ME -> {
-                                    ProfileScreen(
-                                        me = me,
-                                        container = container,
-                                        postsRefreshKey = postsRefreshKey,
-                                        onRequireAuth = { showGuestPrompt = true },
-                                        onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
-                                        onOpenSettings = { overlay = MainOverlay.SETTINGS },
-                                        highlights = {
-                                            if (me != null) peopleHost.highlightsContent?.invoke(me.id, true)
-                                        },
-                                        scrollToTopKey = reselected[MainTab.ME] ?: 0
-                                    )
+                                    MainTab.ME -> {
+                                        ProfileScreen(
+                                            me = me,
+                                            container = container,
+                                            postsRefreshKey = postsRefreshKey,
+                                            onRequireAuth = { showGuestPrompt = true },
+                                            onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
+                                            onOpenSettings = { overlay = MainOverlay.SETTINGS },
+                                            highlights = {
+                                                if (me != null) peopleHost.highlightsContent?.invoke(me.id, true)
+                                            },
+                                            scrollToTopKey = reselected[MainTab.ME] ?: 0
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -489,11 +540,9 @@ private fun MainShellContent(
                                         me = me,
                                         env = feedEnv,
                                         onClose = { overlay = MainOverlay.NONE },
-                                        onPostCreated = {
-                                            postsRefreshKey += 1
+                                        onShared = {
                                             overlay = MainOverlay.NONE
                                             selectedTab = MainTab.HOME
-                                            scope.launch { container.sessionManager.refreshSession() }
                                         }
                                     )
                                 }

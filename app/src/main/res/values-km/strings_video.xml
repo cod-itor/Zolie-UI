@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_a11y">វីដេអូ</string>
+    <string name="video_alt_hint">ពិពណ៌នាវីដេអូនេះសម្រាប់អ្នកដែលមើលមិនឃើញ</string>
+    <string name="video_change_media">ប្ដូររូបថត ឬវីដេអូ</string>
+    <string name="video_channel">ការបង្ហោះ</string>
+    <string name="video_clip_failed_hint">វីដេអូអាចខូច ឬមានទម្រង់ដែលយើងអានមិនបាន។ សូមលុបឃ្លីបនេះ ហើយសាកវីដេអូផ្សេង។</string>
+    <string name="video_clip_processing_hint">វានឹងចាក់នៅទីនេះពេលរួចរាល់។ មានតែអ្នកទេដែលឃើញវានៅពេលនេះ។</string>
+    <string name="video_error_format">ទម្រង់នេះមិនត្រូវបានគាំទ្រទេ។ សូមប្រើវីដេអូ MP4 ឬ WebM។</string>
+    <string name="video_error_hdr">វីដេអូ HDR មិនទាន់ត្រូវបានគាំទ្រក្នុងការបង្ហោះ និងស្តូរីទេ។ សូមបិទ HDR ក្នុងកាមេរ៉ារបស់អ្នក ឬចែករំលែកវាជាឃ្លីប។</string>
+    <string name="video_error_not_video">ឯកសារនេះមិនមែនជាវីដេអូទេ។ សូមជ្រើសវីដេអូ។</string>
+    <string name="video_error_too_large">វីដេអូធំពេក (អតិបរមា 100 MB)។ សូមជ្រើសវីដេអូតូចជាងនេះ។</string>
+    <string name="video_error_too_long">វីដេអូវែងពេក (អតិបរមា ១០ នាទី មុនពេលកាត់)។ សូមជ្រើសវីដេអូខ្លីជាងនេះ។</string>
+    <string name="video_error_too_short">វីដេអូនេះខ្លីពេក។ សូមជ្រើសវីដេអូយ៉ាងតិច ១ វិនាទី។</string>
+    <string name="video_error_unreadable">យើងអានវីដេអូនេះមិនបានទេ។ វាអាចខូច។ សូមជ្រើសវីដេអូផ្សេង។</string>
+    <string name="video_hdr_note">នេះជាវីដេអូ HDR។ ពណ៌របស់វានឹងត្រូវបានកែសម្រួល ដើម្បីឱ្យចាក់បានលើគ្រប់ទូរសព្ទ។</string>
+    <string name="video_limits">វីដេអូ៖ MP4 ឬ WebM រហូតដល់ 100 MB ក្នុងមួយវីដេអូ។</string>
+    <string name="video_percent">%1$d%%</string>
+    <string name="video_photo_or_video">រូបថត ឬវីដេអូ</string>
+    <string name="video_remove">ដកវីដេអូចេញ</string>
+    <string name="video_tile_failed">រៀបចំមិនបាន</string>
+    <string name="video_tile_processing">កំពុងរៀបចំ</string>
+    <string name="video_trim_needed">វែងពេកសម្រាប់ឃ្លីប។ សូមកាត់ឱ្យនៅ %1$d វិនាទី ឬតិចជាងនេះ។ មានតែផ្នែកដែលអ្នករក្សាទុកទេដែលត្រូវបានចែករំលែក។</string>
+    <string name="video_upload_failed">វីដេអូមិនបានបង្ហោះទេ។ សូមព្យាយាមម្ដងទៀត។</string>
+    <string name="video_upload_network">ការតភ្ជាប់ដាច់ពេលកំពុងបង្ហោះ។ សូមព្យាយាមម្ដងទៀត។</string>
+    <string name="video_uploading">កំពុងបង្ហោះវីដេអូ</string>
+    <string name="video_banner_uploading">កំពុងបង្ហោះ…</string>
+    <string name="video_banner_finishing">ជិតរួចរាល់ហើយ…</string>
+    <string name="video_banner_failed">មិនបានចែករំលែកទេ</string>
+    <string name="video_banner_cancel">បោះបង់ការបង្ហោះ</string>
+    <string name="video_banner_hide">លាក់</string>
+    <string name="video_banner_discard">បោះចោល</string>
+    <string name="video_next">បន្ទាប់</string>
+    <string name="video_posted">បានបង្ហោះ</string>
+    <string name="video_view">មើល</string>
+</resources>

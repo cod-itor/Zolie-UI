@@ -159,6 +159,8 @@ class ClipPlayerPool(private val context: Context, private val onError: (clipId:
         }
     }
 
+    fun pauseAll() = players.forEach { it.setPlaying(playing = false, muted = true) }
+
     /** Frees both decoders and remembers where the clip on screen was. */
     fun releaseAll() {
         players.forEach { player ->

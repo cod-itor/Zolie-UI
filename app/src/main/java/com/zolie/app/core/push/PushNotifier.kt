@@ -86,8 +86,14 @@ class PushNotifier(private val context: Context) {
             ?: payload.reelId?.let { "reel:$it:${payload.type}" }
             ?: "${payload.type}:${System.currentTimeMillis()}"
         val notificationId = key.hashCode()
-        val title = payload.title ?: localized.getString(R.string.app_name)
-        val body = payload.body.orEmpty()
+        // The server sends no words with these two, only the Clip's id.
+        val (ownTitle, ownBody) = when (payload.type) {
+            PushPayload.TYPE_REEL_READY -> R.string.people_clip_ready to R.string.people_clip_ready_body
+            PushPayload.TYPE_UPLOAD_FAILED -> R.string.people_clip_process_failed to R.string.people_clip_process_failed_body
+            else -> null to null
+        }
+        val title = payload.title ?: localized.getString(ownTitle ?: R.string.app_name)
+        val body = payload.body ?: ownBody?.let(localized::getString).orEmpty()
         val notification = baseBuilder(CHANNEL_ACTIVITY, payload, notificationId)
             .setContentTitle(title)
             .setContentText(body)

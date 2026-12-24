@@ -409,14 +409,12 @@
     <string name="composer_title">ប្រកាសថ្មី</string>
     <string name="composer_publish">បង្ហោះ</string>
     <string name="composer_type_text">អត្ថបទ</string>
-    <string name="composer_type_photo">រូបភាព</string>
+    <string name="composer_type_photo">រូប/វីដេអូ</string>
     <string name="composer_type_poll">ស្ទង់មតិ</string>
     <string name="composer_caption_hint">តើមានអ្វីកំពុងកើតឡើងនៅជុំវិញអ្នក?</string>
-    <string name="composer_change_photo">ប្តូររូបភាព</string>
     <string name="composer_poll_option_hint">ជម្រើសទី %1$d</string>
     <string name="composer_poll_add_option">បន្ថែមជម្រើស</string>
     <string name="composer_place_label">បន្ថែមទីកន្លែង (ស្រេចចិត្ត)</string>
-    <string name="composer_posted_toast">បានបង្ហោះទៅកាន់ Zolie</string>
     <string name="composer_error_poll_options">សូមបន្ថែមជម្រើសស្ទង់មតិយ៉ាងតិច ២។</string>
     <string name="comments_title">មតិយោបល់</string>
     <string name="comments_empty">មិនទាន់មានមតិយោបល់ទេ។ ចាប់ផ្តើមការសន្ទនា!</string>

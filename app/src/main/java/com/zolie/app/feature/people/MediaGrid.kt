@@ -3,6 +3,7 @@ package com.zolie.app.feature.people
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,9 @@ import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -61,6 +65,8 @@ import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.feature.clips.ClipState
+import com.zolie.app.feature.clips.state
 
 /** One square (post) or tall (clip) tile. */
 data class MediaTile(
@@ -71,7 +77,8 @@ data class MediaTile(
     val author: String,
     val badge: TileBadge? = null,
     val pinned: Boolean = false,
-    val views: Long? = null
+    val views: Long? = null,
+    val clipState: ClipState = ClipState.READY
 ) {
     val key: String get() = (if (isClip) "clip-" else "post-") + id
     val collectionItem: CollectionItemRequestDto
@@ -105,7 +112,8 @@ fun ReelDto.toTile(): MediaTile = MediaTile(
     imageUrl = thumbnailUrl,
     text = caption.orEmpty(),
     author = author.username,
-    views = viewCount
+    views = viewCount.takeIf { state == ClipState.READY },
+    clipState = state
 )
 
 /** The post or clip a saved item wraps; null when the content is gone. */
@@ -178,6 +186,27 @@ fun MediaTileView(
                     .padding(3.dp)
                     .size(14.dp)
             )
+        }
+        if (tile.clipState != ClipState.READY) {
+            val failed = tile.clipState == ClipState.FAILED
+            Column(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).padding(ZolieSpacing.sm),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (failed) {
+                    Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                }
+                Text(
+                    text = stringResource(if (failed) R.string.video_tile_failed else R.string.video_tile_processing),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = ZolieSpacing.xs)
+                )
+            }
         }
         if (tile.views != null) {
             Row(

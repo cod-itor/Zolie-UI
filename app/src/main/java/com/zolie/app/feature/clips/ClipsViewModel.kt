@@ -18,6 +18,7 @@ import com.zolie.app.feature.people.PeopleViewModel
 import com.zolie.app.feature.people.alsoSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +56,7 @@ class ClipsViewModel(
     private val toggles = OptimisticToggles<String>(viewModelScope)
     private val buffer = WatchBuffer()
     private val relinked = mutableSetOf<String>()
+    private var waiting: Job? = null
 
     init {
         clips.refresh()
@@ -68,6 +70,15 @@ class ClipsViewModel(
                     } else {
                         it.copy(likeCount = stats.likeCount.toInt(), commentCount = stats.commentCount.toInt())
                     }
+                }
+            }
+        }
+        viewModelScope.launch {
+            events.filterIsInstance<RealtimeEvent.ReelStatus>().collect { event ->
+                when {
+                    pagers.values.any { pager -> pager.items.any { it.id == event.reelId } } -> relink(event.reelId)
+                    // My first clip replaces "No Clips yet"; a feed being watched is left alone.
+                    clips.items.isEmpty() -> clips.refresh()
                 }
             }
         }
@@ -90,7 +101,18 @@ class ClipsViewModel(
 
     fun onClipShown(id: String) {
         if (signedIn) watchClip(id)
+        waiting?.cancel()
+        if (stateOf(id) != ClipState.PROCESSING) return
+        // The live "ready" event can be missed, so the clip on screen is also asked about.
+        waiting = viewModelScope.launch {
+            while (stateOf(id) == ClipState.PROCESSING) {
+                delay(PROCESSING_POLL_MS)
+                (repository.clip(id) as? ApiResult.Success)?.let { applyFresh(it.data) }
+            }
+        }
     }
+
+    private fun stateOf(id: String): ClipState? = clips.items.firstOrNull { it.id == id }?.state
 
     fun onWatched(id: String, ms: Long) {
         if (signedIn) buffer.add(id, ms)
@@ -186,12 +208,18 @@ class ClipsViewModel(
 
     private suspend fun relink(id: String) {
         when (val result = repository.clip(id)) {
-            is ApiResult.Success -> {
-                change(id) { it.copy(videoUrl = result.data.videoUrl, thumbnailUrl = result.data.thumbnailUrl) }
-                linkVersions[id] = (linkVersions[id] ?: 0) + 1
-            }
-            is ApiResult.Failure -> failedClips[id] = true
+            is ApiResult.Success -> applyFresh(result.data)
+            is ApiResult.Failure -> if (stateOf(id) == ClipState.READY) failedClips[id] = true
         }
+    }
+
+    private fun applyFresh(fresh: ReelDto) {
+        change(fresh.id) {
+            it.copy(
+                status = fresh.status, videoUrl = fresh.videoUrl, thumbnailUrl = fresh.thumbnailUrl, durationMs = fresh.durationMs
+            )
+        }
+        linkVersions[fresh.id] = (linkVersions[fresh.id] ?: 0) + 1
     }
 
     private suspend fun load(feed: String, cursor: String?): ApiResult<CursorPageDto<ReelDto>> {
@@ -217,6 +245,7 @@ class ClipsViewModel(
 
     private companion object {
         const val FLUSH_MS = 15_000L
+        const val PROCESSING_POLL_MS = 5_000L
     }
 }
 

@@ -411,14 +411,12 @@
     <string name="composer_title">New post</string>
     <string name="composer_publish">Post</string>
     <string name="composer_type_text">Text</string>
-    <string name="composer_type_photo">Photo</string>
+    <string name="composer_type_photo">Photo/video</string>
     <string name="composer_type_poll">Poll</string>
     <string name="composer_caption_hint">What\'s happening around you?</string>
-    <string name="composer_change_photo">Change photo</string>
     <string name="composer_poll_option_hint">Option %1$d</string>
     <string name="composer_poll_add_option">Add option</string>
     <string name="composer_place_label">Tag a place (optional)</string>
-    <string name="composer_posted_toast">Post shared to Zolie</string>
     <string name="composer_error_poll_options">Add at least 2 poll options.</string>
     <string name="comments_title">Comments</string>
     <string name="comments_empty">No comments yet. Start the conversation!</string>

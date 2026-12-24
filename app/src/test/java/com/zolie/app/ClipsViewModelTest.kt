@@ -7,8 +7,10 @@ import com.zolie.app.core.network.dto.LikeResponseDto
 import com.zolie.app.core.network.dto.ReelViewDto
 import com.zolie.app.core.network.dto.ReelViewsRequestDto
 import com.zolie.app.core.realtime.RealtimeEvent
+import com.zolie.app.feature.clips.ClipState
 import com.zolie.app.feature.clips.ClipsRepository
 import com.zolie.app.feature.clips.ClipsViewModel
+import com.zolie.app.feature.clips.state
 import com.zolie.app.feature.people.PeopleMessage
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -207,5 +209,55 @@ class ClipsViewModelTest {
         assertEquals(42, vm.first().likeCount)
         assertEquals(7, vm.first().commentCount)
         assertEquals(listOf("🔥"), vm.topReactions["a"])
+    }
+
+    /** A clip that is still being prepared, then whatever getReel answers. */
+    private fun processing(then: String) {
+        fake.on("feed") { testPage(testReel("a", status = "processing", videoUrl = null)) }
+        fake.on("getReel") { testReel("a", status = then) }
+    }
+
+    @Test
+    fun aProcessingClipBecomesReadyFromTheLiveEvent() = clipsTest {
+        processing(then = "ready")
+        val vm = create()
+        assertEquals(ClipState.PROCESSING, vm.first().state)
+
+        events.emit(RealtimeEvent.ReelStatus("a", "ready"))
+        runCurrent()
+
+        assertEquals(ClipState.READY, vm.first().state)
+        assertEquals("https://video/a", vm.first().videoUrl)
+    }
+
+    @Test
+    fun aShownProcessingClipIsPolledUntilItIsReady() = clipsTest {
+        processing(then = "processing")
+        val vm = create()
+        vm.onClipShown("a")
+
+        advanceTimeBy(5_001)
+        assertEquals(ClipState.PROCESSING, vm.first().state)
+        fake.on("getReel") { testReel("a", status = "ready") }
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ClipState.READY, vm.first().state)
+        advanceTimeBy(30_000)
+
+        assertEquals(2, fake.callsTo("getReel").size)
+    }
+
+    @Test
+    fun aClipThatCouldNotBePreparedStaysFailedAndIsNotPolledAgain() = clipsTest {
+        processing(then = "failed")
+        val vm = create()
+        vm.onClipShown("a")
+
+        advanceTimeBy(5_001)
+        assertEquals(ClipState.FAILED, vm.first().state)
+        advanceTimeBy(30_000)
+
+        assertEquals(ClipState.FAILED, vm.first().state)
+        assertEquals(1, fake.callsTo("getReel").size)
     }
 }

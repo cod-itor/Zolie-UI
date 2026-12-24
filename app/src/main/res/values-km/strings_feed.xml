@@ -14,7 +14,7 @@
     <string name="feed_a11y_unsave">ដកចេញពីការរក្សាទុក</string>
     <string name="feed_a11y_verified">បានផ្ទៀងផ្ទាត់</string>
     <string name="feed_a11y_your_vote">ការបោះឆ្នោតរបស់អ្នក</string>
-    <string name="feed_add_photos">បន្ថែមរូបថត</string>
+    <string name="feed_add_photos">បន្ថែមរូបថត ឬវីដេអូ</string>
     <string name="feed_all">ទាំងអស់</string>
     <string name="feed_allow_comments">អនុញ្ញាតឱ្យបញ្ចេញមតិ</string>
     <string name="feed_alt_hint">ពិពណ៌នារូបថតនេះសម្រាប់អ្នកដែលមើលមិនឃើញ</string>
@@ -30,11 +30,11 @@
     <string name="feed_comment_sign_in">ចូលគណនីដើម្បីបញ្ចេញមតិ</string>
     <string name="feed_comments_off">ការបញ្ចេញមតិត្រូវបានបិទសម្រាប់ប្រកាសនេះ។</string>
     <string name="feed_comments_review">ត្រូវពិនិត្យ (%1$d)</string>
-    <string name="feed_composer_error_photo">សូមបន្ថែមរូបថតយ៉ាងតិចមួយ។</string>
+    <string name="feed_composer_error_photo">សូមបន្ថែមរូបថត ឬវីដេអូយ៉ាងតិចមួយ។</string>
     <string name="feed_composer_error_question">សូមសរសេរសំណួរសម្រាប់ការបោះឆ្នោត។</string>
     <string name="feed_composer_error_same_options">ជម្រើសនីមួយៗត្រូវតែខុសគ្នា។</string>
     <string name="feed_composer_error_text">សូមសរសេរអ្វីមួយជាមុនសិន។</string>
-    <string name="feed_composer_error_upload_failed">រូបថតមួយមិនបានបង្ហោះទេ។ សូមព្យាយាមម្តងទៀត ឬដកវាចេញ។</string>
+    <string name="feed_composer_error_upload_failed">រូបថត ឬវីដេអូមួយមិនបានបង្ហោះទេ។ សូមព្យាយាមម្តងទៀត ឬដកវាចេញ។</string>
     <string name="feed_composer_error_uploading">សូមរង់ចាំរូបថតបង្ហោះចប់សិន។</string>
     <string name="feed_countdown_ended">ដល់ម៉ោងហើយ! 🎉</string>
     <string name="feed_create_first">បង្កើតប្រកាស</string>
@@ -131,8 +131,8 @@
     <string name="feed_menu_reactions">មើលប្រតិកម្ម</string>
     <string name="feed_menu_unpin">ដកខ្ទាស់ពីប្រវត្តិរូប</string>
     <string name="feed_no_app">គ្មានកម្មវិធីលើទូរស័ព្ទនេះអាចបើកវាបានទេ។</string>
-    <string name="feed_photo_count">រូបថត %1$d ក្នុងចំណោម %2$d</string>
-    <string name="feed_pick_photos">ជ្រើសរើសរូបថត</string>
+    <string name="feed_photo_count">រូបថត និងវីដេអូ %1$d ក្នុងចំណោម %2$d</string>
+    <string name="feed_pick_photos">ជ្រើសរើសរូបថត ឬវីដេអូ</string>
     <string name="feed_pin_comment">ខ្ទាស់មតិ</string>
     <string name="feed_pinned">បានខ្ទាស់</string>
     <string name="feed_pinned_toast">បានខ្ទាស់លើប្រវត្តិរូបរបស់អ្នក</string>
@@ -226,7 +226,6 @@
     <string name="feed_story_see_answers">មើលចម្លើយ</string>
     <string name="feed_story_share">ចែករំលែក</string>
     <string name="feed_story_shared">បានចែករំលែកស្តូរី</string>
-    <string name="feed_story_shared_close_friends">បានចែករំលែកជាមួយមិត្តជិតស្និទ្ធ</string>
     <string name="feed_story_slider_average">មធ្យម៖ %1$d%%</string>
     <string name="feed_story_text_hint">ចុចដើម្បីសរសេរ…</string>
     <string name="feed_story_viewers">អ្នកបានមើល</string>

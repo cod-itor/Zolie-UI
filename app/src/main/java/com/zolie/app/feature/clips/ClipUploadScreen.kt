@@ -21,15 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -62,9 +59,8 @@ import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
-import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.feature.media.videoUploads
 import com.zolie.app.feature.people.ConfirmDialog
-import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.MessageEffect
 import com.zolie.app.feature.people.PeopleScaffold
 import com.zolie.app.feature.people.PillTabs
@@ -72,27 +68,31 @@ import com.zolie.app.feature.people.PillTabs
 @Composable
 fun ClipUploadScreen(soundId: String?, container: AppContainer, onBack: () -> Unit) {
     val context = LocalContext.current
-    val host = LocalPeopleHost.current
     val viewModel = viewModel {
-        ClipUploadViewModel(soundId, container.clipUploader(context), container.clipsRepository(), container.realtime.events)
+        ClipUploadViewModel(soundId, container.videoUploads(context), container.clipsRepository(), container.realtime.events, container.uploadCenter)
     }
     MessageEffect(viewModel)
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.pick(uri)
+        if (uri != null) viewModel.pick(uri.toString())
     }
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
     val step = viewModel.step
-    val unsaved = step == ClipUploadStep.Edit || step == ClipUploadStep.Uploading
-    val leave = { if (unsaved) confirmLeave = true else onBack() }
-    BackHandler(enabled = unsaved) { confirmLeave = true }
+    val leave = {
+        when (step) {
+            ClipUploadStep.PICK -> onBack()
+            ClipUploadStep.TRIM -> confirmLeave = true
+            ClipUploadStep.DETAILS -> viewModel.backToTrim()
+        }
+    }
+    BackHandler(enabled = step != ClipUploadStep.PICK, onBack = leave)
 
     PeopleScaffold(title = stringResource(R.string.people_clip_new), onBack = leave) {
         when (step) {
-            ClipUploadStep.Pick -> StatusPage(
+            ClipUploadStep.PICK -> StatusPage(
                 Icons.Outlined.VideoLibrary,
                 title = stringResource(R.string.people_upload_pick_title),
-                body = viewModel.problem?.let { stringResource(it.message()) } ?: stringResource(R.string.people_upload_pick_body),
+                body = viewModel.problem?.let { stringResource(it.messageResId) } ?: stringResource(R.string.people_upload_pick_body),
                 bodyIsError = viewModel.problem != null
             ) {
                 SoundNote(viewModel)
@@ -100,48 +100,8 @@ fun ClipUploadScreen(soundId: String?, container: AppContainer, onBack: () -> Un
                     stringResource(R.string.people_upload_choose), pick, loading = viewModel.isReading, modifier = Modifier.fillMaxWidth()
                 )
             }
-            ClipUploadStep.Edit -> EditStep(viewModel, onChange = pick)
-            ClipUploadStep.Uploading -> StatusPage(
-                icon = null, title = stringResource(R.string.people_uploading), body = stringResource(R.string.people_uploading_body)
-            ) {
-                LinearProgressIndicator(
-                    progress = { viewModel.progress },
-                    color = ZolieTheme.colors.brandPrimary,
-                    trackColor = ZolieTheme.colors.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(ZolieSpacing.lg))
-                ZolieButton(
-                    stringResource(R.string.action_cancel), viewModel::cancelUpload,
-                    style = ZolieButtonStyle.Outline, modifier = Modifier.fillMaxWidth()
-                )
-            }
-            is ClipUploadStep.Processing -> StatusPage(
-                icon = null, title = stringResource(R.string.people_processing), body = stringResource(R.string.people_processing_body)
-            ) {
-                ZolieButton(
-                    stringResource(R.string.people_done), onBack, style = ZolieButtonStyle.Tonal, modifier = Modifier.fillMaxWidth()
-                )
-            }
-            is ClipUploadStep.Ready -> StatusPage(
-                Icons.Outlined.CheckCircle,
-                title = stringResource(R.string.people_clip_ready), body = stringResource(R.string.people_clip_ready_body)
-            ) {
-                ZolieButton(
-                    stringResource(R.string.people_clip_watch),
-                    onClick = {
-                        onBack()
-                        host.openClip(step.clipId)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            ClipUploadStep.Failed -> StatusPage(
-                Icons.Outlined.ErrorOutline,
-                title = stringResource(R.string.people_clip_process_failed), body = stringResource(R.string.people_clip_process_failed_body)
-            ) {
-                ZolieButton(stringResource(R.string.people_upload_choose), viewModel::startOver, modifier = Modifier.fillMaxWidth())
-            }
+            ClipUploadStep.TRIM -> TrimStep(viewModel, onChange = pick)
+            ClipUploadStep.DETAILS -> DetailsStep(viewModel, onShare = { viewModel.share(onBack) })
         }
     }
     if (confirmLeave) {
@@ -155,16 +115,9 @@ fun ClipUploadScreen(soundId: String?, container: AppContainer, onBack: () -> Un
     }
 }
 
-private fun ClipFileProblem.message(): Int = when (this) {
-    ClipFileProblem.NOT_VIDEO -> R.string.people_upload_not_video
-    ClipFileProblem.TOO_LARGE -> R.string.people_upload_too_large
-    ClipFileProblem.TOO_SHORT -> R.string.people_upload_too_short
-}
-
 @Composable
-private fun EditStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
+private fun TrimStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
     val colors = ZolieTheme.colors
-    val context = LocalContext.current
     val clip = viewModel.clip ?: return
     val trim = viewModel.trim
     val sliderColors = SliderDefaults.colors(
@@ -176,20 +129,20 @@ private fun EditStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
         ) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Box(
-                    Modifier.width(132.dp).aspectRatio(9f / 16f).clip(RoundedCornerShape(ZolieRadius.lg)).background(Color.Black)
-                ) {
-                    viewModel.cover?.let {
-                        Image(
-                            it.asImageBitmap(), contentDescription = stringResource(R.string.people_cover),
-                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
+                CoverPreview(viewModel, Modifier.width(132.dp))
                 Spacer(Modifier.width(ZolieSpacing.lg))
                 Column {
                     SoundNote(viewModel)
-                    ZolieButton(stringResource(R.string.people_upload_change), onChange, style = ZolieButtonStyle.Tonal)
+                    ZolieButton(
+                        stringResource(R.string.people_upload_change), onChange,
+                        style = ZolieButtonStyle.Tonal, loading = viewModel.isReading
+                    )
+                    viewModel.problem?.let {
+                        Text(
+                            stringResource(it.messageResId), style = MaterialTheme.typography.bodySmall, color = colors.statusError,
+                            modifier = Modifier.padding(top = ZolieSpacing.sm)
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(ZolieSpacing.sm))
@@ -201,11 +154,21 @@ private fun EditStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
                 onValueChange = { viewModel.onTrimChange(it.start.toInt(), it.endInclusive.toInt()) },
                 valueRange = 0f..clip.durationMs.toFloat(),
                 colors = sliderColors,
-                modifier = Modifier.semantics { contentDescription = trimLabel }
+                // Handles start at the screen edge, where a drag would otherwise be taken as "back".
+                modifier = Modifier.systemGestureExclusion().semantics { contentDescription = trimLabel }
             )
+            val tooLong = clip.durationMs > CLIP_MAX_MS
             Text(
-                stringResource(R.string.people_trim_hint), style = MaterialTheme.typography.bodySmall, color = colors.textTertiary
+                if (tooLong) stringResource(R.string.video_trim_needed, CLIP_MAX_MS / 1_000) else stringResource(R.string.people_trim_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (tooLong) colors.textPrimary else colors.textTertiary
             )
+
+            if (clip.isHdr) {
+                Text(
+                    stringResource(R.string.video_hdr_note), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary
+                )
+            }
 
             val coverLabel = stringResource(R.string.people_cover)
             SliderLabel(coverLabel, clipTime(trim.coverMs))
@@ -214,9 +177,25 @@ private fun EditStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
                 onValueChange = { viewModel.onCoverChange(it.toInt()) },
                 valueRange = trim.startMs.toFloat()..trim.endMs.toFloat(),
                 colors = sliderColors,
-                modifier = Modifier.semantics { contentDescription = coverLabel }
+                modifier = Modifier.systemGestureExclusion().semantics { contentDescription = coverLabel }
             )
+        }
+        ZolieButton(
+            stringResource(R.string.video_next), viewModel::next, enabled = !viewModel.isReading,
+            modifier = Modifier.fillMaxWidth().padding(ZolieSpacing.lg)
+        )
+    }
+}
 
+@Composable
+private fun DetailsStep(viewModel: ClipUploadViewModel, onShare: () -> Unit) {
+    val colors = ZolieTheme.colors
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ZolieSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
+        ) {
+            CoverPreview(viewModel, Modifier.width(96.dp))
             ZolieTextField(
                 value = viewModel.caption,
                 onValueChange = viewModel::onCaptionChange,
@@ -239,14 +218,20 @@ private fun EditStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
                 onSelect = { viewModel.visibility = it }
             )
         }
-        Column(Modifier.padding(ZolieSpacing.lg)) {
-            viewModel.error?.let {
-                Text(
-                    it.resolveMessage(context), style = MaterialTheme.typography.bodySmall, color = colors.statusError,
-                    modifier = Modifier.padding(bottom = ZolieSpacing.sm)
-                )
-            }
-            ZolieButton(stringResource(R.string.people_clip_publish), viewModel::publish, modifier = Modifier.fillMaxWidth())
+        ZolieButton(
+            stringResource(R.string.people_clip_publish), onShare, modifier = Modifier.fillMaxWidth().padding(ZolieSpacing.lg)
+        )
+    }
+}
+
+@Composable
+private fun CoverPreview(viewModel: ClipUploadViewModel, modifier: Modifier) {
+    Box(modifier.aspectRatio(9f / 16f).clip(RoundedCornerShape(ZolieRadius.lg)).background(Color.Black)) {
+        viewModel.cover?.let {
+            Image(
+                it.asImageBitmap(), contentDescription = stringResource(R.string.people_cover),
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -271,7 +256,7 @@ private fun SoundNote(viewModel: ClipUploadViewModel) {
 
 @Composable
 private fun StatusPage(
-    icon: ImageVector?,
+    icon: ImageVector,
     title: String,
     body: String,
     bodyIsError: Boolean = false,
@@ -283,11 +268,7 @@ private fun StatusPage(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = colors.brandPrimary, modifier = Modifier.size(56.dp))
-        } else {
-            CircularProgressIndicator(color = colors.brandPrimary, modifier = Modifier.size(44.dp))
-        }
+        Icon(icon, null, tint = colors.brandPrimary, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(ZolieSpacing.lg))
         Text(title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(ZolieSpacing.sm))
