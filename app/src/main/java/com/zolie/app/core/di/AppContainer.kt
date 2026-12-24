@@ -42,9 +42,9 @@ import com.zolie.app.core.push.PushRouter
 import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
 import com.zolie.app.feature.home.GreetingGate
-import com.zolie.app.feature.home.NoGreetingGate
 import com.zolie.app.feature.media.UploadCenter
 import com.zolie.app.feature.profile.ProfileRepository
+import com.zolie.app.feature.today.TodayIntroGate
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -99,8 +99,10 @@ class AppContainer(context: Context) {
         json = json
     )
 
-    /** Set to the Cambodia Today intro gate when that feature is merged. */
-    var greetingGate: GreetingGate = NoGreetingGate
+    /** The daily greeting waits until the Cambodia Today intro is closed. */
+    val greetingGate: GreetingGate = object : GreetingGate {
+        override val blocking = TodayIntroGate.blocking
+    }
 
     val networkMonitor: NetworkMonitor = NetworkMonitor(appContext, listOf(apiClient, uploadClient)) { realtime.reconnectNow() }
         .also { it.start() }

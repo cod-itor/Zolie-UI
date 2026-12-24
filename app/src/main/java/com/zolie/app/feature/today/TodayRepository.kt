@@ -18,7 +18,7 @@ interface TodayRepository {
 
 object TodayFlags {
     /** SAMPLE DATA: set to false once GET /today is live. Release builds always use the server. */
-    private const val SAMPLE_DATA_IN_DEBUG = true
+    private const val SAMPLE_DATA_IN_DEBUG = false
 
     val useSampleData: Boolean get() = BuildConfig.DEBUG && SAMPLE_DATA_IN_DEBUG
 }
