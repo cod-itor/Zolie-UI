@@ -1,56 +1,71 @@
 package com.zolie.app.core.designsystem.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.ExperimentalFoundationApi
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
-import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.R
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.ui.rememberAnimationsOff
+import com.zolie.app.core.ui.rememberPopScale
+import kotlinx.coroutines.launch
 
 val ZOLIE_REACTIONS: List<String> = listOf("🙏", "💜", "😂", "🔥", "👏", "😍", "😮")
 
-@OptIn(ExperimentalFoundationApi::class)
+private val PILL_PADDING = 12.dp
+
+/** Tap to like. Hold for the reaction tray, then slide to an emoji and let go, or lift and tap one. */
 @Composable
 fun ReactionPillWithPicker(
     likedByMe: Boolean,
@@ -64,11 +79,18 @@ fun ReactionPillWithPicker(
 ) {
     val colors = ZolieTheme.colors
     val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     val density = LocalDensity.current
-    var showTray by remember { mutableStateOf(false) }
+    val screenWidth = LocalWindowInfo.current.containerSize.width
+    val topInset = WindowInsets.statusBars.getTop(density)
+    val animationsOff = rememberAnimationsOff()
+    val scope = rememberCoroutineScope()
+    val interactions = remember { MutableInteractionSource() }
+    val tray = remember { ReactionTrayState() }
+    val button = remember { ButtonPlace() }
 
     val activeEmoji = myReaction ?: if (likedByMe) "💜" else null
-    val pop = com.zolie.app.core.ui.rememberPopScale(activeEmoji)
+    val pop = rememberPopScale(activeEmoji)
     val displayEmojis = remember(activeEmoji, topReactions) {
         buildList {
             if (activeEmoji != null) add(activeEmoji)
@@ -76,9 +98,102 @@ fun ReactionPillWithPicker(
         }
     }
 
+    val quickToggle by rememberUpdatedState {
+        if (activeEmoji == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onQuickToggle()
+    }
+    val select by rememberUpdatedState { index: Int ->
+        val emoji = ZOLIE_REACTIONS[index]
+        val apply = onSelectReaction
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        // Choosing the current reaction takes it back, so nothing flies to the button.
+        tray.select(index, fly = !animationsOff && emoji != activeEmoji) { apply(emoji) }
+    }
+    val openTray by rememberUpdatedState { dragging: Boolean ->
+        button.coordinates?.takeIf { it.isAttached }?.let { place ->
+            val at = place.positionInWindow()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            with(density) {
+                ReactionTrayLayout.place(
+                    anchorLeft = at.x,
+                    anchorTop = at.y,
+                    anchorWidth = place.size.width.toFloat(),
+                    anchorHeight = place.size.height.toFloat(),
+                    screenWidth = screenWidth.toFloat(),
+                    topInset = topInset.toFloat(),
+                    count = ZOLIE_REACTIONS.size,
+                    maxSlot = 48.dp.toPx(),
+                    height = 56.dp.toPx(),
+                    padding = 4.dp.toPx(),
+                    margin = 8.dp.toPx(),
+                    gap = 8.dp.toPx(),
+                    headroom = 72.dp.toPx(),
+                    targetInset = PILL_PADDING.toPx() + PILL_EMOJI_SIZE.toPx() * 0.6f
+                )
+            }.also { tray.open(it, dragging) }
+        }
+    }
+    val reactLabel = stringResource(R.string.reaction_a11y_react)
+
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
+                .onGloballyPositioned { button.coordinates = it }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume()
+                        val press = PressInteraction.Press(down.position)
+                        scope.launch { interactions.emit(press) }
+                        val gesture = ReactionGesture(viewConfiguration.touchSlop, TRAY_HOVER_SLOP.toPx())
+                        var done = false
+                        try {
+                            val held = try {
+                                withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                                    waitForUpOrCancellation()?.let {
+                                        it.consume()
+                                        if (gesture.release() == ReactionRelease.Tap) quickToggle()
+                                    }
+                                }
+                                false
+                            } catch (_: PointerEventTimeoutCancellationException) {
+                                true
+                            }
+                            val layout = if (held) openTray(true) else null
+                            if (layout == null) {
+                                done = true
+                                return@awaitEachGesture
+                            }
+                            fun toOverlay(local: Offset): Offset {
+                                val window = button.coordinates?.takeIf { it.isAttached }?.localToWindow(local) ?: local
+                                return Offset(window.x, window.y - layout.overlayTop)
+                            }
+                            val start = toOverlay(down.position)
+                            gesture.longPress(layout, start.x, start.y)
+                            val release = trackReactionDrag(down.id, gesture, ::toOverlay) {
+                                tray.hovered = it
+                                if (it != ReactionTrayLayout.NONE) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                            done = true
+                            when (release) {
+                                is ReactionRelease.Select -> select(release.index)
+                                ReactionRelease.KeepOpen -> tray.keepOpen()
+                                else -> tray.close()
+                            }
+                        } finally {
+                            if (!done) tray.close()
+                            scope.launch { interactions.emit(PressInteraction.Release(press)) }
+                        }
+                    }
+                }
+                .onActivateKey { quickToggle() }
+                .focusable(interactionSource = interactions)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    onClick(accessibilityLabel) { quickToggle(); true }
+                    onLongClick(reactLabel) { openTray(false) != null }
+                    customActions = listOf(CustomAccessibilityAction(reactLabel) { openTray(false) != null })
+                }
                 .graphicsLayer {
                     scaleX = pop
                     scaleY = pop
@@ -90,19 +205,8 @@ fun ReactionPillWithPicker(
                     color = if (activeEmoji != null) colors.brandPrimary.copy(alpha = 0.45f) else colors.borderSubtle,
                     shape = CircleShape
                 )
-                .combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = accessibilityLabel,
-                    onClick = {
-                        if (activeEmoji == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onQuickToggle()
-                    },
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showTray = true
-                    }
-                )
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .indication(interactions, LocalIndication.current)
+                .padding(horizontal = PILL_PADDING, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (displayEmojis.isEmpty()) {
@@ -115,7 +219,7 @@ fun ReactionPillWithPicker(
             } else {
                 Text(
                     text = displayEmojis.joinToString(""),
-                    fontSize = 15.sp
+                    fontSize = PILL_EMOJI_SIZE
                 )
             }
             if (count != null && count > 0) {
@@ -128,64 +232,13 @@ fun ReactionPillWithPicker(
             }
         }
 
-        if (showTray) {
-            val yOffsetPx = with(density) { (-62).dp.roundToPx() }
-            Popup(
-                alignment = Alignment.TopStart,
-                offset = IntOffset(0, yOffsetPx),
-                onDismissRequest = { showTray = false },
-                properties = PopupProperties(focusable = true)
-            ) {
-                AnimatedVisibility(
-                    visible = true,
-                    enter = scaleIn(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        )
-                    ) + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = colors.surfaceDefault,
-                        shadowElevation = 8.dp,
-                        modifier = Modifier
-                            .border(1.dp, colors.borderDefault, CircleShape)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = ZolieSpacing.sm, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ZOLIE_REACTIONS.forEach { emoji ->
-                                val selected = activeEmoji == emoji
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (selected) colors.brandPrimaryContainer else colors.surfaceDefault
-                                        )
-                                        .clickable {
-                                            showTray = false
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onSelectReaction(emoji)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = emoji,
-                                        fontSize = if (selected) 23.sp else 21.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        ReactionTrayPopup(tray, ZOLIE_REACTIONS, activeEmoji) { select(it) }
     }
+}
+
+/** Not state: only read when a gesture needs it, so scrolling a list doesn't recompose the buttons. */
+private class ButtonPlace {
+    var coordinates: LayoutCoordinates? = null
 }
 
 private fun formatCompactCount(count: Int): String = when {
