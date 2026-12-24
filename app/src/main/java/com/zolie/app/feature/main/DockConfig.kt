@@ -11,21 +11,19 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -36,14 +34,14 @@ enum class DockItem(
     val unselectedIcon: ImageVector,
     val tab: MainTab? = null
 ) {
-    HOME(R.string.tab_home, Icons.Filled.Home, Icons.Outlined.Home, MainTab.HOME),
-    CLIPS(R.string.tab_clips, Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary, MainTab.CLIPS),
-    SNEH(R.string.tab_sneh, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder, MainTab.SNEH),
-    EXPLORE(R.string.dock_explore, Icons.Filled.Explore, Icons.Outlined.Explore),
-    MESSAGES(R.string.dock_messages, Icons.Filled.ChatBubble, Icons.Outlined.ChatBubbleOutline),
-    NOTIFICATIONS(R.string.dock_notifications, Icons.Filled.Notifications, Icons.Outlined.NotificationsNone),
-    EVENTS(R.string.dock_events, Icons.Filled.Event, Icons.Outlined.Event),
-    ME(R.string.tab_me, Icons.Filled.Person, Icons.Outlined.PersonOutline, MainTab.ME)
+    HOME(R.string.tab_home, ZolieIcons.HomeFilled, ZolieIcons.Home, MainTab.HOME),
+    CLIPS(R.string.tab_clips, ZolieIcons.VideoLibraryFilled, ZolieIcons.VideoLibrary, MainTab.CLIPS),
+    SNEH(R.string.tab_sneh, ZolieIcons.FavoriteFilled, ZolieIcons.Favorite, MainTab.SNEH),
+    EXPLORE(R.string.dock_explore, ZolieIcons.ExploreFilled, ZolieIcons.Explore),
+    MESSAGES(R.string.dock_messages, ZolieIcons.ChatBubbleFilled, ZolieIcons.ChatBubble),
+    NOTIFICATIONS(R.string.dock_notifications, ZolieIcons.NotificationsFilled, ZolieIcons.Notifications),
+    EVENTS(R.string.dock_events, ZolieIcons.EventFilled, ZolieIcons.Event),
+    ME(R.string.tab_me, ZolieIcons.PersonFilled, ZolieIcons.Person, MainTab.ME)
 }
 
 enum class DockProblem { FULL, TOO_FEW, LOCKED, NOT_AVAILABLE }
@@ -114,11 +112,19 @@ class DockStore(context: Context) {
         store.edit { it[ITEMS] = DockRules.encode(items) }
     }
 
+    /** Swiping sideways between tabs; on unless the person turns it off. */
+    val swipeTabs: Flow<Boolean> = store.data.map { it[SWIPE_TABS] ?: true }
+
+    suspend fun setSwipeTabs(on: Boolean) {
+        store.edit { it[SWIPE_TABS] = on }
+    }
+
     suspend fun reset() {
         store.edit { it.remove(ITEMS) }
     }
 
     private companion object {
         val ITEMS = stringPreferencesKey("items")
+        val SWIPE_TABS = booleanPreferencesKey("swipe_tabs")
     }
 }

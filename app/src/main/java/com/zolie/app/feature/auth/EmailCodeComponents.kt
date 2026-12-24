@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.auth.EmailCodeTicket
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -372,7 +372,7 @@ internal fun EmailCodeInfoBanner(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+            imageVector = ZolieIcons.Help,
             contentDescription = null,
             tint = colors.textPrimary,
             modifier = Modifier.size(20.dp)

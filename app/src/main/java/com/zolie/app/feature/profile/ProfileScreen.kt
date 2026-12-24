@@ -1,10 +1,10 @@
 package com.zolie.app.feature.profile
 
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,15 +25,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridOn
-import androidx.compose.material.icons.outlined.PersonAddAlt
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,6 +62,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -82,6 +80,7 @@ import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.toUiState
 import com.zolie.app.feature.people.AddToCollectionSheet
 import com.zolie.app.feature.people.CollectionNameDialog
@@ -95,18 +94,24 @@ import com.zolie.app.feature.people.NewCollectionRow
 import com.zolie.app.feature.people.PagerErrorEffect
 import com.zolie.app.feature.people.PeopleRepository
 import com.zolie.app.feature.people.PeopleViewModel
-import com.zolie.app.feature.people.followFeedSync
 import com.zolie.app.feature.people.PillTabs
+import com.zolie.app.feature.people.ProfileBarButton
 import com.zolie.app.feature.people.ProfileContentRepository
 import com.zolie.app.feature.people.ProfileHeader
+import com.zolie.app.feature.people.ProfileHero
+import com.zolie.app.feature.people.ProfileTabs
+import com.zolie.app.feature.people.ProfileTopBar
 import com.zolie.app.feature.people.UserRowsSkeleton
 import com.zolie.app.feature.people.emptySpec
+import com.zolie.app.feature.people.followFeedSync
 import com.zolie.app.feature.people.fullWidthItem
 import com.zolie.app.feature.people.isCoveringShell
 import com.zolie.app.feature.people.key
 import com.zolie.app.feature.people.mediaGrid
 import com.zolie.app.feature.people.peopleRepository
 import com.zolie.app.feature.people.profileContentRepository
+import com.zolie.app.feature.people.rememberHeroProgress
+import com.zolie.app.feature.people.rememberTabsPinned
 import com.zolie.app.feature.people.shareText
 import com.zolie.app.feature.people.toHeader
 import com.zolie.app.feature.people.toTile
@@ -223,7 +228,7 @@ fun ProfileScreen(
     val colors = ZolieTheme.colors
     if (me == null) {
         ZolieEmptyState(
-            icon = Icons.Outlined.PersonOutline,
+            icon = ZolieIcons.Person,
             title = stringResource(R.string.me_guest_title),
             subtitle = stringResource(R.string.me_guest_body),
             actionLabel = stringResource(R.string.welcome_log_in),
@@ -279,38 +284,41 @@ fun ProfileScreen(
     }
     if (pager != null) LoadMoreEffect(gridState, pager)
 
-    val noPosts = emptySpec(Icons.Outlined.GridOn, R.string.profile_new_title, R.string.profile_new_body)
+    val noPosts = emptySpec(ZolieIcons.GridOn, R.string.profile_new_title, R.string.profile_new_body)
     val noClips = EmptySpec(
-        icon = Icons.Outlined.VideoLibrary,
+        icon = ZolieIcons.VideoLibrary,
         title = stringResource(R.string.people_my_no_clips_title),
         subtitle = stringResource(R.string.people_my_no_clips_body),
         actionLabel = stringResource(R.string.people_clip_new),
         onAction = { host.openClipUpload() }
     )
-    val noSaved = emptySpec(Icons.Outlined.BookmarkBorder, R.string.people_saved_empty_title, R.string.people_saved_empty_body)
+    val noSaved = emptySpec(ZolieIcons.Bookmark, R.string.people_saved_empty_title, R.string.people_saved_empty_body)
     val shareMessage = stringResource(R.string.profile_share_text, me.username)
 
-    Column(modifier.fillMaxSize().background(colors.surfaceBackground).statusBarsPadding()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = ZolieSpacing.lg, end = ZolieSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                me.username, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = host::openSuggested) {
-                Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.people_suggested_title), tint = colors.iconDefault)
-            }
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = colors.iconDefault)
-            }
-        }
+    var pull by remember { mutableFloatStateOf(0f) }
+    var refreshingHeader by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val tabs = listOf(
+        MyProfileTab.POSTS to stringResource(R.string.profile_posts),
+        MyProfileTab.CLIPS to stringResource(R.string.tab_clips),
+        MyProfileTab.SAVED to stringResource(R.string.people_tab_saved),
+        MyProfileTab.COLLECTIONS to stringResource(R.string.people_tab_collections)
+    )
+    Box(modifier.fillMaxSize().background(colors.surfaceBackground)) {
         ZoliePullRefresh(
-            isRefreshing = pager?.isRefreshing == true,
+            isRefreshing = pager?.isRefreshing == true || refreshingHeader,
             failed = pager?.refreshFailed == true,
-            onRefresh = { viewModel.refresh(tab) },
-            modifier = Modifier.weight(1f)
+            onRefresh = {
+                viewModel.refresh(tab)
+                viewModel.loadRequests()
+                refreshingHeader = true
+                scope.launch {
+                    container.sessionManager.refreshSession()
+                    refreshingHeader = false
+                }
+            },
+            onPullOffset = { pull = it },
+            modifier = Modifier.fillMaxSize()
         ) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -321,8 +329,9 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 fullWidthItem("header") {
-                    ProfileHeader(
+                    ProfileHero(
                         data = me.toHeader(),
+                        pullPx = pull,
                         onFollowers = { host.openFollows(me.id, me.username, following = false) },
                         onFollowing = { host.openFollows(me.id, me.username, following = true) },
                         highlights = highlights,
@@ -337,28 +346,19 @@ fun ProfileScreen(
                         ZolieButton(
                             text = stringResource(R.string.profile_edit),
                             onClick = onEditProfile,
-                            style = ZolieButtonStyle.Tonal,
+                            style = ZolieButtonStyle.Primary,
                             size = ZolieButtonSize.Small,
-                            leadingIcon = { Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(ZolieIcons.Edit, null, modifier = Modifier.size(16.dp)) }
                         )
-                        IconButton(onClick = { context.shareText(shareMessage) }) {
-                            Icon(Icons.Outlined.Share, stringResource(R.string.profile_share), tint = colors.iconDefault)
-                        }
+                        ZolieButton(
+                            text = stringResource(R.string.profile_share),
+                            onClick = { context.shareText(shareMessage) },
+                            style = ZolieButtonStyle.Tonal,
+                            size = ZolieButtonSize.Small
+                        )
                     }
                 }
-                fullWidthItem("tabs") {
-                    PillTabs(
-                        tabs = listOf(
-                            MyProfileTab.POSTS to stringResource(R.string.profile_posts),
-                            MyProfileTab.CLIPS to stringResource(R.string.tab_clips),
-                            MyProfileTab.SAVED to stringResource(R.string.people_tab_saved),
-                            MyProfileTab.COLLECTIONS to stringResource(R.string.people_tab_collections)
-                        ),
-                        selected = tab,
-                        onSelect = { tab = it },
-                        modifier = Modifier.padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.md)
-                    )
-                }
+                fullWidthItem("tabs") { ProfileTabs(tabs, tab, { tab = it }) }
                 when (tab) {
                     MyProfileTab.POSTS ->
                         mediaGrid(viewModel.posts, tall = false, empty = noPosts, toTile = { it.toTile() }, isHidden = host::isDeleted)
@@ -380,6 +380,20 @@ fun ProfileScreen(
                     )
                 }
             }
+        }
+        val progress by rememberHeroProgress(gridState)
+        val pinned by rememberTabsPinned(gridState, "tabs")
+        Column(Modifier.fillMaxWidth()) {
+            ProfileTopBar(
+                progress = progress,
+                title = me.displayName,
+                avatarUrl = me.avatarUrl,
+                actions = {
+                    ProfileBarButton(ZolieIcons.PersonAdd, stringResource(R.string.people_suggested_title), progress, host::openSuggested)
+                    ProfileBarButton(ZolieIcons.Settings, stringResource(R.string.settings_title), progress, onOpenSettings)
+                }
+            )
+            if (pinned) ProfileTabs(tabs, tab, { tab = it })
         }
     }
 
@@ -454,7 +468,7 @@ private fun RequestsCard(count: Int, more: Boolean, onClick: () -> Unit) {
             .padding(horizontal = ZolieSpacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.PersonAddAlt, null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+        Icon(ZolieIcons.PersonAdd, null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(ZolieSpacing.md))
         Text(
             stringResource(R.string.people_requests_count, if (more) "$count+" else "$count"),

@@ -18,9 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
@@ -29,7 +27,6 @@ import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -43,11 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.zolie.app.R
 import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.components.rememberZolieBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -108,14 +109,17 @@ fun PrivacyScreen(
 
     val screenBg = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
 
+    val bar = rememberZolieBar()
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(bar.nestedScrollConnection)
             .background(screenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         ZolieTopBar(
+            scrollBehavior = bar,
             title = stringResource(R.string.privacy_title),
             containerColor = screenBg,
             onBack = onBack
@@ -132,7 +136,7 @@ fun PrivacyScreen(
             SettingsSectionHeader(stringResource(R.string.privacy_section_profile))
             SettingsCardGroup {
                 SettingsToggleRow(
-                    icon = Icons.Outlined.Lock,
+                    icon = ZolieIcons.Lock,
                     title = stringResource(R.string.edit_profile_private),
                     subtitle = stringResource(R.string.edit_profile_private_sub),
                     checked = settings.isPrivate,
@@ -182,7 +186,7 @@ fun PrivacyScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.ChatBubbleOutline,
+                    icon = ZolieIcons.ChatBubble,
                     title = stringResource(R.string.privacy_story_replies),
                     valueText = audienceLabel(settings.storyRepliesFrom),
                     onClick = { activePicker = AudienceField.STORY_REPLIES }
@@ -216,7 +220,7 @@ fun PrivacyScreen(
             SettingsSectionHeader(stringResource(R.string.settings_section_sneh))
             SettingsCardGroup {
                 SettingsToggleRow(
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = ZolieIcons.Favorite,
                     title = stringResource(R.string.privacy_hide_sneh),
                     subtitle = stringResource(R.string.privacy_hide_sneh_sub),
                     checked = settings.hideDatingFromFollowing,
@@ -230,7 +234,7 @@ fun PrivacyScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.LocationOn,
+                    icon = ZolieIcons.LocationOn,
                     title = stringResource(R.string.privacy_approx_location),
                     subtitle = stringResource(R.string.privacy_approx_location_sub),
                     showChevron = false
@@ -253,7 +257,7 @@ fun PrivacyScreen(
         }
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-        ModalBottomSheet(
+        ZolieModalBottomSheet(
             onDismissRequest = { activePicker = null },
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),

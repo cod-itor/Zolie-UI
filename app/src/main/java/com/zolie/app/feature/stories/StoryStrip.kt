@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -181,7 +181,7 @@ private fun OwnRing(me: MeDto, ring: StoryRingDto?, onOpen: () -> Unit, onAdd: (
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Add, stringResource(R.string.feed_story_add), tint = colors.brandOnPrimary, modifier = Modifier.size(15.dp))
+                Icon(ZolieIcons.Add, stringResource(R.string.feed_story_add), tint = colors.brandOnPrimary, modifier = Modifier.size(15.dp))
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -220,7 +220,7 @@ private fun FindFriendsBubble(onClick: () -> Unit, modifier: Modifier = Modifier
                     )
                 }
         ) {
-            Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(26.dp))
+            Icon(ZolieIcons.PersonAdd, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(

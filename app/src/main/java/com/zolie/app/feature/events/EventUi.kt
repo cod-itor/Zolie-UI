@@ -1,6 +1,5 @@
 package com.zolie.app.feature.events
 
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +68,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -80,6 +80,7 @@ import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
 import com.zolie.app.core.ui.dataOrNull
 import com.zolie.app.feature.feed.ConfirmDialog
@@ -230,7 +231,7 @@ fun EventsScreen(env: FeedEnv, onBack: () -> Unit) {
     val create = { env.open(FeedRoute.EventForm()) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         FeedTopBar(stringResource(R.string.feed_events_title), onBack) {
-            IconButton(onClick = create) { Icon(Icons.Outlined.Add, stringResource(R.string.feed_event_create), tint = colors.brandPrimary) }
+            IconButton(onClick = create) { Icon(ZolieIcons.Add, stringResource(R.string.feed_event_create), tint = colors.brandPrimary) }
         }
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ZolieSpacing.lg),
@@ -271,7 +272,7 @@ fun EventsScreen(env: FeedEnv, onBack: () -> Unit) {
                 onRetry = { pager.refresh() },
                 modifier = Modifier.fillMaxSize(),
                 empty = EmptySpec(
-                    icon = Icons.Outlined.CalendarMonth,
+                    icon = ZolieIcons.CalendarMonth,
                     title = stringResource(R.string.feed_events_empty_title),
                     subtitle = stringResource(R.string.feed_events_empty_body),
                     actionLabel = stringResource(R.string.feed_event_create),
@@ -321,7 +322,7 @@ fun EventDetailScreen(eventId: String, env: FeedEnv, onBack: () -> Unit) {
         FeedTopBar(stringResource(R.string.feed_event_title), onBack) {
             if (vm.state.dataOrNull()?.isMine == true) {
                 IconButton(onClick = { env.open(FeedRoute.EventForm(eventId)) }) {
-                    Icon(Icons.Outlined.Edit, stringResource(R.string.feed_event_edit), tint = colors.iconDefault)
+                    Icon(ZolieIcons.Edit, stringResource(R.string.feed_event_edit), tint = colors.iconDefault)
                 }
                 IconButton(onClick = { confirmCancel = true }, enabled = !vm.isCancelling) {
                     Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.feed_event_cancel), tint = colors.statusError)
@@ -368,10 +369,10 @@ private fun EventBody(event: EventDto, env: FeedEnv, vm: EventDetailViewModel, o
             color = colors.brandPrimary
         )
         Text(event.title, style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
-        InfoRow(Icons.Outlined.CalendarMonth, eventTime(event, withEnd = true), stringResource(R.string.feed_event_timezone))
+        InfoRow(ZolieIcons.CalendarMonth, eventTime(event, withEnd = true), stringResource(R.string.feed_event_timezone))
         eventPlace(event)?.let { label ->
             val place = event.place
-            InfoRow(Icons.Outlined.LocationOn, label, onClick = if (place != null) ({ env.open(FeedRoute.Place(place.id)) }) else null)
+            InfoRow(ZolieIcons.LocationOn, label, onClick = if (place != null) ({ env.open(FeedRoute.Place(place.id)) }) else null)
         }
         InfoRow(
             Icons.Outlined.ConfirmationNumber,
@@ -379,7 +380,7 @@ private fun EventBody(event: EventDto, env: FeedEnv, vm: EventDetailViewModel, o
             else event.priceNote?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_event_paid)
         )
         if (event.visibility == EventVisibilityValues.FOLLOWERS) {
-            InfoRow(Icons.Outlined.Group, stringResource(R.string.feed_event_followers_only))
+            InfoRow(ZolieIcons.Group, stringResource(R.string.feed_event_followers_only))
         }
         if (!event.isMine) {
             Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {

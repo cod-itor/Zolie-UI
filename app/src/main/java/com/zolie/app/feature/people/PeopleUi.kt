@@ -1,19 +1,16 @@
 package com.zolie.app.feature.people
 
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -44,12 +43,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,9 +65,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,10 +81,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.components.rememberZolieBar
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -156,14 +158,16 @@ fun PeopleScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit
 ) {
+    val bar = rememberZolieBar()
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(bar.nestedScrollConnection)
             .background(containerColor)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        ZolieTopBar(title = title, containerColor = containerColor, onBack = onBack, actions = actions)
+        ZolieTopBar(title = title, containerColor = containerColor, onBack = onBack, scrollBehavior = bar, actions = actions)
         Box(modifier = Modifier.weight(1f)) { content() }
     }
 }
@@ -430,7 +434,7 @@ fun <T> PillTabs(
 @Composable
 fun PeopleSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable () -> Unit) {
     val colors = ZolieTheme.colors
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),
@@ -478,7 +482,7 @@ fun ConfirmDialog(
     destructive: Boolean = true
 ) {
     val colors = ZolieTheme.colors
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDefault,
         title = { Text(title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary) },

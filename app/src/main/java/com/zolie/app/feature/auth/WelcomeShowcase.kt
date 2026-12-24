@@ -69,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import kotlinx.coroutines.delay
@@ -523,7 +524,7 @@ private fun SnehPreviewSlide(animate: Boolean, staticFinal: Boolean) {
                     .padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                SnehActionCircle(icon = Icons.Rounded.Close, tint = colors.textSecondary, emphasis = 0f)
+                SnehActionCircle(icon = ZolieIcons.Close, tint = colors.textSecondary, emphasis = 0f)
                 SnehActionCircle(icon = Icons.Rounded.Favorite, tint = Color(0xFFF43F6E), emphasis = like)
             }
             MatchBadge(progress = match, text = matchText)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -142,7 +142,7 @@ fun PeopleListScreen(kind: PeopleListKind, container: AppContainer, onBack: () -
     val icon = when (kind) {
         PeopleListKind.MUTED -> Icons.AutoMirrored.Outlined.VolumeOff
         PeopleListKind.RESTRICTED -> Icons.Outlined.PersonOff
-        else -> Icons.Outlined.Block
+        else -> ZolieIcons.Block
     }
 
     PeopleScaffold(title = stringResource(title), onBack = onBack) {
@@ -275,7 +275,7 @@ private fun CloseFriendsScreen(container: AppContainer, onBack: () -> Unit) {
                 ZolieStateContent(
                     state = friends,
                     onRetry = viewModel::load,
-                    empty = emptySpec(Icons.Outlined.FavoriteBorder, R.string.people_close_empty_title, R.string.people_close_empty_body),
+                    empty = emptySpec(ZolieIcons.Favorite, R.string.people_close_empty_title, R.string.people_close_empty_body),
                     loading = { UserRowsSkeleton() },
                     modifier = Modifier.weight(1f)
                 ) { list ->

@@ -1,14 +1,5 @@
 package com.zolie.app.feature.people
 
-import androidx.compose.runtime.remember
-import com.zolie.app.core.network.dto.ReportTargetTypeValues
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +14,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,12 +40,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.network.dto.ReportTargetTypeValues
 import com.zolie.app.core.ui.OptimisticToggles
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZolieStateContent
@@ -174,7 +175,7 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
         actions = {
             if (loaded != null) {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = ZolieTheme.colors.iconDefault)
+                    Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = ZolieTheme.colors.iconDefault)
                 }
             }
         }
@@ -210,7 +211,7 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
     }
     if (menuOpen && loaded != null) {
         PeopleSheet(onDismiss = { menuOpen = false }) {
-            SheetAction(Icons.Outlined.Share, stringResource(R.string.a11y_share)) {
+            SheetAction(ZolieIcons.Share, stringResource(R.string.a11y_share)) {
                 menuOpen = false
                 context.shareText(resources.getString(R.string.post_share_text, loaded.author.username, loaded.caption.orEmpty()))
             }

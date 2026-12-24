@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +82,8 @@ fun ZoliePullRefresh(
     modifier: Modifier = Modifier,
     failed: Boolean = false,
     triggerKey: Int = 0,
+    /** When set, the content stays put and gets the pull distance instead (a profile cover stretches with it). */
+    onPullOffset: ((Float) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -222,11 +226,15 @@ fun ZoliePullRefresh(
     }
 
     val progress = if (reduced) math.progress(math.offsetFor(drag)) else math.progress(offset.value)
+    val currentOnPull by rememberUpdatedState(onPullOffset)
+    if (onPullOffset != null) {
+        LaunchedEffect(Unit) { snapshotFlow { offset.value }.collect { currentOnPull?.invoke(it) } }
+    }
     Box(modifier.nestedScroll(connection)) {
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { translationY = offset.value }
+                .graphicsLayer { translationY = if (onPullOffset != null) 0f else offset.value }
         ) { content() }
         if (reduced) {
             if (phase == PullPhase.REFRESHING || drag > 0f) {
@@ -248,7 +256,9 @@ fun ZoliePullRefresh(
                 heightPx = offset.value,
                 popScale = pop.value,
                 shakePx = shake.value,
-                modifier = Modifier.align(Alignment.TopCenter)
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .then(if (onPullOffset != null) Modifier.statusBarsPadding().padding(top = 48.dp) else Modifier)
             )
         }
     }

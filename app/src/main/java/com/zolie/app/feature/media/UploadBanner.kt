@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.feature.feed.feedMessage
@@ -38,6 +41,7 @@ fun UploadBanner(jobs: List<PublishJob>, onRetry: (String) -> Unit, onDismiss: (
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UploadRow(job: PublishJob, onRetry: () -> Unit, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
@@ -81,7 +85,7 @@ private fun UploadRow(job: PublishJob, onRetry: () -> Unit, onDismiss: () -> Uni
             }
             IconButton(onClick = onDismiss) {
                 Icon(
-                    Icons.Rounded.Close,
+                    ZolieIcons.Close,
                     contentDescription = stringResource(
                         when (stage) {
                             is PublishStage.Uploading -> R.string.video_banner_cancel
@@ -94,11 +98,11 @@ private fun UploadRow(job: PublishJob, onRetry: () -> Unit, onDismiss: () -> Uni
             }
         }
         when (stage) {
-            is PublishStage.Uploading -> LinearProgressIndicator(
+            is PublishStage.Uploading -> LinearWavyProgressIndicator(
                 progress = { stage.progress }, color = colors.brandPrimary, trackColor = colors.surfaceContainer,
-                drawStopIndicator = {}, modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth()
             )
-            PublishStage.Finishing -> LinearProgressIndicator(
+            PublishStage.Finishing -> LinearWavyProgressIndicator(
                 color = colors.brandPrimary, trackColor = colors.surfaceContainer, modifier = Modifier.fillMaxWidth()
             )
             is PublishStage.Failed -> Unit

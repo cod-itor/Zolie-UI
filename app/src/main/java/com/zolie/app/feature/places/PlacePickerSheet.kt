@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
@@ -69,7 +70,7 @@ fun PlacePickerSheet(
             value = query,
             onValueChange = { query = it },
             placeholder = stringResource(R.string.feed_place_search),
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.iconInactive) },
+            leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.iconInactive) },
             modifier = Modifier.padding(horizontal = ZolieSpacing.lg)
         )
         when (val current = state) {
@@ -91,7 +92,7 @@ fun PlacePickerSheet(
                             .padding(horizontal = ZolieSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Outlined.LocationOn, null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+                        Icon(ZolieIcons.LocationOn, null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(ZolieSpacing.md))
                         Text(place.localName(), style = MaterialTheme.typography.bodyLarge, color = colors.textPrimary)
                     }

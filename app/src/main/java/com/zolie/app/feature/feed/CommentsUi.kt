@@ -32,11 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,7 +74,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieDropdownMenu
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -397,7 +397,7 @@ private fun CommentRow(comment: CommentDto, ui: CommentsUi) {
             val likeLabel = stringResource(if (comment.likedByMe) R.string.feed_a11y_unlike_comment else R.string.feed_a11y_like_comment)
             IconButton(onClick = { ui.member { vm.toggleLike(comment) } }, enabled = !comment.isSending) {
                 Icon(
-                    imageVector = if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    imageVector = if (comment.likedByMe) ZolieIcons.FavoriteFilled else ZolieIcons.Favorite,
                     contentDescription = likeLabel,
                     tint = if (comment.likedByMe) colors.brandAccent else colors.iconInactive,
                     modifier = Modifier.size(18.dp)
@@ -433,13 +433,13 @@ private fun CommentMenu(comment: CommentDto, ui: CommentsUi, open: Boolean, onOp
     Box {
         IconButton(onClick = { onOpenChange(true) }) {
             Icon(
-                Icons.Rounded.MoreHoriz,
+                ZolieIcons.MoreHoriz,
                 contentDescription = stringResource(R.string.feed_a11y_more),
                 tint = colors.iconInactive,
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }, containerColor = colors.surfaceDefault) {
+        ZolieDropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }, containerColor = colors.surfaceDefault) {
             if (comment.isMine) entry(R.string.feed_edit) { ui.viewModel.startEdit(comment) }
             if (canPin) {
                 entry(if (comment.isPinned) R.string.feed_unpin_comment else R.string.feed_pin_comment) { ui.viewModel.togglePin(comment) }
@@ -495,7 +495,7 @@ fun CommentComposer(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = vm::cancelMode) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.action_cancel), tint = colors.iconInactive, modifier = Modifier.size(18.dp))
+                    Icon(ZolieIcons.Close, stringResource(R.string.action_cancel), tint = colors.iconInactive, modifier = Modifier.size(18.dp))
                 }
             }
         }

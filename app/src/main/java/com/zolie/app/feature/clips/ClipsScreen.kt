@@ -46,11 +46,8 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -113,6 +110,8 @@ import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
+import com.zolie.app.core.designsystem.components.ZolieLoadingIndicator
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -225,7 +224,7 @@ fun ClipsScreen(
         ) {
             if (onBack != null) {
                 ZolieHeaderIconButton(
-                    Icons.AutoMirrored.Rounded.ArrowBack, onBack, contentDescription = stringResource(R.string.people_back)
+                    ZolieIcons.ArrowBack, onBack, contentDescription = stringResource(R.string.people_back)
                 )
             }
             if (firstClipId == null) {
@@ -245,11 +244,11 @@ fun ClipsScreen(
                 )
             }
             ZolieHeaderIconButton(
-                Icons.Outlined.Add, { host.openClipUpload() }, contentDescription = stringResource(R.string.people_clip_new)
+                ZolieIcons.Add, { host.openClipUpload() }, contentDescription = stringResource(R.string.people_clip_new)
             )
             if (onOpenSearch != null) {
                 ZolieHeaderIconButton(
-                    Icons.Outlined.Search, onOpenSearch, contentDescription = stringResource(R.string.a11y_search)
+                    ZolieIcons.Search, onOpenSearch, contentDescription = stringResource(R.string.a11y_search)
                 )
             }
         }
@@ -260,7 +259,7 @@ fun ClipsScreen(
             state = viewModel.clips.state,
             onRetry = { viewModel.clips.refresh() },
             empty = EmptySpec(
-                icon = Icons.Outlined.VideoLibrary,
+                icon = ZolieIcons.VideoLibrary,
                 title = stringResource(if (following) R.string.people_clips_following_title else R.string.people_clips_empty_title),
                 subtitle = stringResource(if (following) R.string.people_clips_following_body else R.string.people_clips_empty_body),
                 actionLabel = stringResource(if (following) R.string.people_suggested_title else R.string.people_clip_new),
@@ -509,9 +508,7 @@ private fun ClipPage(
                     Spacer(Modifier.height(ZolieSpacing.md))
                     ZolieButton(stringResource(R.string.people_retry), onRetry, size = ZolieButtonSize.Small)
                 }
-                stalled -> CircularProgressIndicator(
-                    color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(36.dp)
-                )
+                stalled -> ZolieLoadingIndicator(color = Color.White, modifier = Modifier.align(Alignment.Center).size(52.dp))
             }
             Row(
                 modifier = Modifier
@@ -557,11 +554,11 @@ private fun ClipPage(
                     onQuickToggle = { onReact(clip.myReaction?.takeIf { clip.likedByMe } ?: DEFAULT_REACTION) },
                     onSelectReaction = onReact
                 )
-                CountPill(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
-                CountPill(Icons.Outlined.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
+                CountPill(ZolieIcons.ChatBubble, stringResource(R.string.a11y_comment), clip.commentCount, onComment)
+                CountPill(ZolieIcons.Share, stringResource(R.string.a11y_share), clip.shareCount, onShare)
                 Spacer(Modifier.weight(1f))
                 PlainIcon(
-                    if (clip.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    if (clip.savedByMe) ZolieIcons.BookmarkFilled else ZolieIcons.Bookmark,
                     stringResource(if (clip.savedByMe) R.string.people_a11y_unsave else R.string.action_save),
                     when {
                         clip.savedByMe -> colors.brandPrimary
@@ -573,7 +570,7 @@ private fun ClipPage(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            if (!host.isGuest) PlainIcon(Icons.Outlined.MoreHoriz, stringResource(R.string.people_more_options), if (immersive) Color.White else colors.iconDefault, onMore)
+            if (!host.isGuest) PlainIcon(ZolieIcons.MoreHoriz, stringResource(R.string.people_more_options), if (immersive) Color.White else colors.iconDefault, onMore)
         }
     }
 }
@@ -590,7 +587,7 @@ private fun ClipNotReady(state: ClipState, modifier: Modifier) {
         if (failed) {
             Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
         } else {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+            ZolieLoadingIndicator(color = Color.White, modifier = Modifier.size(52.dp))
         }
         Text(
             stringResource(if (failed) R.string.people_clip_process_failed else R.string.people_processing),
@@ -644,7 +641,7 @@ private fun TapLayer(paused: Boolean, onTogglePause: () -> Unit, onDoubleTap: ()
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Filled.Favorite, contentDescription = null, tint = Color.White,
+            ZolieIcons.FavoriteFilled, contentDescription = null, tint = Color.White,
             modifier = Modifier.size(110.dp).graphicsLayer {
                 scaleX = burst.value
                 scaleY = burst.value
@@ -653,7 +650,7 @@ private fun TapLayer(paused: Boolean, onTogglePause: () -> Unit, onDoubleTap: ()
         )
         if (paused) {
             Icon(
-                Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White,
+                ZolieIcons.PlayArrow, contentDescription = null, tint = Color.White,
                 modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(16.dp).size(40.dp)
             )
         }
@@ -701,7 +698,7 @@ private fun ClipInfo(clip: ReelDto, modifier: Modifier) {
             clip.sound?.let { sound -> InfoLink(Icons.Outlined.MusicNote, sound.label()) { host.openSound(sound.id) } }
             clip.place?.let { place ->
                 val open = host.openPlaceAction
-                InfoLink(Icons.Outlined.LocationOn, place.label(), open?.let { { it(place) } })
+                InfoLink(ZolieIcons.LocationOn, place.label(), open?.let { { it(place) } })
             }
             if (clip.sound == null && clip.place == null) {
                 Text(

@@ -29,8 +29,6 @@ import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +52,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.components.ZolieSlider
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -92,7 +92,7 @@ fun ClipUploadScreen(soundId: String?, container: AppContainer, onBack: () -> Un
     PeopleScaffold(title = stringResource(R.string.people_clip_new), onBack = leave) {
         when (step) {
             ClipUploadStep.PICK -> StatusPage(
-                Icons.Outlined.VideoLibrary,
+                ZolieIcons.VideoLibrary,
                 title = stringResource(R.string.people_upload_pick_title),
                 body = viewModel.problem?.let { stringResource(it.messageResId) } ?: stringResource(R.string.people_upload_pick_body),
                 bodyIsError = viewModel.problem != null
@@ -122,9 +122,6 @@ private fun TrimStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
     val colors = ZolieTheme.colors
     val clip = viewModel.clip ?: return
     val trim = viewModel.trim
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = colors.brandPrimary, activeTrackColor = colors.brandPrimary, inactiveTrackColor = colors.borderDefault
-    )
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ZolieSpacing.lg),
@@ -155,7 +152,6 @@ private fun TrimStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
                 value = trim.startMs.toFloat()..trim.endMs.toFloat(),
                 onValueChange = { viewModel.onTrimChange(it.start.toInt(), it.endInclusive.toInt()) },
                 valueRange = 0f..clip.durationMs.toFloat(),
-                colors = sliderColors,
                 // Handles start at the screen edge, where a drag would otherwise be taken as "back".
                 modifier = Modifier.systemGestureExclusion().semantics { contentDescription = trimLabel }
             )
@@ -174,11 +170,10 @@ private fun TrimStep(viewModel: ClipUploadViewModel, onChange: () -> Unit) {
 
             val coverLabel = stringResource(R.string.people_cover)
             SliderLabel(coverLabel, clipTime(trim.coverMs))
-            Slider(
+            ZolieSlider(
                 value = trim.coverMs.toFloat(),
                 onValueChange = { viewModel.onCoverChange(it.toInt()) },
                 valueRange = trim.startMs.toFloat()..trim.endMs.toFloat(),
-                colors = sliderColors,
                 modifier = Modifier.systemGestureExclusion().semantics { contentDescription = coverLabel }
             )
         }

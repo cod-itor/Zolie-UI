@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
@@ -59,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -220,7 +220,7 @@ fun HelpScreen(
                             value = query,
                             onValueChange = { query = it },
                             placeholder = stringResource(R.string.help_search_hint),
-                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.iconInactive) },
+                            leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.iconInactive) },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = ZolieSpacing.lg)
                         )
                     }
@@ -247,7 +247,7 @@ fun HelpScreen(
                             state = vm.articles,
                             onRetry = vm::load,
                             empty = EmptySpec(
-                                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                                icon = ZolieIcons.Help,
                                 title = stringResource(R.string.help_empty_title),
                                 subtitle = stringResource(R.string.help_empty_body)
                             ),
@@ -295,7 +295,7 @@ fun HelpScreen(
                             Text(stringResource(R.string.help_get_help), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                             Spacer(Modifier.height(ZolieSpacing.sm))
                             HelpAction(Icons.Outlined.MailOutline, stringResource(R.string.help_report_problem), stringResource(R.string.help_report_problem_body), ::reportProblem)
-                            HelpAction(Icons.Outlined.Lock, stringResource(R.string.help_privacy), stringResource(R.string.help_privacy_body), onOpenPrivacy)
+                            HelpAction(ZolieIcons.Lock, stringResource(R.string.help_privacy), stringResource(R.string.help_privacy_body), onOpenPrivacy)
                         }
                     }
                     if (vm.reports.isNotEmpty()) {

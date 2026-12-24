@@ -148,11 +148,7 @@ fun ZolieButton(
                 horizontalArrangement = Arrangement.Center
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = contentColor
-                    )
+                    ZolieLoadingIndicator(modifier = Modifier.size(24.dp), color = contentColor)
                 } else {
                     if (leadingIcon != null) {
                         leadingIcon()

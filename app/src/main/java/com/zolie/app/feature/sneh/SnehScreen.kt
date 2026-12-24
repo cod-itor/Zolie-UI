@@ -21,7 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -330,7 +330,7 @@ private fun SnehHeader(onOpenProfile: (() -> Unit)? = null, onOpenPreferences: (
         if (onOpenProfile != null) {
             Spacer(modifier = Modifier.width(ZolieSpacing.sm))
             ZolieHeaderIconButton(
-                icon = Icons.Outlined.PersonOutline,
+                icon = ZolieIcons.Person,
                 onClick = onOpenProfile,
                 contentDescription = stringResource(R.string.sneh_profile_title)
             )

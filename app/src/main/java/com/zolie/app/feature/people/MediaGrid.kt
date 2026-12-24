@@ -54,6 +54,7 @@ import coil.request.ImageRequest
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieErrorState
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -178,8 +179,8 @@ fun MediaTileView(
         val badge: ImageVector? = when {
             tile.pinned -> Icons.Filled.PushPin
             tile.badge == TileBadge.MULTI -> Icons.Filled.Collections
-            tile.badge == TileBadge.VIDEO -> Icons.Filled.PlayArrow
-            tile.badge == TileBadge.POLL -> Icons.Outlined.BarChart
+            tile.badge == TileBadge.VIDEO -> ZolieIcons.PlayArrow
+            tile.badge == TileBadge.POLL -> ZolieIcons.BarChart
             tile.badge == TileBadge.AUDIO -> Icons.Outlined.MusicNote
             else -> null
         }
@@ -240,7 +241,7 @@ fun MediaTileView(
                     .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(ZolieIcons.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(2.dp))
                 Text(
                     text = compactCount(tile.views),

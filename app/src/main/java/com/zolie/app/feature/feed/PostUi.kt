@@ -63,6 +63,7 @@ import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -218,7 +219,7 @@ fun MenuRow(icon: ImageVector, label: String, danger: Boolean = false, onClick: 
 private fun PostMenuSheet(post: PostDto, ui: PostUi) {
     FeedSheet(ui.env.snackbar, ui::dismiss) {
         if (post.isMine) {
-            MenuRow(Icons.Outlined.Edit, stringResource(R.string.feed_menu_edit)) { ui.show(PostSheetKind.EDIT, post.id) }
+            MenuRow(ZolieIcons.Edit, stringResource(R.string.feed_menu_edit)) { ui.show(PostSheetKind.EDIT, post.id) }
             MenuRow(
                 Icons.Outlined.PushPin,
                 stringResource(if (post.isPinned) R.string.feed_menu_unpin else R.string.feed_menu_pin)
@@ -234,7 +235,7 @@ private fun PostMenuSheet(post: PostDto, ui: PostUi) {
                 ui.show(PostSheetKind.REACTIONS, post.id)
             }
         }
-        MenuRow(Icons.Outlined.Link, stringResource(R.string.feed_menu_copy_link)) { ui.dismiss(); ui.copyLink(post.id) }
+        MenuRow(ZolieIcons.Link, stringResource(R.string.feed_menu_copy_link)) { ui.dismiss(); ui.copyLink(post.id) }
         if (post.isMine) {
             MenuRow(Icons.Outlined.DeleteOutline, stringResource(R.string.feed_delete), danger = true) {
                 ui.show(PostSheetKind.DELETE, post.id)

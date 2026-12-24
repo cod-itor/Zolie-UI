@@ -69,6 +69,7 @@ import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieCircleBackButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -341,7 +342,7 @@ fun SignUpScreen(
                             tint = colors.statusSuccess
                         )
                         UsernameStatus.TAKEN, UsernameStatus.INVALID -> Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = ZolieIcons.Close,
                             contentDescription = null,
                             tint = colors.statusError
                         )
@@ -398,7 +399,7 @@ fun SignUpScreen(
                     isPassword = true,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Lock,
+                            imageVector = ZolieIcons.Lock,
                             contentDescription = null,
                             tint = colors.textTertiary
                         )
@@ -433,7 +434,7 @@ fun SignUpScreen(
                     reserveSupportingSpace = true,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Lock,
+                            imageVector = ZolieIcons.Lock,
                             contentDescription = null,
                             tint = colors.textTertiary
                         )
@@ -465,7 +466,7 @@ fun SignUpScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                    imageVector = ZolieIcons.CalendarMonth,
                     contentDescription = null,
                     tint = colors.textTertiary
                 )

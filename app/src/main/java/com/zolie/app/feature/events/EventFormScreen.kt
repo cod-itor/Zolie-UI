@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -60,9 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -256,7 +257,7 @@ private fun CoverPicker(vm: EventFormViewModel, enabled: Boolean, onPick: (Strin
             AsyncImage(cover, stringResource(R.string.feed_event_cover), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.Image, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(28.dp))
+                Icon(ZolieIcons.Image, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(28.dp))
                 Text(stringResource(R.string.feed_event_cover), style = MaterialTheme.typography.labelLarge, color = colors.brandPrimary)
             }
         }
@@ -297,7 +298,7 @@ private fun DateTimeField(
                 .padding(start = ZolieSpacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+            Icon(ZolieIcons.CalendarMonth, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
             Text(
                 text = value?.let { formatPhnomPenh(it, "EEE d MMM yyyy · HH:mm", feedLocale()) } ?: stringResource(R.string.feed_event_pick_time),
                 style = MaterialTheme.typography.bodyMedium,
@@ -306,7 +307,7 @@ private fun DateTimeField(
             )
             if (clearable && value != null) {
                 IconButton(onClick = { onChange(null) }, enabled = enabled) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.feed_remove), tint = colors.iconInactive)
+                    Icon(ZolieIcons.Close, stringResource(R.string.feed_remove), tint = colors.iconInactive)
                 }
             }
         }
@@ -329,7 +330,7 @@ private fun DateTimeField(
         PickerStep.TIME -> {
             val start = remember(base) { Calendar.getInstance(PHNOM_PENH).apply { timeInMillis = base } }
             val state = rememberTimePickerState(start.get(Calendar.HOUR_OF_DAY), start.get(Calendar.MINUTE), is24Hour = true)
-            AlertDialog(
+            ZolieAlertDialog(
                 onDismissRequest = { step = null },
                 containerColor = colors.surfaceDefault,
                 title = { Text(stringResource(R.string.feed_event_timezone), style = MaterialTheme.typography.titleSmall) },

@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.network.dto.StickerDto
 import com.zolie.app.core.network.dto.StickerOptionDto
@@ -273,7 +274,7 @@ private fun LinkSticker(sticker: StickerDto, enabled: Boolean) {
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.Link, contentDescription = null, tint = Brand, modifier = Modifier.size(20.dp))
+        Icon(ZolieIcons.Link, contentDescription = null, tint = Brand, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Column {
             val host = Uri.parse(url).host.orEmpty().removePrefix("www.")

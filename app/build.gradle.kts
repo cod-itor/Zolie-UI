@@ -44,7 +44,9 @@ check(releaseApiBaseUrl.startsWith("https://")) {
 android {
     namespace = "com.zolie.app"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

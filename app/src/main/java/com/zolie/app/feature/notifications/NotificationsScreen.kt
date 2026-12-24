@@ -1,10 +1,5 @@
 package com.zolie.app.feature.notifications
 
-import com.zolie.app.feature.people.FollowButton
-import com.zolie.app.core.ui.ZoliePullRefresh
-import androidx.compose.foundation.LocalIndication
-import com.zolie.app.core.ui.pressScale
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -12,8 +7,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChatBubble
@@ -91,6 +87,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -102,8 +99,11 @@ import com.zolie.app.core.network.dto.NotificationTypeValues
 import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
+import com.zolie.app.core.ui.pressScale
 import com.zolie.app.feature.home.RelativeTimeFormatter
+import com.zolie.app.feature.people.FollowButton
 import kotlinx.coroutines.delay
 
 private const val LOAD_MORE_THRESHOLD = 6
@@ -186,7 +186,7 @@ fun NotificationsScreen(
                 onRetry = ::refresh,
                 modifier = Modifier.fillMaxSize(),
                 empty = EmptySpec(
-                    icon = Icons.Outlined.NotificationsNone,
+                    icon = ZolieIcons.Notifications,
                     title = stringResource(R.string.notif_empty_title),
                     subtitle = stringResource(R.string.notif_empty_body),
                     actionLabel = stringResource(R.string.notif_refresh),
