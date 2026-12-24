@@ -191,13 +191,6 @@
     <string name="chat_video_position">Position in the video</string>
     <string name="chat_video_mute">Mute</string>
     <string name="chat_video_unmute">Unmute</string>
-    <string name="chat_reaction_thanks">Thanks</string>
-    <string name="chat_reaction_love">Love</string>
-    <string name="chat_reaction_haha">Haha</string>
-    <string name="chat_reaction_fire">Fire</string>
-    <string name="chat_reaction_bravo">Bravo</string>
-    <string name="chat_reaction_adore">Adore</string>
-    <string name="chat_reaction_wow">Wow</string>
     <plurals name="chat_group_members">
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>

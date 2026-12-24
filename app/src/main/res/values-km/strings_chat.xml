@@ -191,13 +191,6 @@
     <string name="chat_video_position">ទីតាំងក្នុងវីដេអូ</string>
     <string name="chat_video_mute">បិទសំឡេង</string>
     <string name="chat_video_unmute">បើកសំឡេង</string>
-    <string name="chat_reaction_thanks">អរគុណ</string>
-    <string name="chat_reaction_love">ស្រឡាញ់</string>
-    <string name="chat_reaction_haha">ហាហា</string>
-    <string name="chat_reaction_fire">ឡូយ</string>
-    <string name="chat_reaction_bravo">អបអរ</string>
-    <string name="chat_reaction_adore">ចូលចិត្តណាស់</string>
-    <string name="chat_reaction_wow">អូហូ</string>
     <plurals name="chat_group_members">
         <item quantity="other">សមាជិក %1$d នាក់</item>
     </plurals>

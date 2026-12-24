@@ -1,5 +1,6 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.designsystem.components.reactionLabelRes
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
@@ -162,18 +163,6 @@ private val REACTIONS = listOf(
     MessageReactionValues.CLAP,
     MessageReactionValues.PRAY
 )
-
-/** The same words as `reactionLabelRes` of the reaction tray, which replaces this once both are merged. */
-private fun chatReactionLabel(emoji: String): Int? = when (emoji) {
-    MessageReactionValues.PRAY -> R.string.chat_reaction_thanks
-    MessageReactionValues.PURPLE_HEART -> R.string.chat_reaction_love
-    MessageReactionValues.JOY -> R.string.chat_reaction_haha
-    MessageReactionValues.FIRE -> R.string.chat_reaction_fire
-    MessageReactionValues.CLAP -> R.string.chat_reaction_bravo
-    MessageReactionValues.HEART_EYES -> R.string.chat_reaction_adore
-    MessageReactionValues.WOW -> R.string.chat_reaction_wow
-    else -> null
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -538,7 +527,7 @@ internal fun ChatThreadScreen(
                             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
                     ) {
                         REACTIONS.forEach { emoji ->
-                            val label = chatReactionLabel(emoji)?.let { stringResource(it) } ?: emoji
+                            val label = reactionLabelRes(emoji)?.let { stringResource(it) } ?: emoji
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier

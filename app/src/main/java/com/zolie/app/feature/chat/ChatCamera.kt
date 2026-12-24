@@ -1,5 +1,6 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.ui.HoldInAppBanners
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -135,6 +136,7 @@ internal fun ChatCamera(
 ) {
     val context = LocalContext.current
     var capture by remember { mutableStateOf(initial) }
+    HoldInAppBanners()
 
     // Turning the phone would restart the screen and lose the recording. The pictures still turn with the phone.
     DisposableEffect(context) {
