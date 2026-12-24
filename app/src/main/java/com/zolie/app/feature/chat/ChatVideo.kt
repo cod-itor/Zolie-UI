@@ -18,19 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +46,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieSlider
+import com.zolie.app.core.designsystem.components.ZolieLoadingIndicator
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.feature.feed.PlayerSurface
@@ -80,7 +74,7 @@ internal fun VideoPoster(message: ChatMessage, loadFrame: suspend (String) -> Bi
         }
         if (!message.isLocal) {
             Box(Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(ZolieIcons.PlayArrowFilled, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
             }
         }
         videoLength(message.dto.media?.durationMs ?: message.local?.durationMs)?.let {
@@ -105,11 +99,11 @@ internal fun UploadRing(progress: Float, tint: Color, onCancel: (() -> Unit)?, m
         if (progress > 0f && progress < 1f) {
             CircularProgressIndicator(progress = { progress }, color = tint, trackColor = tint.copy(alpha = 0.25f), strokeWidth = 3.dp, modifier = Modifier.size(42.dp))
         } else {
-            CircularProgressIndicator(color = tint, strokeWidth = 3.dp, modifier = Modifier.size(42.dp))
+            ZolieLoadingIndicator(color = tint, modifier = Modifier.size(42.dp))
         }
         if (onCancel != null) {
             IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.chat_upload_cancel), tint = tint, modifier = Modifier.size(20.dp))
+                Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_upload_cancel), tint = tint, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -144,7 +138,7 @@ internal fun ChatVideoViewer(url: String, posterUrl: String?, onDismiss: () -> U
         ) {
             VideoFrame(player, posterUrl, Modifier.fillMaxSize().graphicsLayer { translationY = drag.value })
             IconButton(onClick = onDismiss, modifier = Modifier.statusBarsPadding().padding(ZolieSpacing.sm)) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.chat_action_close), tint = Color.White)
+                Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_action_close), tint = Color.White)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -156,17 +150,17 @@ internal fun ChatVideoViewer(url: String, posterUrl: String?, onDismiss: () -> U
             ) {
                 IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
                     Icon(
-                        if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (player.isPlaying) ZolieIcons.PauseFilled else ZolieIcons.PlayArrowFilled,
                         contentDescription = stringResource(if (player.isPlaying) R.string.chat_voice_pause else R.string.chat_voice_play),
                         tint = Color.White
                     )
                 }
                 val position = stringResource(R.string.chat_video_position)
-                Slider(
+                ZolieSlider(
                     value = player.progress,
                     onValueChange = player::seekTo,
-                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
-                    modifier = Modifier.weight(1f).semantics { contentDescription = position }
+                    modifier = Modifier.weight(1f).semantics { contentDescription = position },
+                    tint = Color.White
                 )
                 MuteButton(player)
             }
@@ -190,7 +184,7 @@ internal fun VideoFrame(player: SimplePlayer, posterUrl: String?, modifier: Modi
         }
         when {
             player.hasFailed -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(ZolieSpacing.xxl)) {
-                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = Color.White)
+                Icon(ZolieIcons.ErrorOutline, contentDescription = null, tint = Color.White)
                 Text(
                     stringResource(R.string.chat_video_play_failed),
                     style = MaterialTheme.typography.bodyMedium,
@@ -198,9 +192,9 @@ internal fun VideoFrame(player: SimplePlayer, posterUrl: String?, modifier: Modi
                     modifier = Modifier.padding(start = ZolieSpacing.sm)
                 )
             }
-            rememberStalled(player.isPlaying && (player.isBuffering || !player.hasFrame)) -> CircularProgressIndicator(color = Color.White)
+            rememberStalled(player.isPlaying && (player.isBuffering || !player.hasFrame)) -> ZolieLoadingIndicator(color = Color.White)
             !player.isPlaying -> Icon(
-                Icons.Rounded.PlayArrow,
+                ZolieIcons.PlayArrowFilled,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(64.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape).padding(ZolieSpacing.sm)
@@ -213,7 +207,7 @@ internal fun VideoFrame(player: SimplePlayer, posterUrl: String?, modifier: Modi
 internal fun MuteButton(player: SimplePlayer, modifier: Modifier = Modifier) {
     IconButton(onClick = { player.mute(!player.isMuted) }, modifier = modifier) {
         Icon(
-            if (player.isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+            if (player.isMuted) ZolieIcons.VolumeOffFilled else ZolieIcons.VolumeUpFilled,
             contentDescription = stringResource(if (player.isMuted) R.string.chat_video_unmute else R.string.chat_video_mute),
             tint = Color.White
         )

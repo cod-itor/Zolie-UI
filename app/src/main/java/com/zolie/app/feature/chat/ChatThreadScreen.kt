@@ -1,5 +1,8 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.components.reactionLabelRes
 import android.content.ClipData
 import android.content.Intent
@@ -56,33 +59,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Reply
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Shortcut
-import androidx.compose.material.icons.outlined.Undo
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DoneAll
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -346,7 +328,7 @@ internal fun ChatThreadScreen(
                     state = results,
                     onRetry = { viewModel.onSearchChange(viewModel.searchQuery) },
                     empty = EmptySpec(
-                        icon = Icons.Outlined.Search,
+                        icon = ZolieIcons.Search,
                         title = stringResource(R.string.chat_search_empty_title),
                         subtitle = stringResource(R.string.chat_search_in_chat_empty)
                     ),
@@ -446,7 +428,7 @@ internal fun ChatThreadScreen(
                             modifier = Modifier.padding(horizontal = if (pill > 0) ZolieSpacing.lg else ZolieSpacing.sm, vertical = ZolieSpacing.sm)
                         ) {
                             Icon(
-                                Icons.Rounded.KeyboardArrowDown,
+                                ZolieIcons.KeyboardArrowDown,
                                 contentDescription = stringResource(R.string.chat_scroll_bottom),
                                 tint = if (pill > 0) colors.brandOnPrimary else colors.iconDefault
                             )
@@ -512,10 +494,9 @@ internal fun ChatThreadScreen(
     menuFor?.let { message ->
         val now = System.currentTimeMillis()
         val myId = viewModel.myId
-        ModalBottomSheet(
+        ZolieModalBottomSheet(
             onDismissRequest = { menuFor = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = colors.surfaceDefault
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(Modifier.navigationBarsPadding().padding(bottom = ZolieSpacing.lg)) {
                 if (ChatRules.canReact(message)) {
@@ -548,38 +529,38 @@ internal fun ChatThreadScreen(
                     HorizontalDivider(color = colors.borderSubtle)
                 }
                 if (!message.isLocal && !message.dto.removed) {
-                    SheetAction(Icons.AutoMirrored.Outlined.Reply, stringResource(R.string.chat_action_reply)) {
+                    SheetAction(ZolieIcons.Reply, stringResource(R.string.chat_action_reply)) {
                         menuFor = null
                         viewModel.startReply(message)
                     }
                 }
                 if (ChatRules.canCopy(message)) {
-                    SheetAction(Icons.Outlined.ContentCopy, stringResource(R.string.chat_action_copy)) {
+                    SheetAction(ZolieIcons.ContentCopy, stringResource(R.string.chat_action_copy)) {
                         menuFor = null
                         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.dto.text.orEmpty()))) }
                         onShowMessage(resources.getString(R.string.chat_copied))
                     }
                 }
                 if (ChatRules.canForward(message)) {
-                    SheetAction(Icons.Outlined.Shortcut, stringResource(R.string.chat_action_forward)) {
+                    SheetAction(ZolieIcons.Forward, stringResource(R.string.chat_action_forward)) {
                         menuFor = null
                         forwardFor = message
                         viewModel.loadForwardTargets()
                     }
                 }
                 if (ChatRules.canEdit(message, myId, now)) {
-                    SheetAction(Icons.Outlined.Edit, stringResource(R.string.chat_action_edit)) {
+                    SheetAction(ZolieIcons.Edit, stringResource(R.string.chat_action_edit)) {
                         menuFor = null
                         viewModel.startEdit(message)
                     }
                 }
                 if (ChatRules.canUnsend(message, myId, now)) {
-                    SheetAction(Icons.Outlined.Undo, stringResource(R.string.chat_action_unsend), destructive = true) {
+                    SheetAction(ZolieIcons.Undo, stringResource(R.string.chat_action_unsend), destructive = true) {
                         menuFor = null
                         confirmUnsend = message
                     }
                 }
-                SheetAction(Icons.Outlined.Delete, stringResource(R.string.chat_action_delete_for_me), destructive = true) {
+                SheetAction(ZolieIcons.Delete, stringResource(R.string.chat_action_delete_for_me), destructive = true) {
                     menuFor = null
                     viewModel.deleteForMe(message)
                 }
@@ -588,7 +569,7 @@ internal fun ChatThreadScreen(
     }
 
     confirmUnsend?.let { message ->
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { confirmUnsend = null },
             title = { Text(stringResource(R.string.chat_unsend_title)) },
             text = { Text(stringResource(R.string.chat_unsend_body)) },
@@ -723,8 +704,8 @@ private fun ThreadHeader(
                 Box(Modifier.size(40.dp).background(colors.surfaceContainer, CircleShape))
             }
         }
-        IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.chat_search_in_chat), tint = colors.iconDefault) }
-        IconButton(onClick = onInfo) { Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.chat_details), tint = colors.iconDefault) }
+        IconButton(onClick = onSearch) { Icon(ZolieIcons.Search, contentDescription = stringResource(R.string.chat_search_in_chat), tint = colors.iconDefault) }
+        IconButton(onClick = onInfo) { Icon(ZolieIcons.Info, contentDescription = stringResource(R.string.chat_details), tint = colors.iconDefault) }
     }
 }
 
@@ -737,7 +718,7 @@ private fun ChatSearchBar(query: String, onQueryChange: (String) -> Unit, onClos
             .fillMaxWidth()
             .padding(horizontal = ZolieSpacing.sm, vertical = ZolieSpacing.xs)
     ) {
-        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_action_close), tint = colors.iconDefault) }
+        IconButton(onClick = onClose) { Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_action_close), tint = colors.iconDefault) }
         TextField(
             value = query,
             onValueChange = onQueryChange,
@@ -812,7 +793,7 @@ private fun MessageBubble(
     Box(modifier.fillMaxWidth()) {
     if (swipe.value > 1f) {
         Icon(
-            Icons.AutoMirrored.Outlined.Reply,
+            ZolieIcons.Reply,
             contentDescription = null,
             tint = colors.brandPrimary,
             modifier = Modifier
@@ -1040,7 +1021,7 @@ private fun MessageBubble(
         val showMeta = item.lastInGroup || item.tick != null || dto.edited
         if (message.sendState == SendState.FAILED) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.statusError, modifier = Modifier.size(14.dp))
+                Icon(ZolieIcons.ErrorOutline, contentDescription = null, tint = colors.statusError, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
                     message.error?.takeIf { ChatRules.isMedia(message) }?.resolveMessage(context) ?: stringResource(R.string.chat_send_failed),
@@ -1104,11 +1085,11 @@ private fun mediaRatio(message: ChatMessage): Float {
 private fun TickIcon(tick: Tick) {
     val colors = ZolieTheme.colors
     val (icon, tint, label) = when (tick) {
-        Tick.SENDING -> Triple(Icons.Rounded.Schedule, colors.textTertiary, R.string.chat_tick_sending)
-        Tick.FAILED -> Triple(Icons.Outlined.ErrorOutline, colors.statusError, R.string.chat_send_failed)
-        Tick.SENT -> Triple(Icons.Rounded.Check, colors.textTertiary, R.string.chat_tick_sent)
-        Tick.DELIVERED -> Triple(Icons.Rounded.DoneAll, colors.textTertiary, R.string.chat_tick_delivered)
-        Tick.SEEN -> Triple(Icons.Rounded.DoneAll, colors.brandPrimary, R.string.chat_tick_seen)
+        Tick.SENDING -> Triple(ZolieIcons.Schedule, colors.textTertiary, R.string.chat_tick_sending)
+        Tick.FAILED -> Triple(ZolieIcons.ErrorOutline, colors.statusError, R.string.chat_send_failed)
+        Tick.SENT -> Triple(ZolieIcons.Check, colors.textTertiary, R.string.chat_tick_sent)
+        Tick.DELIVERED -> Triple(ZolieIcons.DoneAll, colors.textTertiary, R.string.chat_tick_delivered)
+        Tick.SEEN -> Triple(ZolieIcons.DoneAll, colors.brandPrimary, R.string.chat_tick_seen)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
@@ -1323,7 +1304,7 @@ private fun Composer(
                     }
                 }
                 IconButton(onClick = if (editing != null) onCancelEdit else onCancelReply) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_action_cancel), tint = colors.iconDefault)
+                    Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_action_cancel), tint = colors.iconDefault)
                 }
             }
         }
@@ -1336,10 +1317,10 @@ private fun Composer(
             val recording = recorder.phase != VoicePhase.IDLE
             if (editing == null && !recording) {
                 IconButton(onClick = onOpenCamera, modifier = Modifier.padding(bottom = 4.dp)) {
-                    Icon(Icons.Rounded.PhotoCamera, contentDescription = stringResource(R.string.chat_camera_open), tint = colors.brandPrimary)
+                    Icon(ZolieIcons.PhotoCameraFilled, contentDescription = stringResource(R.string.chat_camera_open), tint = colors.brandPrimary)
                 }
                 IconButton(onClick = onPickMedia, modifier = Modifier.padding(bottom = 4.dp)) {
-                    Icon(Icons.Outlined.Image, contentDescription = stringResource(R.string.chat_send_media), tint = colors.brandPrimary)
+                    Icon(ZolieIcons.Image, contentDescription = stringResource(R.string.chat_send_media), tint = colors.brandPrimary)
                 }
             }
             if (recording) {
@@ -1369,7 +1350,7 @@ private fun Composer(
                 val canSend = if (handsFree) recorder.phase == VoicePhase.LOCKED || recorder.review != null else text.isNotBlank()
                 IconButton(onClick = if (handsFree) recorder::send else onSend, enabled = canSend, modifier = Modifier.padding(bottom = 4.dp)) {
                     Icon(
-                        if (editing != null) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
+                        if (editing != null) ZolieIcons.Check else ZolieIcons.Send,
                         contentDescription = stringResource(if (editing != null) R.string.chat_save_edit else R.string.chat_send),
                         tint = if (canSend) colors.brandPrimary else colors.iconInactive
                     )
@@ -1391,7 +1372,7 @@ private fun ForwardSheet(
 ) {
     val colors = ZolieTheme.colors
     var selected by remember { mutableStateOf<List<String>>(emptyList()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = ZolieSpacing.lg)) {
                 Column(Modifier.weight(1f)) {
@@ -1451,7 +1432,7 @@ private fun ForwardSheet(
 private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit, onOpenVideo: (MessageDto) -> Unit, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
     val pager = viewModel.media()
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding()) {
             com.zolie.app.feature.bubbles.BubbleChatToggle(viewModel.conversationId)
             Text(
@@ -1465,7 +1446,7 @@ private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit,
                     state = pager.state,
                     onRetry = { pager.refresh() },
                     empty = EmptySpec(
-                        icon = Icons.Outlined.PhotoLibrary,
+                        icon = ZolieIcons.PhotoLibrary,
                         title = stringResource(R.string.chat_media_empty_title),
                         subtitle = stringResource(R.string.chat_media_empty_body)
                     ),
@@ -1523,7 +1504,7 @@ private fun ImageViewer(url: String, onDismiss: () -> Unit) {
                     .statusBarsPadding()
                     .padding(ZolieSpacing.sm)
             ) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_action_close), tint = Color.White)
+                Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_action_close), tint = Color.White)
             }
         }
     }

@@ -20,13 +20,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -46,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -60,11 +58,11 @@ internal enum class ChatPermission(
     @param:StringRes val blocked: Int
 ) {
     CAMERA(
-        listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO), Icons.Rounded.PhotoCamera,
+        listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO), ZolieIcons.PhotoCameraFilled,
         R.string.chat_camera_permission_title, R.string.chat_camera_permission_body, R.string.chat_camera_permission_blocked
     ),
     MICROPHONE(
-        listOf(Manifest.permission.RECORD_AUDIO), Icons.Rounded.Mic,
+        listOf(Manifest.permission.RECORD_AUDIO), ZolieIcons.MicFilled,
         R.string.chat_mic_permission_title, R.string.chat_mic_permission_body, R.string.chat_mic_permission_blocked
     )
 }
@@ -117,10 +115,9 @@ internal fun PermissionSheet(gate: PermissionGate, onGranted: () -> Unit) {
         }
     }
     if (!gate.isAsking) return
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = { gate.isAsking = false },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceDefault
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -47,15 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Cameraswitch
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FlashOff
-import androidx.compose.material.icons.rounded.FlashOn
-import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,6 +94,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieLoadingIndicator
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -254,10 +247,10 @@ private fun CameraView(onCaptured: (Capture) -> Unit, onClose: () -> Unit, forge
                 )
                 Box(Modifier.size(48.dp))
             } else {
-                CameraButton(Icons.Rounded.Close, R.string.chat_action_close, onClick = onClose)
+                CameraButton(ZolieIcons.Close, R.string.chat_action_close, onClick = onClose)
                 if (session.hasFlash) {
                     CameraButton(
-                        if (session.isFlashOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                        if (session.isFlashOn) ZolieIcons.FlashOnFilled else ZolieIcons.FlashOffFilled,
                         if (session.isFlashOn) R.string.chat_camera_flash_off else R.string.chat_camera_flash_on,
                         onClick = session::toggleFlash
                     )
@@ -276,7 +269,7 @@ private fun CameraView(onCaptured: (Capture) -> Unit, onClose: () -> Unit, forge
                         horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm),
                         modifier = Modifier.padding(horizontal = ZolieSpacing.lg, vertical = 14.dp)
                     ) {
-                        Icon(Icons.Rounded.MicOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(ZolieIcons.MicOffFilled, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(R.string.chat_camera_no_sound), style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -295,7 +288,7 @@ private fun CameraView(onCaptured: (Capture) -> Unit, onClose: () -> Unit, forge
                 if (session.isRecording) {
                     Box(Modifier.size(48.dp))
                 } else {
-                    CameraButton(Icons.Rounded.PhotoLibrary, R.string.chat_camera_gallery) {
+                    CameraButton(ZolieIcons.PhotoLibraryFilled, R.string.chat_camera_gallery) {
                         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                     }
                 }
@@ -303,7 +296,7 @@ private fun CameraView(onCaptured: (Capture) -> Unit, onClose: () -> Unit, forge
                 if (session.isRecording || !session.canFlip) {
                     Box(Modifier.size(48.dp))
                 } else {
-                    CameraButton(Icons.Rounded.Cameraswitch, R.string.chat_camera_flip, onClick = session::flip)
+                    CameraButton(ZolieIcons.CameraswitchFilled, R.string.chat_camera_flip, onClick = session::flip)
                 }
             }
         }
@@ -396,7 +389,7 @@ private fun Shutter(session: CameraSession, withSound: () -> Boolean) {
                 )
             }
         }
-        if (session.isTakingPhoto) CircularProgressIndicator(color = ZolieTheme.colors.brandPrimary)
+        if (session.isTakingPhoto) ZolieLoadingIndicator(color = ZolieTheme.colors.brandPrimary)
     }
 }
 
@@ -441,7 +434,7 @@ private fun CapturePreview(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        Box(Modifier.statusBarsPadding().padding(ZolieSpacing.sm)) { CameraButton(Icons.Rounded.Close, R.string.chat_action_close, onClick = onBack) }
+        Box(Modifier.statusBarsPadding().padding(ZolieSpacing.sm)) { CameraButton(ZolieIcons.Close, R.string.chat_action_close, onClick = onBack) }
         Column(
             verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(ZolieSpacing.lg)
@@ -469,7 +462,7 @@ private fun CapturePreview(
                     text = stringResource(R.string.chat_send),
                     onClick = { onSend(video) },
                     enabled = ready,
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(ZolieIcons.Send, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     modifier = Modifier.weight(1f)
                 )
             }

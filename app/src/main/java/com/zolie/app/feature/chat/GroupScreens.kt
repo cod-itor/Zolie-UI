@@ -24,25 +24,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ExitToApp
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Mail
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.PersonRemove
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
@@ -110,7 +100,7 @@ internal fun PeoplePickerScreen(
             value = viewModel.query,
             onValueChange = viewModel::onQueryChange,
             placeholder = stringResource(R.string.chat_new_search_hint),
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.iconInactive) },
+            leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.iconInactive) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = ZolieSpacing.lg)
@@ -128,7 +118,7 @@ internal fun PeoplePickerScreen(
                             Text(user.displayName, style = MaterialTheme.typography.labelLarge, color = colors.brandOnPrimaryContainer, maxLines = 1)
                             Spacer(Modifier.width(4.dp))
                             Icon(
-                                Icons.Outlined.Close,
+                                ZolieIcons.Close,
                                 contentDescription = stringResource(R.string.chat_new_remove, user.displayName),
                                 tint = colors.brandOnPrimaryContainer,
                                 modifier = Modifier.size(16.dp)
@@ -157,7 +147,7 @@ internal fun PeoplePickerScreen(
                 state = state,
                 onRetry = { if (searching != null) viewModel.retrySearch() else viewModel.loadSuggestions() },
                 empty = EmptySpec(
-                    icon = Icons.Outlined.PersonOutline,
+                    icon = ZolieIcons.Person,
                     title = stringResource(R.string.chat_new_empty_title),
                     subtitle = stringResource(R.string.chat_new_empty_body)
                 ),
@@ -288,12 +278,12 @@ internal fun GroupInfoScreen(
                 }
                 if (admin) {
                     item(key = "photo") {
-                        SheetAction(Icons.Outlined.PhotoCamera, stringResource(R.string.chat_group_change_photo)) {
+                        SheetAction(ZolieIcons.PhotoCamera, stringResource(R.string.chat_group_change_photo)) {
                             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
                     }
-                    item(key = "rename") { SheetAction(Icons.Outlined.Edit, stringResource(R.string.chat_group_rename)) { renaming = true } }
-                    item(key = "add") { SheetAction(Icons.Outlined.PersonAdd, stringResource(R.string.chat_group_add_people), onClick = onAddPeople) }
+                    item(key = "rename") { SheetAction(ZolieIcons.Edit, stringResource(R.string.chat_group_rename)) { renaming = true } }
+                    item(key = "add") { SheetAction(ZolieIcons.PersonAdd, stringResource(R.string.chat_group_add_people), onClick = onAddPeople) }
                 }
                 item(key = "bubble") { com.zolie.app.feature.bubbles.BubbleChatToggle(conversation.id) }
                 item(key = "divider") { HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = ZolieSpacing.sm)) }
@@ -315,7 +305,7 @@ internal fun GroupInfoScreen(
                 }
                 item(key = "leave") {
                     HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = ZolieSpacing.sm))
-                    SheetAction(Icons.AutoMirrored.Outlined.ExitToApp, stringResource(R.string.chat_group_leave), destructive = true) { confirmLeave = true }
+                    SheetAction(ZolieIcons.ExitToApp, stringResource(R.string.chat_group_leave), destructive = true) { confirmLeave = true }
                 }
             }
         }
@@ -324,7 +314,7 @@ internal fun GroupInfoScreen(
     if (renaming) {
         val current = (viewModel.conversation as? UiState.Content)?.data?.title.orEmpty()
         var text by rememberSaveable { mutableStateOf(current) }
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { renaming = false },
             title = { Text(stringResource(R.string.chat_group_rename)) },
             text = {
@@ -344,7 +334,7 @@ internal fun GroupInfoScreen(
     }
 
     if (confirmLeave) {
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text(stringResource(R.string.chat_group_leave_title)) },
             text = { Text(stringResource(R.string.chat_group_leave_body)) },
@@ -360,7 +350,7 @@ internal fun GroupInfoScreen(
 
     memberActions?.let { member ->
         val admin = viewModel.isAdmin
-        ModalBottomSheet(onDismissRequest = { memberActions = null }, containerColor = colors.surfaceDefault) {
+        ZolieModalBottomSheet(onDismissRequest = { memberActions = null }) {
             Column(Modifier.navigationBarsPadding().padding(bottom = ZolieSpacing.lg)) {
                 Text(
                     member.user.displayName,
@@ -368,21 +358,21 @@ internal fun GroupInfoScreen(
                     color = colors.textPrimary,
                     modifier = Modifier.padding(horizontal = ZolieSpacing.xl, vertical = ZolieSpacing.sm)
                 )
-                SheetAction(Icons.Outlined.Mail, stringResource(R.string.chat_group_message_member)) {
+                SheetAction(ZolieIcons.Mail, stringResource(R.string.chat_group_message_member)) {
                     memberActions = null
                     onMessageUser(member.user.id)
                 }
-                SheetAction(Icons.Outlined.PersonOutline, stringResource(R.string.chat_group_view_profile)) {
+                SheetAction(ZolieIcons.Person, stringResource(R.string.chat_group_view_profile)) {
                     memberActions = null
                     onOpenRoute(ZolieRoute.Profile(userId = member.user.id, username = member.user.username))
                 }
                 if (admin) {
                     val isAdmin = member.role == GroupRoleValues.ADMIN
-                    SheetAction(Icons.Outlined.AdminPanelSettings, stringResource(if (isAdmin) R.string.chat_group_remove_admin else R.string.chat_group_make_admin)) {
+                    SheetAction(ZolieIcons.AdminPanelSettings, stringResource(if (isAdmin) R.string.chat_group_remove_admin else R.string.chat_group_make_admin)) {
                         memberActions = null
                         viewModel.setRole(member, !isAdmin)
                     }
-                    SheetAction(Icons.Outlined.PersonRemove, stringResource(R.string.chat_group_remove_member), destructive = true) {
+                    SheetAction(ZolieIcons.PersonRemove, stringResource(R.string.chat_group_remove_member), destructive = true) {
                         memberActions = null
                         viewModel.remove(member)
                     }

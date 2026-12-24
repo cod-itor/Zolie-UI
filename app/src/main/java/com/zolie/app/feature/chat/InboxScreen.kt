@@ -1,6 +1,8 @@
 package com.zolie.app.feature.chat
 
-import com.zolie.app.core.designsystem.components.ZolieIcons
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.LocalIndication
 import com.zolie.app.core.ui.pressScale
@@ -31,25 +33,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.MarkChatRead
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -128,7 +116,7 @@ internal fun InboxScreen(
             onBack = onBack,
             actions = {
                 IconButton(onClick = onNewMessage) {
-                    Icon(Icons.Outlined.EditNote, contentDescription = stringResource(R.string.chat_new_message), tint = colors.iconDefault)
+                    Icon(ZolieIcons.EditNote, contentDescription = stringResource(R.string.chat_new_message), tint = colors.iconDefault)
                 }
             }
         )
@@ -136,11 +124,11 @@ internal fun InboxScreen(
             value = viewModel.query,
             onValueChange = viewModel::onQueryChange,
             placeholder = stringResource(R.string.chat_search_hint),
-            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.iconInactive) },
+            leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.iconInactive) },
             trailingIcon = if (viewModel.query.isNotEmpty()) {
                 {
                     IconButton(onClick = { viewModel.onQueryChange("") }) {
-                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.chat_search_clear), tint = colors.iconInactive)
+                        Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_search_clear), tint = colors.iconInactive)
                     }
                 }
             } else {
@@ -232,7 +220,7 @@ internal fun InboxScreen(
     }
 
     viewingNote?.let { note ->
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { viewingNote = null },
             icon = { UserAvatarCircle(avatarUrl = note.user.avatarUrl, displayName = note.user.displayName, size = 56.dp) },
             title = { Text(note.user.displayName, textAlign = TextAlign.Center) },
@@ -257,7 +245,7 @@ internal fun InboxScreen(
     }
 
     actionsFor?.let { conversation ->
-        ModalBottomSheet(onDismissRequest = { actionsFor = null }, containerColor = colors.surfaceDefault) {
+        ZolieModalBottomSheet(onDismissRequest = { actionsFor = null }) {
             Column(modifier = Modifier.navigationBarsPadding().padding(bottom = ZolieSpacing.lg)) {
                 Text(
                     ChatFormat.title(context, conversation),
@@ -266,28 +254,28 @@ internal fun InboxScreen(
                     modifier = Modifier.padding(horizontal = ZolieSpacing.xl, vertical = ZolieSpacing.sm)
                 )
                 SheetAction(
-                    icon = Icons.Outlined.PushPin,
+                    icon = ZolieIcons.PushPin,
                     label = stringResource(if (conversation.pinned) R.string.chat_action_unpin else R.string.chat_action_pin)
                 ) {
                     actionsFor = null
                     viewModel.togglePin(conversation)
                 }
                 SheetAction(
-                    icon = if (conversation.muted) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                    icon = if (conversation.muted) ZolieIcons.NotificationsActive else ZolieIcons.NotificationsOff,
                     label = stringResource(if (conversation.muted) R.string.chat_action_unmute else R.string.chat_action_mute)
                 ) {
                     actionsFor = null
                     viewModel.toggleMute(conversation)
                 }
                 if (conversation.unreadCount > 0) {
-                    SheetAction(icon = Icons.Outlined.MarkChatRead, label = stringResource(R.string.chat_action_open)) {
+                    SheetAction(icon = ZolieIcons.MarkChatRead, label = stringResource(R.string.chat_action_open)) {
                         actionsFor = null
                         viewModel.markOpened(conversation.id)
                         onOpenConversation(conversation.id)
                     }
                 }
                 SheetAction(
-                    icon = Icons.Outlined.Delete,
+                    icon = ZolieIcons.Delete,
                     label = stringResource(R.string.chat_action_delete_chat),
                     destructive = true
                 ) {
@@ -299,7 +287,7 @@ internal fun InboxScreen(
     }
 
     confirmDelete?.let { conversation ->
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(stringResource(if (conversation.isRequest) R.string.chat_request_decline_title else R.string.chat_delete_title)) },
             text = { Text(stringResource(if (conversation.isRequest) R.string.chat_request_decline_body else R.string.chat_delete_body)) },
@@ -497,7 +485,7 @@ private fun NoteBubble(
                             .background(colors.brandPrimary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp))
+                        Icon(ZolieIcons.Add, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -578,11 +566,11 @@ internal fun ConversationRow(
                     )
                     if (conversation.pinned) {
                         Spacer(Modifier.width(ZolieSpacing.xs))
-                        Icon(Icons.Rounded.PushPin, contentDescription = stringResource(R.string.chat_pinned), tint = colors.iconInactive, modifier = Modifier.size(14.dp))
+                        Icon(ZolieIcons.PushPinFilled, contentDescription = stringResource(R.string.chat_pinned), tint = colors.iconInactive, modifier = Modifier.size(14.dp))
                     }
                     if (conversation.muted) {
                         Spacer(Modifier.width(ZolieSpacing.xs))
-                        Icon(Icons.Outlined.NotificationsOff, contentDescription = stringResource(R.string.chat_muted), tint = colors.iconInactive, modifier = Modifier.size(14.dp))
+                        Icon(ZolieIcons.NotificationsOff, contentDescription = stringResource(R.string.chat_muted), tint = colors.iconInactive, modifier = Modifier.size(14.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -678,7 +666,7 @@ private fun SearchResults(
         state = state,
         onRetry = onRetry,
         empty = EmptySpec(
-            icon = Icons.Outlined.Search,
+            icon = ZolieIcons.Search,
             title = stringResource(R.string.chat_search_empty_title),
             subtitle = stringResource(R.string.chat_search_empty_body)
         ),
@@ -757,7 +745,7 @@ private fun NoteEditorDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(current) }
     val tooLong = text.trim().length > ChatRepository.NOTE_MAX_LENGTH
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.chat_note_title)) },
         text = {

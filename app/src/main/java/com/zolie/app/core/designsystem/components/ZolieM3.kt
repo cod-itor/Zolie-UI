@@ -190,9 +190,10 @@ fun ZolieSlider(
     enabled: Boolean = true,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
-    onValueChangeFinished: (() -> Unit)? = null
+    onValueChangeFinished: (() -> Unit)? = null,
+    /** The track and thumb colour. Over video, pass white so the bar reads on any picture. */
+    tint: Color = ZolieTheme.colors.brandPrimary
 ) {
-    val colors = ZolieTheme.colors
     Slider(
         value = value,
         onValueChange = onValueChange,
@@ -202,11 +203,11 @@ fun ZolieSlider(
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = SliderDefaults.colors(
-            thumbColor = colors.brandPrimary,
-            activeTrackColor = colors.brandPrimary,
-            inactiveTrackColor = colors.brandPrimary.copy(alpha = 0.18f),
+            thumbColor = tint,
+            activeTrackColor = tint,
+            inactiveTrackColor = tint.copy(alpha = if (tint == Color.White) 0.35f else 0.18f),
             activeTickColor = Color.White.copy(alpha = 0.7f),
-            inactiveTickColor = colors.brandPrimary.copy(alpha = 0.5f)
+            inactiveTickColor = tint.copy(alpha = 0.5f)
         )
     )
 }

@@ -71,4 +71,4 @@ One family: **Material Symbols Rounded** (Apache 2.0), imported as vectors one b
 | App bar | `ZolieTopBar` | optional collapsing large title |
 | Settings rows | `SettingsNavRow`, `SettingsToggleRow`, `SettingsCardGroup` | group tint via `SettingsCardGroup(tint)` |
 
-Allowed raw Material components: the story sticker slider (custom white sticker surface) and feature/chat until the chat branch is merged.
+Allowed raw Material components: the story sticker slider (custom white sticker surface), and in chat two progress rings: the determinate upload ring on a sending video and the 24 dp spinner in a loading voice bubble (`ZolieLoadingIndicator` has no progress value and is too large at that size).

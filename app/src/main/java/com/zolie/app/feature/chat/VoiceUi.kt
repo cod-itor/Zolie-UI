@@ -33,14 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.feature.people.rememberReducedMotion
@@ -135,12 +128,12 @@ internal fun MicButton(recorder: VoiceRecorder, canRecord: () -> Boolean, onStar
                     .padding(vertical = ZolieSpacing.sm, horizontal = ZolieSpacing.xs)
             ) {
                 Icon(
-                    Icons.Rounded.Lock,
+                    ZolieIcons.Lock,
                     contentDescription = null,
                     tint = if (recorder.lockProgress > 0.6f) colors.brandPrimary else colors.iconDefault,
                     modifier = Modifier.size(20.dp)
                 )
-                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = colors.iconInactive, modifier = Modifier.size(20.dp))
+                Icon(ZolieIcons.KeyboardArrowUp, contentDescription = null, tint = colors.iconInactive, modifier = Modifier.size(20.dp))
             }
         }
         Box(
@@ -192,7 +185,7 @@ internal fun MicButton(recorder: VoiceRecorder, canRecord: () -> Boolean, onStar
                     .background(if (holding) colors.brandPrimary else Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = null, tint = if (holding) colors.brandOnPrimary else colors.brandPrimary)
+                Icon(ZolieIcons.MicFilled, contentDescription = null, tint = if (holding) colors.brandOnPrimary else colors.brandPrimary)
             }
         }
     }
@@ -219,14 +212,14 @@ internal fun RecorderStrip(recorder: VoiceRecorder, player: VoicePlayer, modifie
             Spacer(Modifier.width(ZolieSpacing.lg))
         } else {
             IconButton(onClick = recorder::cancel) {
-                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.chat_voice_delete), tint = colors.statusError)
+                Icon(ZolieIcons.Delete, contentDescription = stringResource(R.string.chat_voice_delete), tint = colors.statusError)
             }
         }
         if (recorder.phase == VoicePhase.REVIEW) {
             IconButton(onClick = { note?.let(player::toggle) }, enabled = note != null) {
                 val playing = current && player.isPlaying
                 Icon(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (playing) ZolieIcons.PauseFilled else ZolieIcons.PlayArrowFilled,
                     contentDescription = stringResource(if (playing) R.string.chat_voice_pause else R.string.chat_voice_play),
                     tint = colors.brandPrimary
                 )
@@ -269,7 +262,7 @@ internal fun RecorderStrip(recorder: VoiceRecorder, player: VoicePlayer, modifie
         }
         if (recorder.phase == VoicePhase.LOCKED) {
             IconButton(onClick = recorder::stop) {
-                Icon(Icons.Rounded.Stop, contentDescription = stringResource(R.string.chat_voice_stop), tint = colors.brandPrimary)
+                Icon(ZolieIcons.StopFilled, contentDescription = stringResource(R.string.chat_voice_stop), tint = colors.brandPrimary)
             }
         } else {
             Spacer(Modifier.width(ZolieSpacing.md))
@@ -315,7 +308,7 @@ internal fun VoiceBubbleContent(note: VoiceNote?, durationMs: Int, waveform: Lis
                 CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
             } else {
                 Icon(
-                    if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (playing) ZolieIcons.PauseFilled else ZolieIcons.PlayArrowFilled,
                     contentDescription = stringResource(if (playing) R.string.chat_voice_pause else R.string.chat_voice_play),
                     tint = tint,
                     modifier = Modifier.size(32.dp)
