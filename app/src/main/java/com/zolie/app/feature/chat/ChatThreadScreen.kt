@@ -1,26 +1,20 @@
 package com.zolie.app.feature.chat
 
-import com.zolie.app.core.network.dto.UserSummaryDto
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Animatable
 import android.content.ClipData
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -32,8 +26,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -76,6 +72,7 @@ import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -93,6 +90,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,15 +101,24 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -120,6 +127,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
@@ -135,10 +143,13 @@ import com.zolie.app.core.network.dto.ConversationDto
 import com.zolie.app.core.network.dto.MessageDto
 import com.zolie.app.core.network.dto.MessageReactionValues
 import com.zolie.app.core.network.dto.MessageTypeValues
+import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZolieStateContent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -151,6 +162,18 @@ private val REACTIONS = listOf(
     MessageReactionValues.CLAP,
     MessageReactionValues.PRAY
 )
+
+/** The same words as `reactionLabelRes` of the reaction tray, which replaces this once both are merged. */
+private fun chatReactionLabel(emoji: String): Int? = when (emoji) {
+    MessageReactionValues.PRAY -> R.string.chat_reaction_thanks
+    MessageReactionValues.PURPLE_HEART -> R.string.chat_reaction_love
+    MessageReactionValues.JOY -> R.string.chat_reaction_haha
+    MessageReactionValues.FIRE -> R.string.chat_reaction_fire
+    MessageReactionValues.CLAP -> R.string.chat_reaction_bravo
+    MessageReactionValues.HEART_EYES -> R.string.chat_reaction_adore
+    MessageReactionValues.WOW -> R.string.chat_reaction_wow
+    else -> null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,14 +200,59 @@ internal fun ChatThreadScreen(
     var showMedia by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
 
-    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) viewModel.sendPhoto(uri.toString())
+    var cameraOpen by remember { mutableStateOf(false) }
+    var pickedVideo by remember { mutableStateOf<Capture?>(null) }
+    var videoFor by remember { mutableStateOf<MessageDto?>(null) }
+    val recorder = viewModel.recorder
+    val voicePlayer = viewModel.voicePlayer
+    val cameraGate = rememberPermissionGate(ChatPermission.CAMERA)
+    val microphoneGate = rememberPermissionGate(ChatPermission.MICROPHONE)
+
+    val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            val picked = Capture.picked(context, uri)
+            // A photo is sent at once, as before. A video is worth a look first: it takes longer to send.
+            if (picked.isVideo) pickedVideo = picked else viewModel.sendPhoto(picked.uri)
+        }
     }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
-        onPauseOrDispose { viewModel.setVisible(false) }
+        onPauseOrDispose {
+            viewModel.setVisible(false)
+            recorder.interrupt()
+            voicePlayer.pause()
+        }
     }
+    val voiceNotes = remember(viewModel.messages.items) { viewModel.messages.items.mapNotNull { it.voiceNote(viewModel.myId) }.asReversed() }
+    LaunchedEffect(voiceNotes) { voicePlayer.setQueue(voiceNotes) }
+    LaunchedEffect(voicePlayer.failed) {
+        if (voicePlayer.failed) {
+            onShowMessage(resources.getString(R.string.chat_voice_play_failed))
+            voicePlayer.consumeFailure()
+        }
+    }
+    // Shown above the message field: a snackbar would cover the microphone just when it is pressed again.
+    var voiceHint by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(voiceHint, recorder.phase) {
+        if (recorder.isRecording) voiceHint = null
+        if (voiceHint != null) {
+            delay(VOICE_HINT_MS)
+            voiceHint = null
+        }
+    }
+    LaunchedEffect(recorder.hint) {
+        val text = when (recorder.hint) {
+            VoiceHint.HOLD_TO_RECORD -> R.string.chat_voice_hold_hint
+            VoiceHint.MAX_LENGTH -> R.string.chat_voice_max_length
+            VoiceHint.FAILED -> R.string.chat_voice_record_failed
+            null -> return@LaunchedEffect
+        }
+        voiceHint = text
+        recorder.consumeHint()
+    }
+    RecorderHaptics(recorder)
+    KeepScreenOn(recorder.isRecording || voicePlayer.isPlaying)
 
     LaunchedEffect(viewModel.notice) {
         viewModel.notice?.let {
@@ -228,6 +296,20 @@ internal fun ChatThreadScreen(
     }
 
     val conversation = (viewModel.conversation as? UiState.Content)?.data
+    val bubbleMedia = remember(viewModel) {
+        BubbleMedia(
+            player = voicePlayer,
+            progress = viewModel.uploadProgress,
+            loadFrame = viewModel::videoFrame,
+            onCancelUpload = viewModel::cancelUpload,
+            onOpenVideo = { message ->
+                voicePlayer.pause()
+                // The file on this phone plays at once and needs no data.
+                val media = message.dto.media
+                videoFor = message.dto.copy(media = media?.copy(url = message.local?.uri ?: media.url))
+            }
+        )
+    }
 
     Box(
         modifier = modifier
@@ -322,6 +404,7 @@ internal fun ChatThreadScreen(
                                         onRetry = { viewModel.retry(item.message) },
                                         onDiscard = { viewModel.discard(item.message) },
                                         onOpenImage = { viewerUrl = it },
+                                        media = bubbleMedia,
                                         onReact = { emoji -> viewModel.react(item.message, emoji) },
                                         onOpenLink = { url ->
                                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -391,6 +474,21 @@ internal fun ChatThreadScreen(
                 }
             }
 
+            AnimatedVisibility(visible = voiceHint != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.End)) {
+                // Kept while it fades out.
+                val shown = remember { voiceHint } ?: return@AnimatedVisibility
+                Text(
+                    stringResource(voiceHint ?: shown),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.brandOnPrimaryContainer,
+                    modifier = Modifier
+                        .padding(horizontal = ZolieSpacing.md, vertical = ZolieSpacing.xs)
+                        .background(colors.brandPrimaryContainer, RoundedCornerShape(18.dp))
+                        .padding(horizontal = ZolieSpacing.md, vertical = ZolieSpacing.sm)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+
             if (conversation?.isRequest == true && conversation.lastMessage?.senderId != viewModel.myId) {
                 RequestBar(
                     name = ChatFormat.title(context, conversation),
@@ -405,7 +503,14 @@ internal fun ChatThreadScreen(
                     editing = viewModel.editing,
                     onCancelReply = viewModel::cancelReply,
                     onCancelEdit = viewModel::cancelEdit,
-                    onPickPhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onPickMedia = { pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    onOpenCamera = {
+                        voicePlayer.pause()
+                        if (cameraGate.isGranted) cameraOpen = true else cameraGate.ask()
+                    },
+                    recorder = recorder,
+                    voicePlayer = voicePlayer,
+                    canRecord = { microphoneGate.isGranted.also { granted -> if (!granted) microphoneGate.ask() } },
                     onSend = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.send()
@@ -433,6 +538,7 @@ internal fun ChatThreadScreen(
                             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
                     ) {
                         REACTIONS.forEach { emoji ->
+                            val label = chatReactionLabel(emoji)?.let { stringResource(it) } ?: emoji
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
@@ -443,7 +549,11 @@ internal fun ChatThreadScreen(
                                         menuFor = null
                                         viewModel.react(message, emoji)
                                     }
-                            ) { Text(emoji, style = MaterialTheme.typography.headlineSmall) }
+                                    .semantics {
+                                        contentDescription = label
+                                        selected = emoji == mine
+                                    }
+                            ) { Text(emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearAndSetSemantics {}) }
                         }
                     }
                     HorizontalDivider(color = colors.borderSubtle)
@@ -515,10 +625,59 @@ internal fun ChatThreadScreen(
     }
 
     if (showMedia) {
-        MediaSheet(viewModel = viewModel, onOpen = { viewerUrl = it }, onDismiss = { showMedia = false })
+        MediaSheet(viewModel = viewModel, onOpen = { viewerUrl = it }, onOpenVideo = { videoFor = it }, onDismiss = { showMedia = false })
     }
 
     viewerUrl?.let { url -> ImageViewer(url = url, onDismiss = { viewerUrl = null }) }
+    videoFor?.let { video ->
+        val url = video.media?.url
+        if (url == null) {
+            LaunchedEffect(video) {
+                onShowMessage(resources.getString(R.string.chat_video_not_ready))
+                videoFor = null
+            }
+        } else {
+            ChatVideoViewer(url = url, posterUrl = video.media.posterUrl, onDismiss = { videoFor = null })
+        }
+    }
+
+    PermissionSheet(cameraGate) { cameraOpen = true }
+    PermissionSheet(microphoneGate) { voiceHint = R.string.chat_voice_hold_hint }
+    if (cameraOpen || pickedVideo != null) {
+        ChatCamera(
+            initial = pickedVideo,
+            inspect = viewModel::inspectVideo,
+            forget = viewModel::forgetFile,
+            onSendPhoto = viewModel::sendPhoto,
+            onSendVideo = viewModel::sendVideo,
+            onDismiss = {
+                cameraOpen = false
+                pickedVideo = null
+            }
+        )
+    }
+}
+
+/** What the photo, voice and video bubbles need from the chat. */
+@Stable
+private class BubbleMedia(
+    val player: VoicePlayer,
+    val progress: StateFlow<Map<String, Float>>,
+    val loadFrame: suspend (String) -> Bitmap?,
+    val onCancelUpload: (ChatMessage) -> Unit,
+    val onOpenVideo: (ChatMessage) -> Unit
+)
+
+@Composable
+private fun BoxScope.BubbleUpload(message: ChatMessage, media: BubbleMedia, tint: Color = Color.White) {
+    if (message.sendState != SendState.SENDING) return
+    val all by media.progress.collectAsStateWithLifecycle()
+    UploadRing(
+        progress = all[message.dto.clientMessageId] ?: 0f,
+        tint = tint,
+        onCancel = if (ChatRules.canCancelUpload(message)) ({ media.onCancelUpload(message) }) else null,
+        modifier = Modifier.align(Alignment.Center)
+    )
 }
 
 @Composable
@@ -617,6 +776,7 @@ private fun MessageBubble(
     onRetry: () -> Unit,
     onDiscard: () -> Unit,
     onOpenImage: (String) -> Unit,
+    media: BubbleMedia,
     onReact: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onOpenRoute: (ZolieRoute) -> Unit,
@@ -747,7 +907,7 @@ private fun MessageBubble(
                                 color = colors.textSecondary
                             )
                             Text(
-                                if (reply.unavailable) stringResource(R.string.chat_reply_unavailable) else reply.text ?: stringResource(R.string.chat_preview_photo),
+                                ChatFormat.replyBody(context, reply),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                                 maxLines = 2,
@@ -759,7 +919,7 @@ private fun MessageBubble(
                 val bubbleModifier = Modifier
                     .clip(shape)
                     .combinedClickable(
-                        onClick = { if (message.sendState == SendState.FAILED) onRetry() },
+                        onClick = { if (ChatRules.canRetry(message)) onRetry() },
                         onLongClick = if (dto.removed) null else onLongPress
                     )
                 when {
@@ -773,20 +933,54 @@ private fun MessageBubble(
                     dto.type == MessageTypeValues.IMAGE -> {
                         val url = dto.media?.url ?: message.localImageUri
                         Column(modifier = bubbleModifier.background(bubbleBrush)) {
-                            AsyncImage(
-                                model = url,
-                                contentDescription = stringResource(R.string.chat_preview_photo),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .width(220.dp)
-                                    .aspectRatio(imageRatio(dto))
-                                    .background(colors.surfaceContainer)
-                                    .clickable(enabled = url != null) { url?.let(onOpenImage) }
-                            )
+                            Box {
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = stringResource(R.string.chat_preview_photo),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .width(220.dp)
+                                        .aspectRatio(mediaRatio(message))
+                                        .background(colors.surfaceContainer)
+                                        .clickable(enabled = url != null) { url?.let(onOpenImage) }
+                                )
+                                BubbleUpload(message, media)
+                            }
                             if (!dto.text.isNullOrBlank()) {
                                 Text(dto.text, style = MaterialTheme.typography.bodyLarge, color = textColor, modifier = Modifier.padding(horizontal = ZolieSpacing.md, vertical = ZolieSpacing.sm))
                             }
                         }
+                    }
+                    dto.type == MessageTypeValues.VIDEO -> Column(modifier = bubbleModifier.background(bubbleBrush)) {
+                        Box {
+                            VideoPoster(
+                                message = message,
+                                loadFrame = media.loadFrame,
+                                modifier = Modifier
+                                    .width(220.dp)
+                                    .aspectRatio(mediaRatio(message))
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (!message.isLocal) media.onOpenVideo(message) else if (ChatRules.canRetry(message)) onRetry()
+                                        },
+                                        onLongClick = onLongPress
+                                    )
+                            )
+                            BubbleUpload(message, media)
+                        }
+                        if (!dto.text.isNullOrBlank()) {
+                            Text(dto.text, style = MaterialTheme.typography.bodyLarge, color = textColor, modifier = Modifier.padding(horizontal = ZolieSpacing.md, vertical = ZolieSpacing.sm))
+                        }
+                    }
+                    dto.type == MessageTypeValues.VOICE -> Box(modifier = bubbleModifier.background(bubbleBrush)) {
+                        VoiceBubbleContent(
+                            note = message.voiceNote(myId),
+                            durationMs = dto.media?.durationMs ?: message.local?.durationMs ?: 0,
+                            waveform = message.local?.waveform.orEmpty(),
+                            player = media.player,
+                            tint = textColor,
+                            onLongPress = onLongPress
+                        )
                     }
                     dto.type == MessageTypeValues.SHARED_POST || dto.type == MessageTypeValues.SHARED_REEL -> {
                         Surface(
@@ -860,11 +1054,22 @@ private fun MessageBubble(
                 Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = colors.statusError, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    stringResource(R.string.chat_send_failed),
+                    message.error?.takeIf { ChatRules.isMedia(message) }?.resolveMessage(context) ?: stringResource(R.string.chat_send_failed),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.statusError,
-                    modifier = Modifier.clickable(onClick = onRetry)
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clickable(enabled = ChatRules.canRetry(message), onClick = onRetry)
                 )
+                if (ChatRules.isMedia(message) && ChatRules.canRetry(message)) {
+                    Spacer(Modifier.width(ZolieSpacing.sm))
+                    Text(
+                        stringResource(R.string.chat_media_retry),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.brandPrimary,
+                        modifier = Modifier.clickable(onClick = onRetry)
+                    )
+                }
                 Spacer(Modifier.width(ZolieSpacing.sm))
                 Text(
                     stringResource(R.string.chat_action_discard),
@@ -899,9 +1104,9 @@ private fun MessageBubble(
     }
 }
 
-private fun imageRatio(dto: MessageDto): Float {
-    val w = dto.media?.width ?: return 0.8f
-    val h = dto.media.height ?: return 0.8f
+private fun mediaRatio(message: ChatMessage): Float {
+    val w = message.dto.media?.width ?: message.local?.width ?: return 0.8f
+    val h = message.dto.media?.height ?: message.local?.height ?: return 0.8f
     if (w <= 0 || h <= 0) return 0.8f
     return (w.toFloat() / h).coerceIn(0.6f, 1.6f)
 }
@@ -1086,7 +1291,11 @@ private fun Composer(
     editing: ChatMessage?,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
-    onPickPhoto: () -> Unit,
+    onPickMedia: () -> Unit,
+    onOpenCamera: () -> Unit,
+    recorder: VoiceRecorder,
+    voicePlayer: VoicePlayer,
+    canRecord: () -> Boolean,
     onSend: () -> Unit
 ) {
     val colors = ZolieTheme.colors
@@ -1135,12 +1344,18 @@ private fun Composer(
                 .fillMaxWidth()
                 .padding(horizontal = ZolieSpacing.sm, vertical = ZolieSpacing.sm)
         ) {
-            if (editing == null) {
-                IconButton(onClick = onPickPhoto) {
-                    Icon(Icons.Outlined.Image, contentDescription = stringResource(R.string.chat_send_photo), tint = colors.brandPrimary)
+            val recording = recorder.phase != VoicePhase.IDLE
+            if (editing == null && !recording) {
+                IconButton(onClick = onOpenCamera, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Icon(Icons.Rounded.PhotoCamera, contentDescription = stringResource(R.string.chat_camera_open), tint = colors.brandPrimary)
+                }
+                IconButton(onClick = onPickMedia, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Icon(Icons.Outlined.Image, contentDescription = stringResource(R.string.chat_send_media), tint = colors.brandPrimary)
                 }
             }
-            TextField(
+            if (recording) {
+                RecorderStrip(recorder, voicePlayer, Modifier.weight(1f))
+            } else TextField(
                 value = text,
                 onValueChange = onTextChange,
                 placeholder = { Text(stringResource(R.string.chat_composer_hint)) },
@@ -1158,13 +1373,18 @@ private fun Composer(
                     .heightIn(min = 48.dp)
             )
             Spacer(Modifier.width(ZolieSpacing.xs))
-            val canSend = text.isNotBlank()
-            IconButton(onClick = onSend, enabled = canSend) {
-                Icon(
-                    if (editing != null) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(if (editing != null) R.string.chat_save_edit else R.string.chat_send),
-                    tint = if (canSend) colors.brandPrimary else colors.iconInactive
-                )
+            val handsFree = recorder.phase == VoicePhase.LOCKED || recorder.phase == VoicePhase.REVIEW
+            if (!handsFree && editing == null && text.isBlank()) {
+                MicButton(recorder = recorder, canRecord = canRecord, onStart = voicePlayer::pause, modifier = Modifier.padding(bottom = 4.dp))
+            } else {
+                val canSend = if (handsFree) recorder.phase == VoicePhase.LOCKED || recorder.review != null else text.isNotBlank()
+                IconButton(onClick = if (handsFree) recorder::send else onSend, enabled = canSend, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Icon(
+                        if (editing != null) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = stringResource(if (editing != null) R.string.chat_save_edit else R.string.chat_send),
+                        tint = if (canSend) colors.brandPrimary else colors.iconInactive
+                    )
+                }
             }
         }
     }
@@ -1239,7 +1459,7 @@ private fun ForwardSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit, onDismiss: () -> Unit) {
+private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit, onOpenVideo: (MessageDto) -> Unit, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
     val pager = viewModel.media()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
@@ -1267,7 +1487,11 @@ private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        items(list, key = { it.id }) { message ->
+                        items(list.filter { it.type != MessageTypeValues.VOICE }, key = { it.id }) { message ->
+                            if (message.type == MessageTypeValues.VIDEO) {
+                                VideoPoster(ChatMessage(message), viewModel::videoFrame, Modifier.aspectRatio(1f).clickable { onOpenVideo(message) })
+                                return@items
+                            }
                             val url = message.media?.url
                             AsyncImage(
                                 model = url,
@@ -1317,3 +1541,4 @@ private fun ImageViewer(url: String, onDismiss: () -> Unit) {
 }
 
 private val SWIPE_REPLY = 64.dp
+private const val VOICE_HINT_MS = 3_000L

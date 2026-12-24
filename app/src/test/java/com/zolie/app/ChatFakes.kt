@@ -28,6 +28,13 @@ import com.zolie.app.core.network.dto.SuggestionsDto
 import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.feature.chat.ChatImageUploader
+import com.zolie.app.feature.chat.ChatMediaServices
+import com.zolie.app.feature.chat.ChatMessage
+import com.zolie.app.feature.chat.ChatOutbox
+import com.zolie.app.feature.chat.RecordedVoice
+import com.zolie.app.feature.chat.VoiceEngine
+import com.zolie.app.feature.chat.VoiceNoteStore
+import com.zolie.app.feature.chat.VoiceOutput
 import com.zolie.app.feature.chat.ChatRealtime
 import com.zolie.app.feature.chat.ChatRepository
 import java.lang.reflect.Proxy
@@ -231,15 +238,113 @@ internal class ChatTestEnv {
     val explore = FakeChatExploreApi()
     val profiles = FakeChatProfilesApi()
     val realtime = FakeChatRealtime()
-    val repository = ChatRepository(
+    var uploadHandler: suspend (ChatMessage, (Float) -> Unit) -> ApiResult<String> = { _, _ -> ApiResult.Success("media-1") }
+    val uploads = mutableListOf<ChatMessage>()
+    val voiceEngine = FakeVoiceEngine()
+    val voiceOutput = FakeVoiceOutput()
+    val voiceNotes = FakeVoiceNoteStore()
+    val forgotten = mutableListOf<String>()
+    // Lazy: the outbox takes the main dispatcher when it is made, and tests set that in @Before.
+    val media by lazy { ChatMediaServices(
+        uploader = { message, onProgress ->
+            uploads += message
+            uploadHandler(message, onProgress)
+        },
+        outbox = ChatOutbox(),
+        voiceNotes = voiceNotes,
+        newVoiceEngine = { voiceEngine },
+        newVoiceOutput = { voiceOutput },
+        readVideo = { null },
+        videoFrame = { null },
+        forget = { forgotten += it }
+    ) }
+    val repository by lazy { ChatRepository(
         chat,
         notes,
         search,
         explore,
         profiles,
         ChatImageUploader { ApiResult.Success("media-1") },
-        NetworkClient.createJson()
-    )
+        NetworkClient.createJson(),
+        media
+    ) }
+}
+
+internal class FakeVoiceEngine : VoiceEngine {
+    val calls = mutableListOf<String>()
+    var result: RecordedVoice? = RecordedVoice("file:///voice.m4a", 2_000)
+    var level = 0.5f
+    var onFailed: () -> Unit = {}
+
+    override fun start(onFailed: () -> Unit) {
+        calls += "start"
+        this.onFailed = onFailed
+    }
+
+    override suspend fun stop(): RecordedVoice? {
+        calls += "stop"
+        return result
+    }
+
+    override fun cancel() {
+        calls += "cancel"
+    }
+
+    override fun level(): Float = level
+
+    override fun close() {
+        calls += "close"
+    }
+}
+
+internal class FakeVoiceOutput : VoiceOutput {
+    override var listener: VoiceOutput.Listener? = null
+    override var positionMs = 0L
+    override var durationMs = 0L
+    val calls = mutableListOf<String>()
+
+    override fun load(url: String, positionMs: Long, speed: Float) {
+        calls += "load $url $positionMs $speed"
+        this.positionMs = positionMs
+    }
+
+    override fun play() {
+        calls += "play"
+    }
+
+    override fun pause() {
+        calls += "pause"
+    }
+
+    override fun seekTo(positionMs: Long) {
+        calls += "seek $positionMs"
+        this.positionMs = positionMs
+    }
+
+    override fun setSpeed(speed: Float) {
+        calls += "speed $speed"
+    }
+
+    override fun release() {
+        calls += "release"
+    }
+}
+
+internal class FakeVoiceNoteStore : VoiceNoteStore {
+    val playedIds = mutableSetOf<String>()
+    val waveforms = mutableMapOf<String, List<Float>>()
+
+    override fun played(): Set<String> = playedIds.toSet()
+
+    override fun markPlayed(messageId: String) {
+        playedIds += messageId
+    }
+
+    override fun waveform(messageId: String): List<Float> = waveforms[messageId].orEmpty()
+
+    override fun saveWaveform(messageId: String, waveform: List<Float>) {
+        if (waveform.isNotEmpty()) waveforms[messageId] = waveform
+    }
 }
 
 internal fun chatUser(id: String, name: String = "User $id") = UserSummaryDto(id = id, username = "$id.name", displayName = name)

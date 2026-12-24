@@ -19,6 +19,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.ConversationDto
 import com.zolie.app.core.network.dto.MessageDto
 import com.zolie.app.core.network.dto.MessageTypeValues
+import com.zolie.app.core.network.dto.ReplyPreviewDto
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -111,12 +112,21 @@ object ChatFormat {
         message.removed -> context.getString(R.string.chat_message_unsent)
         message.type == MessageTypeValues.IMAGE -> message.text?.takeIf { it.isNotBlank() } ?: context.getString(R.string.chat_preview_photo)
         message.type == MessageTypeValues.VOICE -> context.getString(R.string.chat_preview_voice)
+        message.type == MessageTypeValues.VIDEO -> message.text?.takeIf { it.isNotBlank() } ?: context.getString(R.string.chat_preview_video)
         message.type == MessageTypeValues.SHARED_POST -> context.getString(R.string.chat_preview_post)
         message.type == MessageTypeValues.SHARED_REEL -> context.getString(R.string.chat_preview_clip)
         message.type == MessageTypeValues.STORY_REPLY ->
             message.text?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.chat_preview_story_reply, it) }
                 ?: message.storyReaction ?: context.getString(R.string.chat_preview_story)
         else -> message.text.orEmpty()
+    }
+
+    fun replyBody(context: Context, reply: ReplyPreviewDto): String = when {
+        reply.unavailable -> context.getString(R.string.chat_reply_unavailable)
+        !reply.text.isNullOrBlank() -> reply.text
+        reply.type == MessageTypeValues.VOICE -> context.getString(R.string.chat_preview_voice)
+        reply.type == MessageTypeValues.VIDEO -> context.getString(R.string.chat_preview_video)
+        else -> context.getString(R.string.chat_preview_photo)
     }
 
     fun title(context: Context, conversation: ConversationDto): String =

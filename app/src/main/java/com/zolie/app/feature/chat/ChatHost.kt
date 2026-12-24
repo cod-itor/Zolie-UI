@@ -98,7 +98,8 @@ fun chatRepository(container: AppContainer, contentResolver: android.content.Con
                 is ApiResult.Failure -> result
             }
         },
-        json = container.json
+        json = container.json,
+        media = container.chatMedia
     )
 
 @Composable

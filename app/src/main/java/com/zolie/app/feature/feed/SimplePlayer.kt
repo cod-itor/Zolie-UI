@@ -58,6 +58,9 @@ class SimplePlayer(private val videoCache: VideoCache, var url: String) : Player
     var completions by mutableIntStateOf(0)
         private set
 
+    var isMuted by mutableStateOf(false)
+        private set
+
     private var player: ExoPlayer? = null
     private var surface: Surface? = null
 
@@ -72,6 +75,18 @@ class SimplePlayer(private val videoCache: VideoCache, var url: String) : Player
     fun pause() {
         player?.playWhenReady = false
         isPlaying = false
+    }
+
+    fun mute(muted: Boolean) {
+        isMuted = muted
+        player?.volume = if (muted) 0f else 1f
+    }
+
+    /** [fraction] is 0..1 of the whole length. */
+    fun seekTo(fraction: Float) {
+        val current = player?.takeIf { it.duration > 0 } ?: return
+        current.seekTo((current.duration * fraction.coerceIn(0f, 1f)).toLong())
+        progress = fraction.coerceIn(0f, 1f)
     }
 
     fun attach(next: Surface?) {
@@ -92,6 +107,7 @@ class SimplePlayer(private val videoCache: VideoCache, var url: String) : Player
         next.setAudioAttributes(
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), false
         )
+        if (isMuted) next.volume = 0f
         next.setVideoSurface(surface)
         next.setMediaItem(MediaItem.fromUri(url))
         next.prepare()

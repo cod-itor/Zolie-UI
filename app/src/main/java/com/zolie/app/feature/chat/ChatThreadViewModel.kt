@@ -1,5 +1,6 @@
 package com.zolie.app.feature.chat
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,9 +18,11 @@ import com.zolie.app.core.network.dto.ReplyPreviewDto
 import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.feature.media.PickedVideo
 import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 enum class ChatInfo { FORWARDED, REQUEST_ACCEPTED }
@@ -74,8 +77,14 @@ class ChatThreadViewModel(
         private set
 
     val messages = CursorPager<ChatMessage, String>(viewModelScope, key = { it.dto.clientMessageId ?: it.id }) { cursor ->
-        repository.messages(conversationId, cursor).mapPage()
+        repository.messages(conversationId, cursor).mapPage(first = cursor == null)
     }
+
+    private val outbox = repository.media.outbox
+    val uploadProgress: StateFlow<Map<String, Float>> get() = outbox.progress
+
+    val recorder = VoiceRecorder(repository.media.newVoiceEngine(), viewModelScope, repository.media.forget, onReady = ::sendVoice)
+    val voicePlayer = VoicePlayer(repository.media.newVoiceOutput, repository.media.voiceNotes, viewModelScope)
 
     private var mediaPager: CursorPager<MessageDto, String>? = null
     private var atBottom = true
@@ -91,6 +100,22 @@ class ChatThreadViewModel(
         loadConversation()
         messages.refresh()
         viewModelScope.launch { realtime.events.collect(::onEvent) }
+        viewModelScope.launch {
+            outbox.entries.collect { all ->
+                val pending = all.filter { it.dto.conversationId == conversationId }
+                // The first page adds them itself.
+                if (pending.isNotEmpty() && messages.state !is UiState.Loading) messages.update { ChatRules.mergePending(it, pending) }
+                // It did arrive: only the answer to it got lost.
+                val arrived = messages.items.filter { !it.isLocal }.mapNotNull { it.dto.clientMessageId }.toSet()
+                pending.filter { it.sendState == SendState.FAILED && it.dto.clientMessageId in arrived }
+                    .forEach { outbox.remove(it.dto.clientMessageId.orEmpty()) }
+            }
+        }
+        viewModelScope.launch {
+            outbox.delivered.collect { sent ->
+                if (sent.dto.conversationId == conversationId) messages.update { ChatRules.upsert(it, sent) }
+            }
+        }
     }
 
     val isGroup: Boolean get() = (conversation as? UiState.Content)?.data?.let(ChatRules::isGroup) == true
@@ -100,7 +125,7 @@ class ChatThreadViewModel(
 
     fun media(): CursorPager<MessageDto, String> =
         mediaPager ?: CursorPager<MessageDto, String>(viewModelScope, key = { it.id }) { cursor ->
-            repository.media(conversationId, cursor)
+            repository.sharedMedia(conversationId, cursor)
         }.also {
             mediaPager = it
             it.refresh()
@@ -217,26 +242,55 @@ class ChatThreadViewModel(
         dispatch(ChatMessage(local, SendState.SENDING))
     }
 
-    fun sendPhoto(uri: String) {
-        val reply = replyTo
-        val local = localMessage(type = MessageTypeValues.IMAGE, text = null, reply = reply)
-        val pending = ChatMessage(local, SendState.SENDING, localImageUri = uri)
+    fun sendPhoto(uri: String) = sendMedia(MessageTypeValues.IMAGE, imageUri = uri, local = null)
+
+    fun sendVideo(uri: String, video: PickedVideo) =
+        sendMedia(MessageTypeValues.VIDEO, imageUri = null, local = LocalMedia(uri, video.durationMs, video.width, video.height))
+
+    private fun sendVoice(recording: LocalMedia) = sendMedia(MessageTypeValues.VOICE, imageUri = null, local = recording)
+
+    private fun sendMedia(type: String, imageUri: String?, local: LocalMedia?) {
+        val pending = ChatMessage(localMessage(type, text = null, reply = replyTo), SendState.SENDING, localImageUri = imageUri, local = local)
         messages.update { ChatRules.upsert(it, pending) }
         replyTo = null
         firstUnreadId = null
-        dispatch(pending)
+        outbox.send(pending, repository::deliverMedia)
     }
 
+    suspend fun inspectVideo(uri: String): PickedVideo? = repository.media.readVideo(uri)
+
+    suspend fun videoFrame(uri: String): Bitmap? = repository.media.videoFrame(uri)
+
+    fun forgetFile(uri: String) = repository.media.forget(uri)
+
     fun retry(message: ChatMessage) {
-        if (message.sendState != SendState.FAILED) return
+        if (!ChatRules.canRetry(message)) return
+        if (ChatRules.isMedia(message)) {
+            outbox.retry(message.dto.clientMessageId.orEmpty())
+            return
+        }
         val pending = message.copy(sendState = SendState.SENDING)
         messages.update { ChatRules.upsert(it, pending) }
         dispatch(pending)
     }
 
     fun discard(message: ChatMessage) {
-        if (message.sendState != SendState.FAILED) return
-        messages.update { list -> list.filterNot { it.dto.clientMessageId == message.dto.clientMessageId && it.isLocal } }
+        if (message.sendState == SendState.FAILED) dropLocal(message)
+    }
+
+    fun cancelUpload(message: ChatMessage) {
+        val clientId = message.dto.clientMessageId ?: return
+        val current = outbox.entries.value.firstOrNull { it.dto.clientMessageId == clientId } ?: return
+        if (ChatRules.canCancelUpload(current)) dropLocal(message)
+    }
+
+    private fun dropLocal(message: ChatMessage) {
+        val clientId = message.dto.clientMessageId ?: return
+        outbox.remove(clientId)
+        if (voicePlayer.currentKey == clientId) voicePlayer.stop()
+        message.local?.let { forgetFile(it.uri) }
+        message.localImageUri?.let(::forgetFile)
+        messages.update { list -> list.filterNot { it.dto.clientMessageId == clientId && it.isLocal } }
     }
 
     private fun localMessage(type: String, text: String?, reply: ChatMessage?): MessageDto {
@@ -266,12 +320,8 @@ class ChatThreadViewModel(
         val clientId = dto.clientMessageId ?: return
         val replyId = dto.replyTo?.id
         viewModelScope.launch {
-            val result = when (dto.type) {
-                MessageTypeValues.IMAGE -> repository.sendImage(conversationId, clientId, pending.localImageUri.orEmpty(), dto.text, replyId)
-                else -> repository.sendText(conversationId, clientId, dto.text.orEmpty(), replyId)
-            }
-            when (result) {
-                is ApiResult.Success -> messages.update { ChatRules.upsert(it, ChatMessage(result.data, localImageUri = pending.localImageUri)) }
+            when (val result = repository.sendText(conversationId, clientId, dto.text.orEmpty(), replyId)) {
+                is ApiResult.Success -> messages.update { ChatRules.upsert(it, ChatMessage(result.data)) }
                 is ApiResult.Failure -> messages.update { list ->
                     list.map { if (it.isLocal && it.dto.clientMessageId == clientId) it.copy(sendState = SendState.FAILED) else it }
                 }
@@ -317,7 +367,7 @@ class ChatThreadViewModel(
 
     fun deleteForMe(message: ChatMessage) {
         if (message.isLocal) {
-            discard(message)
+            if (message.sendState == SendState.FAILED) discard(message) else cancelUpload(message)
             return
         }
         if (!inFlight.add(message.id)) return
@@ -534,13 +584,19 @@ class ChatThreadViewModel(
 
     override fun onCleared() {
         if (typingSent) realtime.sendTyping(conversationId, false)
+        recorder.close()
+        voicePlayer.release()
         super.onCleared()
     }
 
     private fun keyOf(message: ChatMessage): String = message.dto.clientMessageId ?: message.id
 
-    private fun ApiResult<CursorPageDto<MessageDto>>.mapPage(): ApiResult<CursorPageDto<ChatMessage>> = when (this) {
-        is ApiResult.Success -> ApiResult.Success(CursorPageDto(data.items.map { ChatMessage(it) }, data.nextCursor))
+    private fun ApiResult<CursorPageDto<MessageDto>>.mapPage(first: Boolean): ApiResult<CursorPageDto<ChatMessage>> = when (this) {
+        is ApiResult.Success -> {
+            val loaded = data.items.map { ChatMessage(it) }
+            val pending = if (first) outbox.entries.value.filter { it.dto.conversationId == conversationId } else emptyList()
+            ApiResult.Success(CursorPageDto(ChatRules.mergePending(loaded, pending), data.nextCursor))
+        }
         is ApiResult.Failure -> this
     }
 

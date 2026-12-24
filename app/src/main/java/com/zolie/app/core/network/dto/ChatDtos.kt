@@ -19,6 +19,7 @@ object MessageTypeValues {
     const val TEXT = "text"
     const val IMAGE = "image"
     const val VOICE = "voice"
+    const val VIDEO = "video"
     const val SHARED_POST = "shared_post"
     const val SHARED_REEL = "shared_reel"
     const val INTRO = "intro"

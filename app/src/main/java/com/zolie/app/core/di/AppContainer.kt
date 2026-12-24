@@ -44,6 +44,8 @@ import com.zolie.app.core.push.PushRouter
 import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
 import com.zolie.app.feature.home.GreetingGate
+import com.zolie.app.feature.chat.ChatMediaServices
+import com.zolie.app.feature.chat.chatMediaServices
 import com.zolie.app.feature.media.UploadCenter
 import com.zolie.app.feature.profile.ProfileRepository
 import com.zolie.app.feature.today.TodayIntroGate
@@ -135,6 +137,7 @@ class AppContainer(context: Context) {
     )
 
     val uploadCenter: UploadCenter = UploadCenter()
+    val chatMedia: ChatMediaServices = chatMediaServices(appContext, mediaApi, uploadClient, json)
     val pushRouter: PushRouter = PushRouter()
     val pushNotifier: PushNotifier = PushNotifier(appContext)
     val pushRegistrar: PushRegistrar = PushRegistrar(
@@ -155,6 +158,7 @@ class AppContainer(context: Context) {
         pushRegistrar.bind(sessionManager.state)
         realtime.bind(sessionManager.state)
         sessionManager.addSignOutHook { uploadCenter.clear() }
+        sessionManager.addSignOutHook { chatMedia.outbox.clear() }
         sessionManager.addSignOutHook { pushRegistrar.unregisterBeforeSignOut() }
     }
 }
