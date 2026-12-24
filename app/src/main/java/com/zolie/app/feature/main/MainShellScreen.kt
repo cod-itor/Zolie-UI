@@ -36,6 +36,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -188,6 +189,9 @@ private fun MainShellContent(
     LaunchedEffect(selectedTab) { dockAutoHide.enabled = selectedTab != MainTab.CLIPS }
     val appContext = LocalContext.current.applicationContext
     val clipsViewStore = remember(appContext) { ClipsViewStore(appContext) }
+    val dockStore = remember(appContext) { DockStore(appContext) }
+    val savedDock by dockStore.saved.collectAsState(initial = null)
+    val dockItems = DockRules.effective(savedDock, snehEligible = me?.dating?.eligible ?: true)
     var clipsImmersive by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
         clipsImmersive = selectedTab == MainTab.CLIPS && clipsViewStore.current()
@@ -482,7 +486,11 @@ private fun MainShellContent(
                                             hasUnreadMessages = chatUnread > 0,
                                         unreadMessages = chatUnread,
                                             hasUnreadActivity = notificationUnread > 0,
-                                            scrollToTopKey = reselected[MainTab.HOME] ?: 0
+                                            scrollToTopKey = reselected[MainTab.HOME] ?: 0,
+                                            showSearchIcon = DockRules.headerShows(DockItem.EXPLORE, dockItems),
+                                            showMessagesIcon = DockRules.headerShows(DockItem.MESSAGES, dockItems),
+                                            showActivityIcon = DockRules.headerShows(DockItem.NOTIFICATIONS, dockItems),
+                                            greetingAllowed = feedNavigator.current == null && !peopleHost.isCoveringShell()
                                         )
                                     }
 
@@ -542,11 +550,26 @@ private fun MainShellContent(
                                 translationY = dockProgress.value * (size.height + DOCK_HIDE_EXTRA.toPx())
                                 alpha = 1f - dockProgress.value
                             },
-                            selectedTab = selectedTab,
-                            onSelectTab = { tab ->
-                                if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
-                                dockAutoHide.show()
-                                selectedTab = tab
+                            items = dockItems,
+                            selected = DockItem.entries.firstOrNull { it.tab == selectedTab }?.takeIf { it in dockItems },
+                            badges = mapOf(
+                                DockItem.MESSAGES to DockBadge(count = chatUnread),
+                                DockItem.NOTIFICATIONS to DockBadge(dot = notificationUnread > 0)
+                            ),
+                            onSelect = { item ->
+                                val tab = item.tab
+                                when {
+                                    tab != null -> {
+                                        if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
+                                        dockAutoHide.show()
+                                        selectedTab = tab
+                                    }
+                                    item == DockItem.EXPLORE -> overlay = MainOverlay.SEARCH
+                                    item == DockItem.EVENTS -> feedEnv.open(FeedRoute.Events)
+                                    me == null -> showGuestPrompt = true
+                                    item == DockItem.MESSAGES -> openChat()
+                                    item == DockItem.NOTIFICATIONS -> overlay = MainOverlay.ACTIVITY
+                                }
                             },
                             onCreateClick = {
                                 if (me == null) showGuestPrompt = true else overlay = MainOverlay.CREATE_POST

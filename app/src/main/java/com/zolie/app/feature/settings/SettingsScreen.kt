@@ -29,6 +29,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
@@ -39,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,9 @@ import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.feature.home.HomeLayout
+import com.zolie.app.feature.home.HomePrefs
+import com.zolie.app.feature.home.HomePrefsStore
 import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
@@ -100,6 +106,10 @@ fun SettingsScreen(
     val currentLocale = LocaleController.current()
 
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
+    var showHomeLayoutSheet by rememberSaveable { mutableStateOf(false) }
+    var showDockSheet by rememberSaveable { mutableStateOf(false) }
+    val homePrefsStore = remember(context) { HomePrefsStore(context.applicationContext) }
+    val homePrefs by homePrefsStore.prefs.collectAsState(initial = HomePrefs())
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showLogOutDialog by rememberSaveable { mutableStateOf(false) }
     var dataSaver by rememberSaveable(me.settings.dataSaver) { mutableStateOf(me.settings.dataSaver) }
@@ -234,6 +244,25 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
+                    icon = Icons.Outlined.Dashboard,
+                    title = stringResource(R.string.home_layout_title),
+                    valueText = stringResource(
+                        when (homePrefs.layout) {
+                            HomeLayout.CLASSIC -> R.string.home_layout_classic
+                            HomeLayout.MOSAIC -> R.string.home_layout_mosaic
+                            HomeLayout.FOCUS -> R.string.home_layout_focus
+                        }
+                    ),
+                    onClick = { showHomeLayoutSheet = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.ViewWeek,
+                    title = stringResource(R.string.dock_settings_title),
+                    onClick = { showDockSheet = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
                     icon = Icons.Outlined.Language,
                     title = stringResource(R.string.language_title),
                     valueText = languageLabel,
@@ -312,6 +341,12 @@ fun SettingsScreen(
         }
     }
 
+    if (showDockSheet) {
+        DockSettingsSheet(snehEligible = me.dating.eligible, onDismiss = { showDockSheet = false })
+    }
+    if (showHomeLayoutSheet) {
+        HomeLayoutSheet(onDismiss = { showHomeLayoutSheet = false })
+    }
     if (showThemeSheet) {
         ThemePickerSheet(
             selected = themeMode,

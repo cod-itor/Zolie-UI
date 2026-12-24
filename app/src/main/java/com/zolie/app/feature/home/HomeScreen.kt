@@ -1,6 +1,7 @@
 package com.zolie.app.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -18,6 +19,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +62,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -117,7 +122,6 @@ import com.zolie.app.feature.events.EventsViewModel
 import com.zolie.app.feature.events.HomeEventsSection
 import com.zolie.app.feature.feed.ConfirmDialog
 import com.zolie.app.feature.feed.FeedEnv
-import com.zolie.app.feature.feed.FeedPostCard
 import com.zolie.app.feature.feed.FeedSheet
 import com.zolie.app.feature.feed.ListFooter
 import com.zolie.app.feature.feed.LoadMoreEffect
@@ -136,6 +140,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private const val POST_KEY = "post:"
+private const val POST_KEY_JOIN = "|"
+private const val FOCUS_HEIGHT = 0.8f
 private const val EVENTS_AFTER_POST = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,7 +159,11 @@ fun HomeScreen(
     hasUnreadMessages: Boolean = false,
     hasUnreadActivity: Boolean = false,
     scrollToTopKey: Int = 0,
-    unreadMessages: Long = 0
+    unreadMessages: Long = 0,
+    greetingAllowed: Boolean = false,
+    showSearchIcon: Boolean = true,
+    showMessagesIcon: Boolean = true,
+    showActivityIcon: Boolean = true
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -197,23 +207,46 @@ fun HomeScreen(
     LoadMoreEffect(listState, enabled = pager.items.isNotEmpty() && !pager.endReached, onLoadMore = pager::loadMore)
     LaunchedEffect(vm, listState) {
         snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo.mapNotNull { (it.key as? String)?.takeIf { k -> k.startsWith(POST_KEY) }?.removePrefix(POST_KEY) }
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { (it.key as? String)?.takeIf { k -> k.startsWith(POST_KEY) } }
+                .flatMap { key -> key.split(POST_KEY_JOIN).map { it.removePrefix(POST_KEY) } }
         }.distinctUntilChanged().collect(vm::onVisiblePosts)
     }
 
+    val appContext = LocalContext.current.applicationContext
+    val prefsStore = remember(appContext) { HomePrefsStore(appContext) }
+    val prefs by prefsStore.prefs.collectAsState(initial = HomePrefs())
+    val greetingStore = remember(appContext) { DailyGreetingStore(appContext) }
+    var greetingPart by remember { mutableStateOf<DayPart?>(null) }
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose {}
+    }
+    val gateBlocking by env.container.greetingGate.blocking.collectAsState()
+    val wantsGreeting = me != null && greetingAllowed && !gateBlocking && prefs.shows(HomeSection.GREETING)
+    LaunchedEffect(wantsGreeting, resumes) {
+        if (!wantsGreeting) return@LaunchedEffect
+        val now = Calendar.getInstance()
+        val slot = DailyGreetingRules.slotKey(now)
+        if (DailyGreetingRules.shouldShow(slot, greetingStore.lastShown())) {
+            greetingStore.markShown(slot)
+            greetingPart = DailyGreetingRules.part(now.get(Calendar.HOUR_OF_DAY))
+        }
+    }
+    LaunchedEffect(greetingAllowed) { if (!greetingAllowed) greetingPart = null }
+
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
             .statusBarsPadding()
     ) {
-        val collapsed by remember(listState) {
-            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > HEADER_COLLAPSE_PX }
-        }
         if (me != null) {
             SignedInHomeHeader(
-                me = me,
-                collapsed = collapsed,
+                showSearch = showSearchIcon,
+                showMessages = showMessagesIcon,
+                showActivity = showActivityIcon,
                 unreadMessages = if (unreadMessages > 0) unreadMessages else if (hasUnreadMessages) 1 else 0,
                 hasUnreadActivity = hasUnreadActivity,
                 onSearchClick = onOpenSearch,
@@ -239,11 +272,16 @@ fun HomeScreen(
         ) {
             LazyColumn(
                 state = listState,
+                flingBehavior = if (prefs.layout == HomeLayout.FOCUS) {
+                    rememberSnapFlingBehavior(listState, SnapPosition.Start)
+                } else {
+                    ScrollableDefaults.flingBehavior()
+                },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.xs, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
             ) {
-                if (me != null && rings != null) {
+                if (me != null && rings != null && prefs.shows(HomeSection.STORIES)) {
                     item(key = "stories") { StoryStrip(rings, me, env, onFindFriends = onOpenSearch) }
                 }
                 item(key = "tabs") {
@@ -259,7 +297,9 @@ fun HomeScreen(
                             else -> onCreatePost()
                         }
                     },
-                    modules = discover.available(),
+                    modules = HomePrefsRules.visibleModules(discover.available(), prefs),
+                    layout = prefs.layout,
+                    showEvents = prefs.shows(HomeSection.EVENTS),
                     moduleContent = { module -> HomeModuleView(module, discover, onSeeAllPeople = onOpenSearch) },
                     onDiscover = onOpenSearch,
                     eventsSection = { showEmpty -> HomeEventsSection(events, env, showEmpty = showEmpty) }
@@ -276,6 +316,15 @@ fun HomeScreen(
             )
         }
     }
+    if (me != null) {
+        DailyGreetingBanner(
+            part = greetingPart,
+            name = callingName(me.displayName).ifEmpty { me.username },
+            onDismiss = { greetingPart = null },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+    }
+    }
     PostSheets(ui) { id -> pager.items.firstOrNull { it.id == id } }
 }
 
@@ -287,7 +336,9 @@ private fun LazyListScope.homePosts(
     modules: List<HomeModule>,
     moduleContent: @Composable (HomeModule) -> Unit,
     onDiscover: () -> Unit,
-    eventsSection: @Composable (showEmpty: Boolean) -> Unit
+    eventsSection: @Composable (showEmpty: Boolean) -> Unit,
+    layout: HomeLayout = HomeLayout.CLASSIC,
+    showEvents: Boolean = true
 ) {
     when (val state = pager.state) {
         UiState.Loading -> items(3, key = { "skeleton:$it" }) { PostCardSkeleton(Modifier.animateItem()) }
@@ -295,15 +346,37 @@ private fun LazyListScope.homePosts(
         UiState.Empty -> {
             item(key = "empty") { HomeEmptyState(tab, onEmptyAction) }
             modules.forEach { module -> item(key = "module:$module", contentType = "module") { Box(Modifier.animateItem()) { moduleContent(module) } } }
-            item(key = "events") { eventsSection(true) }
+            if (showEvents) item(key = "events") { eventsSection(true) }
         }
         is UiState.Content -> {
-            val placement = HomeModuleRules.placement(state.data.size, modules)
-            itemsIndexed(state.data, key = { _, post -> POST_KEY + post.id }, contentType = { _, _ -> "post" }) { index, post ->
-                Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)) {
-                    FeedPostCard(post, ui)
-                    placement[index]?.forEach { module -> moduleContent(module) }
-                    if (index == minOf(EVENTS_AFTER_POST, state.data.lastIndex)) eventsSection(false)
+            val posts = state.data
+            val placement = HomeModuleRules.placement(posts.size, modules)
+            val eventsAt = minOf(EVENTS_AFTER_POST, posts.lastIndex)
+            fun extrasAfter(index: Int) {
+                placement[index]?.forEach { module ->
+                    item(key = "module:$module", contentType = "module") { Box(Modifier.animateItem()) { moduleContent(module) } }
+                }
+                if (showEvents && index == eventsAt) item(key = "events_inline", contentType = "events") { Box(Modifier.animateItem()) { eventsSection(false) } }
+            }
+            if (layout == HomeLayout.MOSAIC) {
+                HomePrefsRules.mosaicGroups(posts.size).forEach { range ->
+                    val group = posts.subList(range.first, range.last + 1)
+                    item(key = POST_KEY + group.joinToString(POST_KEY_JOIN) { it.id }, contentType = "mosaic") {
+                        MosaicGroup(group, ui, Modifier.animateItem())
+                    }
+                    range.forEach(::extrasAfter)
+                }
+            } else {
+                posts.forEachIndexed { index, post ->
+                    item(key = POST_KEY + post.id, contentType = "post") {
+                        Crossfade(
+                            targetState = layout,
+                            animationSpec = tween(ZolieMotion.FAST_MS),
+                            label = "homeLayout",
+                            modifier = Modifier.animateItem().then(if (layout == HomeLayout.FOCUS) Modifier.fillParentMaxHeight(FOCUS_HEIGHT) else Modifier)
+                        ) { shown -> HomePostItem(post, ui, shown) }
+                    }
+                    extrasAfter(index)
                 }
             }
             item(key = "footer") {
@@ -385,8 +458,9 @@ private fun NewPostsPill(count: Int, loading: Boolean, onClick: () -> Unit, modi
 
 @Composable
 private fun SignedInHomeHeader(
-    me: MeDto,
-    collapsed: Boolean,
+    showSearch: Boolean,
+    showMessages: Boolean,
+    showActivity: Boolean,
     unreadMessages: Long,
     hasUnreadActivity: Boolean,
     onSearchClick: () -> Unit,
@@ -394,8 +468,6 @@ private fun SignedInHomeHeader(
     onActivityClick: () -> Unit
 ) {
     val colors = ZolieTheme.colors
-    val name = callingName(me.displayName).ifEmpty { me.username }
-    val animationsOff = rememberAnimationsOff()
     Column(Modifier.fillMaxWidth().padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ZolieLogo(size = 30.dp)
@@ -409,42 +481,21 @@ private fun SignedInHomeHeader(
                 ),
                 modifier = Modifier.weight(1f)
             )
-            ZolieHeaderIconButton(
-                icon = Icons.Outlined.Search,
-                onClick = onSearchClick,
-                contentDescription = stringResource(R.string.a11y_search)
-            )
-            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-            MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
-            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-            BadgedHeaderIcon(
-                icon = Icons.Outlined.NotificationsNone,
-                contentDescription = stringResource(R.string.a11y_activity),
-                showDot = hasUnreadActivity,
-                onClick = onActivityClick
-            )
-        }
-        AnimatedVisibility(
-            visible = !collapsed,
-            enter = if (animationsOff) EnterTransition.None else expandVertically() + fadeIn(),
-            exit = if (animationsOff) ExitTransition.None else shrinkVertically() + fadeOut()
-        ) {
-            Row(Modifier.padding(top = ZolieSpacing.sm), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = greeting(name),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                khmerTouch()?.let { touch ->
-                    Spacer(Modifier.width(ZolieSpacing.sm))
-                    Text(
-                        text = touch,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.textTertiary,
-                        maxLines = 1
+            Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                if (showSearch) {
+                    ZolieHeaderIconButton(
+                        icon = Icons.Outlined.Search,
+                        onClick = onSearchClick,
+                        contentDescription = stringResource(R.string.a11y_search)
+                    )
+                }
+                if (showMessages) MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
+                if (showActivity) {
+                    BadgedHeaderIcon(
+                        icon = Icons.Outlined.NotificationsNone,
+                        contentDescription = stringResource(R.string.a11y_activity),
+                        showDot = hasUnreadActivity,
+                        onClick = onActivityClick
                     )
                 }
             }
@@ -691,39 +742,4 @@ fun HomePostCard(
     }
 }
 
-@Composable
-private fun greeting(name: String): String = stringResource(
-    when (currentHour()) {
-        in 5..11 -> R.string.home_greeting_morning_name
-        in 12..17 -> R.string.home_greeting_afternoon_name
-        else -> R.string.home_greeting_evening_name
-    },
-    name
-)
-
-/** The Khmer greeting beside the English one; nothing when the app is already in Khmer. */
-@Composable
-private fun khmerTouch(): String? {
-    val hour = currentHour()
-    if (LocaleController.current() == AppLocale.KHMER) return null
-    return stringResource(
-        when (hour) {
-            in 5..11 -> R.string.home_greeting_morning_km
-            in 12..17 -> R.string.home_greeting_afternoon_km
-            else -> R.string.home_greeting_evening_km
-        }
-    )
-}
-
-@Composable
-private fun currentHour(): Int {
-    var hour by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
-    LifecycleResumeEffect(Unit) {
-        hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        onPauseOrDispose {}
-    }
-    return hour
-}
-
 private const val SCROLL_JUMP_ITEMS = 6
-private const val HEADER_COLLAPSE_PX = 60

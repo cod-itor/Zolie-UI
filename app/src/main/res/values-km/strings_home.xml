@@ -13,4 +13,33 @@
     <plurals name="home_messages_unread">
         <item quantity="other">សារ, ការជជែកមិនទាន់អាន %1$d</item>
     </plurals>
+    <string name="home_layout_title">ប្លង់ទំព័រដើម</string>
+    <string name="home_layout_classic">បុរាណ</string>
+    <string name="home_layout_classic_sub">ប្រកាសពេញ</string>
+    <string name="home_show_title">បង្ហាញនៅទំព័រដើមរបស់ខ្ញុំ</string>
+    <string name="home_show_stories">រឿង</string>
+    <string name="home_show_greeting">ការស្វាគមន៍ប្រចាំថ្ងៃ</string>
+    <string name="home_show_events">ព្រឹត្តិការណ៍នៅជិតអ្នក</string>
+    <string name="home_show_people">មនុស្សដែលអ្នកប្រហែលស្គាល់</string>
+    <string name="home_show_clips">ឃ្លីបគួរមើល</string>
+    <string name="home_show_trending">ពេញនិយមនៅកម្ពុជា</string>
+    <string name="dock_explore">រុករក</string>
+    <string name="dock_messages">សារ</string>
+    <string name="dock_notifications">ការជូនដំណឹង</string>
+    <string name="dock_events">ព្រឹត្តិការណ៍</string>
+    <string name="dock_settings_title">របាររុករក</string>
+    <string name="dock_settings_done">រួចរាល់</string>
+    <string name="dock_settings_hint">ជ្រើសរើស ៣ ដល់ ៥។ អូសដើម្បីរៀបលំដាប់។ ទំព័រដើម និងប្រវត្តិរូប នៅជានិច្ច។</string>
+    <string name="dock_settings_full">របាររបស់អ្នកពេញហើយ (៥)។ សូមបិទមួយសិន។</string>
+    <string name="dock_settings_too_few">ត្រូវមានយ៉ាងហោចណាស់ ៣ ក្នុងរបារ។</string>
+    <string name="dock_settings_in_bar">ក្នុងរបាររបស់អ្នក · %1$d/%2$d</string>
+    <string name="dock_settings_more">អាចបន្ថែមទៀត</string>
+    <string name="dock_settings_reset">កំណត់ឡើងវិញ</string>
+    <string name="dock_settings_move_up">ផ្លាស់ទីឡើង</string>
+    <string name="dock_settings_move_down">ផ្លាស់ទីចុះ</string>
+    <string name="dock_settings_locked">បើកជានិច្ច</string>
+    <string name="home_layout_mosaic">ម៉ូសាអ៊ិក</string>
+    <string name="home_layout_mosaic_sub">ប្រអប់ធំ និងតូច</string>
+    <string name="home_layout_focus">ផ្តោត</string>
+    <string name="home_layout_focus_sub">ម្តងមួយប្រកាស</string>
 </resources>

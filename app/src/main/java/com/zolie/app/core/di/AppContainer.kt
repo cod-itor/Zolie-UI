@@ -41,6 +41,8 @@ import com.zolie.app.core.push.PushRegistrar
 import com.zolie.app.core.push.PushRouter
 import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.home.GreetingGate
+import com.zolie.app.feature.home.NoGreetingGate
 import com.zolie.app.feature.media.UploadCenter
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.serialization.json.Json
@@ -96,6 +98,9 @@ class AppContainer(context: Context) {
         tokenProvider = authGateway,
         json = json
     )
+
+    /** Set to the Cambodia Today intro gate when that feature is merged. */
+    var greetingGate: GreetingGate = NoGreetingGate
 
     val networkMonitor: NetworkMonitor = NetworkMonitor(appContext, listOf(apiClient, uploadClient)) { realtime.reconnectNow() }
         .also { it.start() }
