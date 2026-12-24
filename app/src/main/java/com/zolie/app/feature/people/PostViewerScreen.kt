@@ -1,5 +1,14 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.runtime.remember
+import com.zolie.app.core.network.dto.ReportTargetTypeValues
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -154,29 +163,25 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
         }
     }
 
-    PeopleScaffold(title = stringResource(R.string.people_post_title), onBack = onBack) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    val loaded = viewModel.state.dataOrNull()
+    PeopleScaffold(
+        title = stringResource(R.string.people_post_title),
+        onBack = onBack,
+        actions = {
+            if (loaded != null) {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = ZolieTheme.colors.iconDefault)
+                }
+            }
+        }
+    ) {
         ZolieStateContent(state = viewModel.state, onRetry = viewModel::load, loading = { PostSkeleton() }) { post ->
             Column(Modifier.verticalScroll(rememberScrollState()).padding(ZolieSpacing.lg)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable { host.openProfile(post.author.username) },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    UserAvatarCircle(post.author.avatarUrl, post.author.displayName, size = 40.dp)
-                    Spacer(Modifier.width(ZolieSpacing.md))
-                    Text(
-                        post.author.displayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = ZolieTheme.colors.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (post.author.followStatus != null) FollowButton(post.author)
-                }
-                Spacer(Modifier.height(ZolieSpacing.sm))
                 HomePostCard(
                     post = post,
+                    onAuthorClick = { host.openProfile(post.author.username) },
                     isKhmer = isKhmerLocale(),
                     onLikeClick = { host.ifSignedIn { viewModel.react(if (post.likedByMe) post.myReaction else "💜") } },
                     onSelectReaction = { host.ifSignedIn { viewModel.react(it) } },
@@ -187,8 +192,7 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
                         )
                     },
                     onBookmarkClick = { host.ifSignedIn(viewModel::toggleSave) },
-                    onVotePollOption = { host.ifSignedIn { viewModel.vote(it) } },
-                    onDeleteClick = if (post.isMine) ({ confirmDelete = true }) else null
+                    onVotePollOption = { host.ifSignedIn { viewModel.vote(it) } }
                 )
             }
         }
@@ -201,6 +205,28 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
             onCountChange = viewModel::changeCommentCount, onDismiss = { showComments = false },
             ownsContent = post.isMine
         )
+    }
+    if (menuOpen && loaded != null) {
+        PeopleSheet(onDismiss = { menuOpen = false }) {
+            SheetAction(Icons.Outlined.Share, stringResource(R.string.a11y_share)) {
+                menuOpen = false
+                context.shareText(context.getString(R.string.post_share_text, loaded.author.username, loaded.caption.orEmpty()))
+            }
+            if (loaded.isMine) {
+                SheetAction(Icons.Outlined.DeleteOutline, stringResource(R.string.people_delete), destructive = true) {
+                    menuOpen = false
+                    confirmDelete = true
+                }
+            } else {
+                SheetAction(Icons.Outlined.Flag, stringResource(R.string.people_report), destructive = true) {
+                    menuOpen = false
+                    host.ifSignedIn { reporting = true }
+                }
+            }
+        }
+    }
+    if (reporting) {
+        ReportSheet(ReportTargetTypeValues.POST, id, remember { container.peopleRepository() }) { reporting = false }
     }
     if (confirmDelete) {
         ConfirmDialog(

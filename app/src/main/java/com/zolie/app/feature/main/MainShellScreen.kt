@@ -71,7 +71,9 @@ import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.feature.feed.LocalFeedLinks
 import com.zolie.app.feature.feed.rememberFeedNavigator
 import com.zolie.app.feature.home.CreatePostScreen
+import com.zolie.app.feature.help.HelpScreen
 import com.zolie.app.feature.home.HomeScreen
+import com.zolie.app.feature.insights.InsightsScreen
 import com.zolie.app.feature.notifications.NotificationBadge
 import com.zolie.app.feature.notifications.NotificationsScreen
 import com.zolie.app.feature.people.LocalPeopleHost
@@ -104,6 +106,8 @@ private enum class MainOverlay(val depth: Int, val allowGuest: Boolean = false) 
     SETTINGS(1),
     ACCOUNT(2),
     PRIVACY(2),
+    INSIGHTS(2),
+    HELP(2),
     CHANGE_PASSWORD(3),
     DELETE_ACCOUNT(3),
     VERIFY_EMAIL(3)
@@ -250,7 +254,8 @@ private fun MainShellContent(
                 route.userId != null && route.userId == me?.id -> openTab(MainTab.ME)
                 route.username != null && route.username == me?.username -> openTab(MainTab.ME)
                 route.username != null -> peopleHost.openProfile(route.username)
-                else -> showMessage(context.getString(R.string.chat_profile_unavailable))
+                route.userId != null -> peopleHost.openProfile(route.userId)
+                else -> Unit
             }
             is ZolieRoute.Clip -> peopleHost.openClip(route.reelId)
             is ZolieRoute.PostDetail -> feedEnv.open(FeedRoute.Post(route.postId, focusComments = route.commentId != null))
@@ -304,7 +309,7 @@ private fun MainShellContent(
     fun navigateOverlayBack() {
         overlay = when (overlay) {
             MainOverlay.CHANGE_PASSWORD, MainOverlay.DELETE_ACCOUNT, MainOverlay.VERIFY_EMAIL -> MainOverlay.ACCOUNT
-            MainOverlay.ACCOUNT, MainOverlay.PRIVACY -> MainOverlay.SETTINGS
+            MainOverlay.ACCOUNT, MainOverlay.PRIVACY, MainOverlay.INSIGHTS, MainOverlay.HELP -> MainOverlay.SETTINGS
             MainOverlay.SETTINGS,
             MainOverlay.EDIT_PROFILE,
             MainOverlay.CREATE_POST,
@@ -516,7 +521,9 @@ private fun MainShellContent(
                                         onOpenPrivacy = { overlay = MainOverlay.PRIVACY },
                                         onLogOut = onLogOut,
                                         onShowMessage = ::showMessage,
-                                        onOpenSneh = { openTab(MainTab.SNEH) }
+                                        onOpenSneh = { openTab(MainTab.SNEH) },
+                                        onOpenInsights = { overlay = MainOverlay.INSIGHTS },
+                                        onOpenHelp = { overlay = MainOverlay.HELP }
                                     )
                                 }
                             }
@@ -550,6 +557,24 @@ private fun MainShellContent(
                                         onShowMessage = ::showMessage
                                     )
                                 }
+                            }
+
+                            MainOverlay.INSIGHTS -> {
+                                InsightsScreen(
+                                    container = container,
+                                    onBack = { overlay = MainOverlay.SETTINGS },
+                                    onOpenPost = { postId -> feedEnv.open(FeedRoute.Post(postId)) }
+                                )
+                            }
+
+                            MainOverlay.HELP -> {
+                                HelpScreen(
+                                    container = container,
+                                    signedIn = me != null,
+                                    onBack = { overlay = MainOverlay.SETTINGS },
+                                    onOpenPrivacy = { overlay = MainOverlay.PRIVACY },
+                                    onShowMessage = ::showMessage
+                                )
                             }
 
                             MainOverlay.CHANGE_PASSWORD -> {

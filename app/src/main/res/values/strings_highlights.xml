@@ -12,4 +12,13 @@
     <string name="highlight_delete_body">The stories stay in your archive.</string>
     <string name="highlight_save">Save</string>
     <string name="highlight_cancel">Cancel</string>
+    <string name="highlight_add_stories">Add stories</string>
+    <string name="highlight_add_confirm">Add</string>
+    <string name="highlight_change_cover">Change cover</string>
+    <string name="highlight_make_cover">Make cover</string>
+    <string name="highlight_remove_story">Remove from highlight</string>
+    <string name="highlight_add_to">Add to highlight</string>
+    <string name="highlight_added">Added to highlight</string>
+    <string name="highlight_removed">Removed from highlight</string>
+    <string name="highlight_cover_changed">Cover updated</string>
 </resources>

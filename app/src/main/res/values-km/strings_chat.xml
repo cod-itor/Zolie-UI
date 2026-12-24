@@ -148,5 +148,4 @@
     <plurals name="chat_new_messages_pill">
         <item quantity="other">សារថ្មី %1$d</item>
     </plurals>
-    <string name="chat_profile_unavailable">មិនអាចបើកប្រវត្តិរូបនេះបានទេ។</string>
 </resources>

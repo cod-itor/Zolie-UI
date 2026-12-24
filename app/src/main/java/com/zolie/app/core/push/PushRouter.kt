@@ -45,15 +45,27 @@ fun notificationRoute(
     targetType: String?,
     targetId: String?,
     actorId: String? = null,
-    actorUsername: String? = null
+    actorUsername: String? = null,
+    postId: String? = null,
+    reelId: String? = null,
+    storyId: String? = null
 ): ZolieRoute {
     val id = targetId?.trim()?.takeIf { it.isNotEmpty() }
+    val parentPost = postId?.trim()?.takeIf { it.isNotEmpty() }
+    val parentReel = reelId?.trim()?.takeIf { it.isNotEmpty() }
+    val parentStory = storyId?.trim()?.takeIf { it.isNotEmpty() }
     val route = when (targetType) {
         NotificationTargetValues.CONVERSATION -> id?.let { ZolieRoute.Conversation(it) } ?: ZolieRoute.Inbox
         NotificationTargetValues.POST -> id?.let { ZolieRoute.PostDetail(it) }
         NotificationTargetValues.REEL -> id?.let { ZolieRoute.Clip(it) }
         NotificationTargetValues.STORY -> id?.let { ZolieRoute.Story(it) }
         NotificationTargetValues.EVENT -> id?.let { ZolieRoute.Event(it) }
+        NotificationTargetValues.COMMENT -> when {
+            parentPost != null -> ZolieRoute.PostDetail(parentPost, commentId = id)
+            parentReel != null -> ZolieRoute.Clip(parentReel)
+            else -> null
+        }
+        NotificationTargetValues.STORY_STICKER -> parentStory?.let { ZolieRoute.Story(it) }
         NotificationTargetValues.MATCH -> ZolieRoute.Sneh
         NotificationTargetValues.USER -> id?.let { userId ->
             ZolieRoute.Profile(userId = userId, username = actorUsername.takeIf { userId == actorId })

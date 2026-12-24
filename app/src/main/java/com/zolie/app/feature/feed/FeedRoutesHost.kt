@@ -128,7 +128,7 @@ private fun FeedRouteContent(entry: FeedEntry, env: FeedEnv) {
             val vm = viewModel(key = "highlights") {
                 StoryViewerViewModel(
                     groups = route.highlightIds.map { id ->
-                        StoryGroup(key = "highlight:$id", tracksSeen = false) {
+                        StoryGroup(key = "highlight:$id", tracksSeen = false, highlightId = id) {
                             when (val result = env.stories.highlight(id)) {
                                 is ApiResult.Success -> ApiResult.Success(result.data.stories)
                                 is ApiResult.Failure -> result

@@ -34,6 +34,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
@@ -129,6 +133,8 @@ private sealed interface StorySheet {
     data object Viewers : StorySheet
     data object Report : StorySheet
     data object Delete : StorySheet
+    data object AddToHighlight : StorySheet
+    data object AddStories : StorySheet
     data class Answers(val sticker: StickerDto) : StorySheet
     data class Ask(val sticker: StickerDto) : StorySheet
 }
@@ -616,7 +622,18 @@ private fun StorySheets(
     when (sheet) {
         null -> Unit
         StorySheet.Menu -> FeedSheet(env.snackbar, dismiss) {
-            if (story.isMine) {
+            if (story.isMine && vm.group?.highlightId != null) {
+                MenuRow(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.highlight_add_stories)) { show(StorySheet.AddStories) }
+                MenuRow(Icons.Outlined.Image, stringResource(R.string.highlight_make_cover)) {
+                    dismiss()
+                    vm.makeCover(story.id)
+                }
+                MenuRow(Icons.Outlined.RemoveCircleOutline, stringResource(R.string.highlight_remove_story), danger = true) {
+                    dismiss()
+                    vm.removeFromHighlight(story.id)
+                }
+            } else if (story.isMine) {
+                MenuRow(Icons.Outlined.BookmarkAdd, stringResource(R.string.highlight_add_to)) { show(StorySheet.AddToHighlight) }
                 if (showArchiveLink) {
                     MenuRow(Icons.Outlined.Archive, stringResource(R.string.feed_archive_title)) {
                         dismiss()
@@ -638,6 +655,32 @@ private fun StorySheets(
             onDismiss = dismiss
         )
         StorySheet.Viewers -> ViewersSheet(story.id, env, dismiss)
+        StorySheet.AddToHighlight -> env.me?.let { me ->
+            AddToHighlightSheet(
+                repository = env.stories,
+                myId = me.id,
+                busy = vm.highlightBusy,
+                onPick = { id -> vm.addToHighlight(id, story.id, dismiss) },
+                onCreate = { title -> vm.createHighlightWith(title, story.id, dismiss) },
+                onDismiss = dismiss
+            )
+        }
+        StorySheet.AddStories -> {
+            val scope = rememberCoroutineScope()
+            val archive = remember { CursorPager<StoryDto, String>(scope, { it.id }) { env.stories.archive(it) }.also { it.refresh() } }
+            StoryPickerSheet(
+                title = stringResource(R.string.highlight_add_stories),
+                confirmLabel = stringResource(R.string.highlight_add_confirm),
+                pager = archive,
+                single = false,
+                busy = vm.highlightBusy,
+                onConfirm = { ids ->
+                    vm.addStoriesToCurrent(ids)
+                    dismiss()
+                },
+                onDismiss = dismiss
+            )
+        }
         is StorySheet.Answers -> AnswersSheet(story.id, sheet.sticker, env, dismiss)
         is StorySheet.Ask -> AskSheet(sheet.sticker, env, dismiss) { text ->
             vm.answer(sheet.sticker, text = text)

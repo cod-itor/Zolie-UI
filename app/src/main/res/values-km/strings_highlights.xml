@@ -12,4 +12,13 @@
     <string name="highlight_delete_body">រឿងនៅតែមាននៅក្នុងបណ្ណសាររបស់អ្នក។</string>
     <string name="highlight_save">រក្សាទុក</string>
     <string name="highlight_cancel">បោះបង់</string>
+    <string name="highlight_add_stories">បន្ថែមរឿង</string>
+    <string name="highlight_add_confirm">បន្ថែម</string>
+    <string name="highlight_change_cover">ប្តូររូបគម្រប</string>
+    <string name="highlight_make_cover">ធ្វើជារូបគម្រប</string>
+    <string name="highlight_remove_story">ដកចេញពីចំណុចពិសេស</string>
+    <string name="highlight_add_to">បន្ថែមទៅចំណុចពិសេស</string>
+    <string name="highlight_added">បានបន្ថែមទៅចំណុចពិសេស</string>
+    <string name="highlight_removed">បានដកចេញពីចំណុចពិសេស</string>
+    <string name="highlight_cover_changed">បានប្តូររូបគម្រប</string>
 </resources>

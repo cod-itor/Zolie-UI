@@ -35,7 +35,6 @@
 
     <!-- Generic States -->
     <string name="state_loading">កំពុងផ្ទុក…</string>
-    <string name="state_coming_soon">មកដល់ឆាប់ៗនេះ</string>
     <string name="state_error_generic">មានបញ្ហាអ្វីមួយបានកើតឡើង</string>
     <string name="state_empty_title">មិនទាន់មានអ្វីនៅទីនេះទេ</string>
     <string name="state_empty_body">ពេលមានអ្វីបង្ហាញ វានឹងលេចឡើងនៅទីនេះ។</string>

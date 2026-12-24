@@ -26,6 +26,8 @@ import com.zolie.app.core.network.api.PlacesApi
 import com.zolie.app.core.network.api.PostsApi
 import com.zolie.app.core.network.api.ProfilesApi
 import com.zolie.app.core.network.api.ReelsApi
+import com.zolie.app.core.network.api.HelpApi
+import com.zolie.app.core.network.api.InsightsApi
 import com.zolie.app.core.network.api.ReportsApi
 import com.zolie.app.core.network.api.SearchApi
 import com.zolie.app.core.network.api.SoundsApi
@@ -77,6 +79,8 @@ class AppContainer(context: Context) {
     val exploreApi: ExploreApi = retrofit.create(ExploreApi::class.java)
     val collectionsApi: CollectionsApi = retrofit.create(CollectionsApi::class.java)
     val reportsApi: ReportsApi = retrofit.create(ReportsApi::class.java)
+    val insightsApi: InsightsApi = retrofit.create(InsightsApi::class.java)
+    val helpApi: HelpApi = retrofit.create(HelpApi::class.java)
     val profilesApi: ProfilesApi = retrofit.create(ProfilesApi::class.java)
     val chatApi: ChatApi = retrofit.create(ChatApi::class.java)
     val notesApi: NotesApi = retrofit.create(NotesApi::class.java)

@@ -35,7 +35,6 @@
 
     <!-- Generic States -->
     <string name="state_loading">Loading…</string>
-    <string name="state_coming_soon">Coming soon</string>
     <string name="state_error_generic">Something went wrong</string>
     <string name="state_empty_title">Nothing here yet</string>
     <string name="state_empty_body">When there is something to show, it will appear here.</string>

@@ -28,6 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,8 +70,7 @@ fun ReactionPillWithPicker(
     val displayEmojis = remember(activeEmoji, topReactions) {
         buildList {
             if (activeEmoji != null) add(activeEmoji)
-            topReactions.forEach { if (it !in this && size < 2) add(it) }
-            if (isEmpty()) add("🙏")
+            if ((count ?: 0) > 0 || activeEmoji != null) topReactions.forEach { if (it !in this && size < 2) add(it) }
         }
     }
 
@@ -94,11 +96,20 @@ fun ReactionPillWithPicker(
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = displayEmojis.joinToString(""),
-                fontSize = 15.sp
-            )
-            if (count != null) {
+            if (displayEmojis.isEmpty()) {
+                Icon(
+                    imageVector = Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = colors.iconDefault,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Text(
+                    text = displayEmojis.joinToString(""),
+                    fontSize = 15.sp
+                )
+            }
+            if (count != null && count > 0) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = formatCompactCount(count),

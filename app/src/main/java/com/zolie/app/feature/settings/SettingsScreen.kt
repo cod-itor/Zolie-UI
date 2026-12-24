@@ -87,7 +87,9 @@ fun SettingsScreen(
     onLogOut: (rememberLogin: Boolean) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenSneh: (() -> Unit)? = null
+    onOpenSneh: (() -> Unit)? = null,
+    onOpenInsights: () -> Unit = {},
+    onOpenHelp: () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
@@ -101,7 +103,6 @@ fun SettingsScreen(
     var dataSaver by rememberSaveable(me.settings.dataSaver) { mutableStateOf(me.settings.dataSaver) }
     var updatingDataSaver by rememberSaveable { mutableStateOf(false) }
 
-    val comingSoonMsg = stringResource(R.string.state_coming_soon)
     var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
 
     LifecycleResumeEffect(Unit) {
@@ -279,15 +280,13 @@ fun SettingsScreen(
                 SettingsNavRow(
                     icon = Icons.Outlined.BarChart,
                     title = stringResource(R.string.settings_insights),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = onOpenInsights
                 )
                 SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.AutoMirrored.Outlined.HelpOutline,
                     title = stringResource(R.string.settings_help),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = onOpenHelp
                 )
                 SettingsDivider()
                 SettingsNavRow(

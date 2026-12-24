@@ -41,7 +41,10 @@ fun NotificationDto.route(): ZolieRoute = notificationRoute(
     targetType = targetType,
     targetId = targetId,
     actorId = actor?.id,
-    actorUsername = actor?.username
+    actorUsername = actor?.username,
+    postId = postId,
+    reelId = reelId,
+    storyId = storyId
 )
 
 fun NotificationDto.people(): List<UserSummaryDto> =

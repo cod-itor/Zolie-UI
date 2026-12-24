@@ -547,7 +547,8 @@ fun HomePostCard(
     onBookmarkClick: () -> Unit,
     onVotePollOption: (String) -> Unit,
     onDeleteClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAuthorClick: (() -> Unit)? = null
 ) {
     var menuOpen by rememberSaveable(post.id) { mutableStateOf(false) }
     var confirmDelete by rememberSaveable(post.id) { mutableStateOf(false) }
@@ -560,7 +561,8 @@ fun HomePostCard(
             onShare = onShareClick,
             onSave = onBookmarkClick,
             onVote = onVotePollOption,
-            onMenu = if (onDeleteClick != null) ({ menuOpen = true }) else null
+            onMenu = if (onDeleteClick != null) ({ menuOpen = true }) else null,
+            onAuthor = onAuthorClick
         ),
         modifier = modifier,
         showPinned = true
