@@ -23,35 +23,15 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import com.zolie.app.core.image.StableImageCacheKeys
-import java.io.File
+import com.zolie.app.core.media.VideoLoadControl
+import com.zolie.app.core.media.mediaCacheKey
+import com.zolie.app.core.media.videoCache
 import kotlin.math.roundToInt
 
 /** Sound choice for this app run: once muted, every clip stays muted until it is turned on again. */
 object ClipSound {
     var muted by mutableStateOf(false)
-}
-
-/** One video cache per process (SimpleCache allows only one per folder). Oldest videos go first. */
-@OptIn(UnstableApi::class)
-private object ClipCache {
-    private const val MAX_BYTES = 100L * 1024 * 1024
-    private var cache: SimpleCache? = null
-
-    @Synchronized
-    fun get(context: Context): SimpleCache = cache ?: SimpleCache(
-        File(context.cacheDir, "clips"),
-        LeastRecentlyUsedCacheEvictor(MAX_BYTES),
-        StandaloneDatabaseProvider(context.applicationContext)
-    ).also { cache = it }
 }
 
 /** One player and what the screen needs to know about it. */
@@ -68,39 +48,38 @@ class ClipPlayer(context: Context, private val onError: (clipId: String) -> Unit
     private var url: String? = null
     private var audible = false
 
-    val exo: ExoPlayer = ExoPlayer.Builder(context)
-        .setMediaSourceFactory(
-            DefaultMediaSourceFactory(
-                CacheDataSource.Factory()
-                    .setCache(ClipCache.get(context))
-                    .setUpstreamDataSourceFactory(DefaultDataSource.Factory(context))
-                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-            )
-        )
-        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(8_000, 20_000, 500, 1_500).build())
-        .build()
+    private val videoCache = context.videoCache
+    private val loadControl = VideoLoadControl()
+
+    val exo: ExoPlayer = videoCache.player(loadControl)
         .also {
             it.repeatMode = Player.REPEAT_MODE_ONE
             it.addListener(this)
         }
 
     val positionMs: Long get() = exo.currentPosition
+    /** Enough is loaded to play on while another video is loaded too. */
+    val hasReserve: Boolean
+        get() = exo.playbackState == Player.STATE_READY &&
+            (exo.bufferedPosition - exo.currentPosition >= RESERVE_MS || (durationMs > 0 && exo.bufferedPosition >= durationMs))
     val durationMs: Long get() = exo.duration.takeIf { it != C.TIME_UNSET } ?: 0L
 
     fun prepare(id: String, videoUrl: String, startAtMs: Long) {
-        if (clipId == id && url == videoUrl) return
+        // A link that was only signed again is still the same video; after an error [url] is null.
+        if (clipId == id && url?.let(::mediaCacheKey) == mediaCacheKey(videoUrl)) return
         if (clipId != id) {
             hasFrame = false
             aspect = 0f
         }
         clipId = id
         url = videoUrl
-        val item = MediaItem.Builder().setUri(videoUrl).setCustomCacheKey(StableImageCacheKeys.keyFor(videoUrl)).build()
-        exo.setMediaItem(item, startAtMs)
+        exo.setMediaItem(MediaItem.fromUri(videoUrl), startAtMs)
         exo.prepare()
     }
 
-    fun setPlaying(playing: Boolean, muted: Boolean) {
+    /** @param ahead nobody watches it yet, so only its first seconds are loaded. */
+    fun setPlaying(playing: Boolean, muted: Boolean, ahead: Boolean = false) {
+        loadControl.ahead = ahead
         exo.volume = if (muted) 0f else 1f
         // Take audio focus (and pause the person's music) only when this clip is really heard.
         val nextAudible = playing && !muted
@@ -116,6 +95,7 @@ class ClipPlayer(context: Context, private val onError: (clipId: String) -> Unit
     }
 
     fun release() {
+        videoCache.setLoading(this, false)
         exo.removeListener(this)
         exo.release()
     }
@@ -132,10 +112,17 @@ class ClipPlayer(context: Context, private val onError: (clipId: String) -> Unit
         isBuffering = playbackState == Player.STATE_BUFFERING
     }
 
+    override fun onIsLoadingChanged(isLoading: Boolean) = videoCache.setLoading(this, isLoading)
+
     override fun onPlayerError(error: PlaybackException) {
+        url?.let { videoCache.onPlaybackError(it, error) }
         val failed = clipId ?: return
         url = null
         onError(failed)
+    }
+
+    private companion object {
+        const val RESERVE_MS = 8_000L
     }
 }
 
@@ -146,17 +133,18 @@ class ClipPlayerPool(private val context: Context, private val onError: (clipId:
 
     fun playerFor(clipId: String): ClipPlayer? = players.firstOrNull { it.clipId == clipId }
 
-    /** @param next the clip to load ahead, or null to save data. */
-    fun show(currentId: String, currentUrl: String, next: Pair<String, String>?, playing: Boolean, muted: Boolean) {
-        val current = playerFor(currentId) ?: free(keep = next?.first)
-        players.filter { it !== current }.forEach { it.setPlaying(playing = false, muted = true) }
-        current.prepare(currentId, currentUrl, positions.remove(currentId) ?: 0L)
+    fun show(id: String, url: String, playing: Boolean, muted: Boolean) {
+        val current = playerFor(id) ?: free(keep = null)
+        players.filter { it !== current }.forEach { it.setPlaying(playing = false, muted = true, ahead = true) }
+        current.prepare(id, url, positions.remove(id) ?: 0L)
         current.setPlaying(playing, muted)
-        if (next != null) {
-            val ahead = playerFor(next.first) ?: free(keep = currentId)
-            ahead.prepare(next.first, next.second, 0L)
-            ahead.setPlaying(playing = false, muted = true)
-        }
+    }
+
+    /** Gets the next clip ready to start, without taking the player of the clip on screen. */
+    fun prepareNext(id: String, url: String, currentId: String) {
+        val next = playerFor(id) ?: free(keep = currentId)
+        next.setPlaying(playing = false, muted = true, ahead = true)
+        next.prepare(id, url, 0L)
     }
 
     fun pauseAll() = players.forEach { it.setPlaying(playing = false, muted = true) }

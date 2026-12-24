@@ -1,14 +1,14 @@
 package com.zolie.app.feature.feed
 
 import android.graphics.SurfaceTexture
-import android.media.AudioAttributes
-import android.media.MediaPlayer
 import android.view.Surface
 import android.view.TextureView
+import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -19,17 +19,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import java.io.IOException
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import com.zolie.app.core.media.VideoCache
+import com.zolie.app.core.media.mediaCacheKey
+import com.zolie.app.core.media.videoCache
 import kotlinx.coroutines.delay
 
-/** A small MediaPlayer holder for short feed and story clips. */
+/** A small player for feed and story videos and for sounds. The real player is made on the first [play]. */
+@OptIn(UnstableApi::class)
 @Stable
-class SimplePlayer(private val url: String) {
+class SimplePlayer(private val videoCache: VideoCache, var url: String) : Player.Listener {
     var isReady by mutableStateOf(false)
         private set
+    /** True from [play] until a pause or the end, also while it waits for the network. */
     var isPlaying by mutableStateOf(false)
+        private set
+    var isBuffering by mutableStateOf(false)
+        private set
+    /** Until then the poster belongs on screen. */
+    var hasFrame by mutableStateOf(false)
         private set
     var hasFailed by mutableStateOf(false)
         private set
@@ -40,37 +58,26 @@ class SimplePlayer(private val url: String) {
     var completions by mutableIntStateOf(0)
         private set
 
-    private var player: MediaPlayer? = null
+    private var player: ExoPlayer? = null
     private var surface: Surface? = null
-    private var wantsToPlay = false
-    private var muted = false
 
     fun play() {
-        wantsToPlay = true
-        if (hasFailed) release(keepIntent = true)
+        if (hasFailed) release()
         val current = player ?: prepare()
-        if (isReady && current != null) {
-            current.start()
-            isPlaying = true
-        }
+        if (current.playbackState == Player.STATE_ENDED) current.seekTo(0)
+        current.playWhenReady = true
+        isPlaying = true
     }
 
     fun pause() {
-        wantsToPlay = false
-        if (isReady) player?.takeIf { it.isPlaying }?.pause()
+        player?.playWhenReady = false
         isPlaying = false
     }
 
-    fun changeMuted(value: Boolean) {
-        muted = value
-        val volume = if (value) 0f else 1f
-        player?.setVolume(volume, volume)
-    }
-
     fun attach(next: Surface?) {
+        player?.setVideoSurface(next)
         surface?.release()
         surface = next
-        player?.setSurface(next)
     }
 
     fun updateProgress() {
@@ -79,55 +86,54 @@ class SimplePlayer(private val url: String) {
         if (duration > 0) progress = (current.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
     }
 
-    private fun prepare(): MediaPlayer? = try {
-        MediaPlayer().also { next ->
-            player = next
-            next.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-                    .build()
-            )
-            next.setDataSource(url)
-            next.setSurface(surface)
-            changeMuted(muted)
-            next.setOnVideoSizeChangedListener { _, width, height ->
-                if (width > 0 && height > 0) aspectRatio = width.toFloat() / height
-            }
-            next.setOnPreparedListener {
-                isReady = true
-                if (wantsToPlay) play()
-            }
-            next.setOnCompletionListener {
-                isPlaying = false
-                wantsToPlay = false
-                progress = 1f
-                completions++
-            }
-            next.setOnErrorListener { _, _, _ ->
-                fail()
-                true
-            }
-            next.prepareAsync()
-        }
-    } catch (_: IOException) {
-        fail()
-        null
+    private fun prepare(): ExoPlayer = videoCache.player().also { next ->
+        player = next
+        next.addListener(this)
+        next.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), false
+        )
+        next.setVideoSurface(surface)
+        next.setMediaItem(MediaItem.fromUri(url))
+        next.prepare()
     }
 
-    private fun fail() {
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        isBuffering = playbackState == Player.STATE_BUFFERING
+        if (playbackState == Player.STATE_READY) isReady = true
+        if (playbackState == Player.STATE_ENDED && isPlaying) {
+            pause()
+            progress = 1f
+            completions++
+        }
+    }
+
+    override fun onVideoSizeChanged(videoSize: VideoSize) {
+        if (videoSize.height > 0) aspectRatio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+    }
+
+    override fun onRenderedFirstFrame() {
+        hasFrame = true
+    }
+
+    override fun onIsLoadingChanged(isLoading: Boolean) = videoCache.setLoading(this, isLoading)
+
+    override fun onPlayerError(error: PlaybackException) {
+        videoCache.onPlaybackError(url, error)
         hasFailed = true
         isReady = false
         isPlaying = false
     }
 
-    fun release(keepIntent: Boolean = false) {
+    private fun release() {
+        videoCache.setLoading(this, false)
+        player?.removeListener(this)
         player?.release()
         player = null
         isReady = false
         isPlaying = false
+        isBuffering = false
+        hasFrame = false
         hasFailed = false
-        if (!keepIntent) wantsToPlay = false
     }
 
     fun dispose() {
@@ -139,7 +145,10 @@ class SimplePlayer(private val url: String) {
 
 @Composable
 fun rememberSimplePlayer(url: String): SimplePlayer {
-    val player = remember(url) { SimplePlayer(url) }
+    val videoCache = LocalContext.current.videoCache
+    // A link that was only signed again keeps its player; the new link is used when it has to load again.
+    val player = remember(mediaCacheKey(url)) { SimplePlayer(videoCache, url) }
+    SideEffect { player.url = url }
     DisposableEffect(player) { onDispose { player.dispose() } }
     LifecycleResumeEffect(player) { onPauseOrDispose { player.pause() } }
     LaunchedEffect(player, player.isPlaying) {

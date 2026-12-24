@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
@@ -42,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +69,8 @@ import com.zolie.app.core.designsystem.components.ZolieTopBar
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.media.clearMediaCache
+import com.zolie.app.core.media.mediaCacheBytes
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
@@ -115,6 +120,10 @@ fun SettingsScreen(
     var showLogOutDialog by rememberSaveable { mutableStateOf(false) }
     var dataSaver by rememberSaveable(me.settings.dataSaver) { mutableStateOf(me.settings.dataSaver) }
     var updatingDataSaver by rememberSaveable { mutableStateOf(false) }
+
+    var cacheBytes by remember { mutableStateOf<Long?>(null) }
+    var clearingCache by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { cacheBytes = mediaCacheBytes(context) }
 
     var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
 
@@ -297,6 +306,23 @@ fun SettingsScreen(
                                 }
                             }
                             updatingDataSaver = false
+                        }
+                    }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.DeleteSweep,
+                    title = cacheBytes?.let { stringResource(R.string.video_cache_clear_size, Formatter.formatShortFileSize(context, it)) }
+                        ?: stringResource(R.string.video_cache_clear),
+                    subtitle = stringResource(R.string.video_cache_sub),
+                    showChevron = false,
+                    onClick = {
+                        if (!clearingCache) scope.launch {
+                            clearingCache = true
+                            val cleared = clearMediaCache(context)
+                            cacheBytes = mediaCacheBytes(context)
+                            clearingCache = false
+                            onShowMessage(resources.getString(if (cleared) R.string.video_cache_cleared else R.string.video_cache_clear_failed))
                         }
                     }
                 )

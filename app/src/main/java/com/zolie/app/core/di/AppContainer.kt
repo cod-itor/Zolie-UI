@@ -6,6 +6,8 @@ import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.FirebaseAuthGateway
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
+import com.zolie.app.core.auth.SessionState
+import com.zolie.app.core.media.VideoCache
 import com.zolie.app.core.network.NetworkClient
 import com.zolie.app.core.network.NetworkMonitor
 import com.zolie.app.core.network.SessionEventBus
@@ -120,6 +122,10 @@ class AppContainer(context: Context) {
         preferences = preferences,
         sessionEvents = sessionEvents
     )
+
+    val videoCache: VideoCache = VideoCache(appContext, uploadClient) {
+        (sessionManager.state.value as? SessionState.Authenticated)?.me?.settings?.dataSaver == true
+    }
 
     val feedRepository: FeedRepository = FeedRepository(
         feedApi = feedApi,

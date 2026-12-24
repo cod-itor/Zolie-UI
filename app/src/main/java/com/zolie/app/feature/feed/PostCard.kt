@@ -91,6 +91,9 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.media.mediaCacheKey
+import com.zolie.app.core.media.rememberStalled
+import com.zolie.app.core.media.videoCache
 import com.zolie.app.core.network.dto.MediaItemDto
 import com.zolie.app.core.network.dto.PollDto
 import com.zolie.app.core.network.dto.PostDto
@@ -493,11 +496,21 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
 @Composable
 private fun PostVideo(item: MediaItemDto, active: Boolean) {
     var started by rememberSaveable(item.id) { mutableStateOf(false) }
+    val url = item.url.orEmpty()
+    val videoCache = LocalContext.current.videoCache
+    val playing = started && active
+    // The list composes a post when it is on screen or about to be.
+    LaunchedEffect(mediaCacheKey(url), playing) { if (!playing && active && url.isNotEmpty()) videoCache.preloadPost(url) }
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        if (started && active) {
-            val player = rememberSimplePlayer(item.url.orEmpty())
-            LaunchedEffect(player) { player.play() }
+        if (playing) {
+            val player = rememberSimplePlayer(url)
+            LaunchedEffect(player) {
+                videoCache.stopPreload(url)
+                player.play()
+            }
+            val stalled = rememberStalled(!player.hasFailed && (!player.isReady || (player.isPlaying && player.isBuffering)))
             PlayerSurface(player)
+            if (!player.hasFrame) VideoPoster(item)
             Box(
                 Modifier
                     .fillMaxSize()
@@ -512,8 +525,8 @@ private fun PostVideo(item: MediaItemDto, active: Boolean) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White
                     )
-                    !player.isReady -> CircularProgressIndicator(color = Color.White)
-                    !player.isPlaying -> PlayBadge()
+                    stalled -> CircularProgressIndicator(color = Color.White)
+                    player.isReady && !player.isPlaying -> PlayBadge()
                 }
             }
         } else {
@@ -521,14 +534,7 @@ private fun PostVideo(item: MediaItemDto, active: Boolean) {
                 Modifier.fillMaxSize().clickable { started = true },
                 contentAlignment = Alignment.Center
             ) {
-                item.previewUrl?.let { poster ->
-                    AsyncImage(
-                        model = poster,
-                        contentDescription = item.altText,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                VideoPoster(item)
                 PlayBadge()
                 videoLength(item.durationMs)?.let { length ->
                     Text(
@@ -545,6 +551,18 @@ private fun PostVideo(item: MediaItemDto, active: Boolean) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VideoPoster(item: MediaItemDto) {
+    item.previewUrl?.let { poster ->
+        AsyncImage(
+            model = poster,
+            contentDescription = item.altText,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 

@@ -117,6 +117,8 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.media.mediaCacheKey
+import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.core.network.dto.PlaceDto
 import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.network.dto.ReelFeedTabValues
@@ -317,9 +319,10 @@ private fun ClipPager(
     val visible = clips.items.filterNot { host.isDeleted(it.id) }
     val pagerState = key(clips) { rememberPagerState { visible.size } }
     val pool = remember { ClipPlayerPool(context.applicationContext, viewModel::onPlaybackError) }
-    val preload = host.me?.settings?.dataSaver != true
+    val dataSaver = host.me?.settings?.dataSaver == true
+    val videoCache = container.videoCache
     val current = visible.getOrNull(pagerState.settledPage)
-    val next = visible.getOrNull(pagerState.settledPage + 1)
+    val upcoming = visible.drop(pagerState.settledPage + 1).take(2)
     var paused by remember(current?.id) { mutableStateOf(false) }
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     var focusHandled by rememberSaveable { mutableStateOf(false) }
@@ -339,8 +342,7 @@ private fun ClipPager(
         onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(active) { if (!active) pool.releaseAll() }
-    val links = listOf(current, next).map { clip -> clip?.let { Triple(it.id, it.videoUrl, viewModel.linkVersions[it.id]) } }
-    LaunchedEffect(links, active, paused, ClipSound.muted, preload) {
+    LaunchedEffect(current?.id, current?.videoUrl, viewModel.linkVersions[current?.id], active, paused, ClipSound.muted) {
         val url = current?.videoUrl
         if (!active) return@LaunchedEffect
         if (url == null) {
@@ -348,13 +350,21 @@ private fun ClipPager(
             pool.pauseAll()
             return@LaunchedEffect
         }
-        pool.show(
-            currentId = current.id,
-            currentUrl = url,
-            next = next?.videoUrl?.let { next.id to it }?.takeIf { preload },
-            playing = !paused,
-            muted = ClipSound.muted
-        )
+        // The clip before stops at once, also while the preload of this one is being ended.
+        if (pool.playerFor(current.id) == null) pool.pauseAll()
+        videoCache.stopPreload(url)
+        pool.show(id = current.id, url = url, playing = !paused, muted = ClipSound.muted)
+    }
+    LaunchedEffect(current?.id, upcoming.map { it.videoUrl?.let(::mediaCacheKey) }, active, dataSaver) {
+        val id = current?.id ?: return@LaunchedEffect
+        if (!active || dataSaver) return@LaunchedEffect
+        // On a slow network the clip being watched comes first.
+        while (pool.playerFor(id)?.hasReserve != true) delay(250)
+        upcoming.take(videoCache.preloadLimit).forEachIndexed { index, clip ->
+            val url = clip.videoUrl ?: return@forEachIndexed
+            videoCache.preload(url)
+            if (index == 0) pool.prepareNext(clip.id, url, currentId = id)
+        }
     }
     LaunchedEffect(current?.id, active) {
         val id = current?.id ?: return@LaunchedEffect
@@ -491,6 +501,7 @@ private fun ClipPage(
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha }
             )
             if (clip.state == ClipState.READY) TapLayer(paused, onTogglePause, onDoubleTap)
+            val stalled = rememberStalled(isCurrent && !paused && player?.isBuffering == true)
             when {
                 clip.state != ClipState.READY -> ClipNotReady(clip.state, Modifier.align(Alignment.Center))
                 failed -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -498,7 +509,7 @@ private fun ClipPage(
                     Spacer(Modifier.height(ZolieSpacing.md))
                     ZolieButton(stringResource(R.string.people_retry), onRetry, size = ZolieButtonSize.Small)
                 }
-                isCurrent && !paused && player?.isBuffering == true -> CircularProgressIndicator(
+                stalled -> CircularProgressIndicator(
                     color = Color.White, strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(36.dp)
                 )
             }

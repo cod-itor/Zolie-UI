@@ -98,6 +98,7 @@ import com.zolie.app.core.designsystem.components.ZOLIE_REACTIONS
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.core.network.dto.PostDto
@@ -375,13 +376,13 @@ private fun StoryMedia(
             LaunchedEffect(player.progress) { onProgress(player.progress) }
             LaunchedEffect(player.completions) { if (player.completions > 0) onFinished() }
             LaunchedEffect(player.hasFailed) { if (player.hasFailed) onFailed() }
-            if (!player.isReady) {
+            PlayerSurface(player, fit = true)
+            if (!player.hasFrame) {
                 media.previewUrl?.let { poster ->
                     AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                 }
             }
-            PlayerSurface(player, fit = true)
-            if (!player.isReady && !player.hasFailed) {
+            if (rememberStalled(!paused && !player.hasFailed && (!player.isReady || player.isBuffering))) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
             }
         }

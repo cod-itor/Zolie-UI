@@ -2,7 +2,9 @@ package com.zolie.app.core.image
 
 import android.net.Uri
 import coil.intercept.Interceptor
+import coil.memory.MemoryCache
 import coil.request.ImageResult
+import com.zolie.app.core.media.versionQuery
 import okhttp3.HttpUrl
 
 object StableImageCacheKeys {
@@ -15,7 +17,8 @@ object StableImageCacheKeys {
             .split('&')
             .map { it.substringBefore('=').lowercase() }
         if (SIGNATURE_PARAMS.none { it in parameterNames }) return null
-        return url.substring(0, queryStart)
+        val path = url.substring(0, queryStart)
+        return versionQuery(url)?.let { "$path?$it" } ?: path
     }
 }
 
@@ -31,7 +34,11 @@ class StableCacheKeyInterceptor : Interceptor {
         val stableKey = url?.let(StableImageCacheKeys::keyFor) ?: return chain.proceed(request)
         val updated = request.newBuilder()
             .apply {
-                if (request.memoryCacheKey == null) memoryCacheKey(stableKey)
+                if (request.memoryCacheKey == null) {
+                    // As Coil does itself: an edited picture (trimmed bars) must not be taken for the original.
+                    val edits = request.transformations.mapIndexed { index, edit -> "edit$index" to edit.cacheKey }.toMap()
+                    memoryCacheKey(MemoryCache.Key(stableKey, if (edits.isEmpty()) edits else edits + ("size" to chain.size.toString())))
+                }
                 if (request.diskCacheKey == null) diskCacheKey(stableKey)
             }
             .build()

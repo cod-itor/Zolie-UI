@@ -33,4 +33,9 @@
     <string name="video_next">Next</string>
     <string name="video_posted">Posted</string>
     <string name="video_view">View</string>
+    <string name="video_cache_clear">Clear cache</string>
+    <string name="video_cache_clear_size">Clear cache (%1$s)</string>
+    <string name="video_cache_sub">Videos and photos kept on this phone so they open faster</string>
+    <string name="video_cache_cleared">Cache cleared</string>
+    <string name="video_cache_clear_failed">The cache couldn’t be cleared. Please try again.</string>
 </resources>

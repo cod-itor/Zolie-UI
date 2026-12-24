@@ -33,4 +33,9 @@
     <string name="video_next">បន្ទាប់</string>
     <string name="video_posted">បានបង្ហោះ</string>
     <string name="video_view">មើល</string>
+    <string name="video_cache_clear">សម្អាតឃ្លាំងសម្ងាត់</string>
+    <string name="video_cache_clear_size">សម្អាតឃ្លាំងសម្ងាត់ (%1$s)</string>
+    <string name="video_cache_sub">វីដេអូ និងរូបភាពដែលរក្សាទុកក្នុងទូរស័ព្ទនេះ ដើម្បីបើកបានលឿនជាងមុន</string>
+    <string name="video_cache_cleared">បានសម្អាតឃ្លាំងសម្ងាត់</string>
+    <string name="video_cache_clear_failed">មិនអាចសម្អាតឃ្លាំងសម្ងាត់បានទេ។ សូមព្យាយាមម្ដងទៀត។</string>
 </resources>
