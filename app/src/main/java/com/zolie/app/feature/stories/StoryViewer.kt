@@ -110,6 +110,7 @@ import com.zolie.app.core.network.dto.StoryAudienceValues
 import com.zolie.app.core.network.dto.StoryDto
 import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.ui.CursorPager
+import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.feature.feed.ConfirmDialog
 import com.zolie.app.feature.feed.FeedBackgrounds
@@ -146,6 +147,7 @@ private sealed interface StorySheet {
 /** Full-screen story player. Used for current stories and the archive; highlights can pass their own [StoryGroup]s. */
 @Composable
 fun StoryViewer(viewModel: StoryViewerViewModel, env: FeedEnv, onClose: () -> Unit, showArchiveLink: Boolean = true) {
+    HoldInAppBanners()
     val vm = viewModel
     LaunchedEffect(vm.finished) { if (vm.finished) onClose() }
     LightStatusBarIcons()

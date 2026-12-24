@@ -74,6 +74,7 @@ import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.StickerTypeValues
 import com.zolie.app.core.network.dto.StoryAudienceValues
+import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.feature.feed.BackgroundSwatch
 import com.zolie.app.feature.feed.ConfirmDialog
 import com.zolie.app.feature.feed.ErrorNote
@@ -104,6 +105,7 @@ private val STICKER_LABELS = listOf(
 
 @Composable
 fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
+    HoldInAppBanners()
     val colors = ZolieTheme.colors
     val context = LocalContext.current
     val container = env.container

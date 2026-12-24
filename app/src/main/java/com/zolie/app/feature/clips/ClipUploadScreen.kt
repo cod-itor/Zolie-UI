@@ -59,6 +59,7 @@ import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.feature.media.videoUploads
 import com.zolie.app.feature.people.ConfirmDialog
 import com.zolie.app.feature.people.MessageEffect
@@ -67,6 +68,7 @@ import com.zolie.app.feature.people.PillTabs
 
 @Composable
 fun ClipUploadScreen(soundId: String?, container: AppContainer, onBack: () -> Unit) {
+    HoldInAppBanners()
     val context = LocalContext.current
     val viewModel = viewModel {
         ClipUploadViewModel(soundId, container.videoUploads(context), container.clipsRepository(), container.realtime.events, container.uploadCenter)

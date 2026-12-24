@@ -97,8 +97,11 @@ import com.zolie.app.feature.home.HomeScreen
 import com.zolie.app.feature.insights.InsightsScreen
 import com.zolie.app.feature.media.PublishKind
 import com.zolie.app.feature.media.UploadBanner
+import com.zolie.app.feature.notifications.BannerScreen
+import com.zolie.app.feature.notifications.InAppNotificationsHost
 import com.zolie.app.feature.notifications.NotificationBadge
 import com.zolie.app.feature.notifications.NotificationsScreen
+import com.zolie.app.feature.notifications.OpenChat
 import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleNavHost
 import com.zolie.app.feature.people.ProvidePeopleHost
@@ -820,6 +823,31 @@ private fun MainShellContent(
             if (peopleOnTop) peopleHost.back() else feedNavigator.back()
         }
         // END PEOPLE ROUTES + FEED ROUTES
+
+        // IN-APP BANNERS: above every screen of the shell
+        if (me != null) {
+            val uncovered = !peopleCovering && feedNavigator.current == null
+            val introBlocking by TodayIntroGate.blocking.collectAsState()
+            InAppNotificationsHost(
+                container = container,
+                myId = me.id,
+                screen = BannerScreen(
+                    openConversationId = OpenChat.conversationId.takeIf { uncovered && activeOverlay == MainOverlay.MESSAGES },
+                    notificationsOpen = uncovered && activeOverlay == MainOverlay.ACTIVITY
+                ),
+                // The gate also stays closed until Home has asked, so it only counts while Home is what you see.
+                blocked = introBlocking && uncovered && activeOverlay == MainOverlay.NONE && selectedTab == MainTab.HOME,
+                onOpenRoute = { route ->
+                    if (route == ZolieRoute.Notifications) {
+                        feedNavigator.clear()
+                        peopleHost.closeAll()
+                    }
+                    openRoute(route)
+                },
+                modifier = Modifier.align(Alignment.TopCenter).zIndex(3f)
+            )
+        }
+        // END IN-APP BANNERS
     }
 
     if (showGuestPrompt) {

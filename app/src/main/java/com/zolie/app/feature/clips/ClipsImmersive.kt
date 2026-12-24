@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import com.zolie.app.core.ui.HoldInAppBanners
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -46,6 +47,7 @@ class ClipsViewStore(context: Context) {
 /** Hides the status and navigation bars while [on]; a swipe from an edge shows them for a moment. */
 @Composable
 fun ImmersiveSystemBars(on: Boolean) {
+    HoldInAppBanners(on)
     val view = LocalView.current
     DisposableEffect(view, on) {
         val window = view.context.findActivity()?.window

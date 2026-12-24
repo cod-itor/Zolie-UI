@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.ScopedViewModelOwner
+import com.zolie.app.feature.notifications.OpenChat
 import kotlinx.coroutines.launch
 
 private sealed interface ChatEntry {
@@ -179,6 +181,13 @@ private fun ChatHostContent(
     LaunchedEffect(top) {
         inbox.openConversationId = (top as? ChatEntry.Thread)?.conversationId
         if (top is ChatEntry.Thread) inbox.markOpened(top.conversationId)
+    }
+
+    DisposableEffect(top) {
+        val open = (top as? ChatEntry.Thread)?.conversationId
+        OpenChat.conversationId = open
+        // A chat opened from a banner may already have taken over.
+        onDispose { if (OpenChat.conversationId == open) OpenChat.conversationId = null }
     }
 
     BackHandler { pop() }
