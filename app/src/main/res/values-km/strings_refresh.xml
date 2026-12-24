@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_pull">ទាញចុះដើម្បីផ្ទុកឡើងវិញ</string>
+    <string name="refresh_release">លែងដើម្បីផ្ទុកឡើងវិញ</string>
+    <string name="refresh_refreshing">កំពុងផ្ទុកឡើងវិញ…</string>
+    <string name="refresh_done">អ្នកបានទាន់សម័យហើយ ✨</string>
+    <string name="refresh_failed">មិនអាចផ្ទុកឡើងវិញបានទេ</string>
+</resources>

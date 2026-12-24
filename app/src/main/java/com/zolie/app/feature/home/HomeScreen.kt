@@ -1,5 +1,6 @@
 package com.zolie.app.feature.home
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.AppLocale
 import androidx.compose.ui.unit.sp
@@ -61,7 +62,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,8 +211,9 @@ fun HomeScreen(
             GuestHomeHeader(onSearchClick = onOpenSearch, onLogInClick = onLogInClick)
         }
 
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = isRefreshing,
+            failed = pager.refreshFailed,
             onRefresh = {
                 pulled = true
                 vm.refresh()

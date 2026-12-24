@@ -1,5 +1,6 @@
 package com.zolie.app.feature.sneh
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -193,8 +193,9 @@ private fun ReceivedList(
         empty = empty,
         loading = { SnehListSkeleton(rowHeight = 132.dp) }
     ) { items ->
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = pager.isRefreshing,
+            failed = pager.refreshFailed,
             onRefresh = { pager.refresh(showLoading = false) },
             modifier = Modifier.fillMaxSize()
         ) {

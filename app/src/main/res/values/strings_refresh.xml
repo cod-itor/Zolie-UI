@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refresh_pull">Pull to refresh</string>
+    <string name="refresh_release">Release to refresh</string>
+    <string name="refresh_refreshing">Refreshing…</string>
+    <string name="refresh_done">You\'re up to date ✨</string>
+    <string name="refresh_failed">Couldn\'t refresh</string>
+</resources>

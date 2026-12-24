@@ -1,5 +1,6 @@
 package com.zolie.app.feature.explore
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -48,7 +49,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -159,7 +159,7 @@ private fun ExploreGrid(viewModel: SearchViewModel, container: AppContainer) {
     }
     val empty = emptySpec(Icons.Outlined.Explore, R.string.people_explore_empty_title, R.string.people_explore_empty_body)
 
-    PullToRefreshBox(isRefreshing = viewModel.explore.isRefreshing, onRefresh = viewModel::refreshExplore) {
+    ZoliePullRefresh(isRefreshing = viewModel.explore.isRefreshing, failed = viewModel.explore.refreshFailed, onRefresh = viewModel::refreshExplore) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             state = gridState,

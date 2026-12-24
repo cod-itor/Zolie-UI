@@ -1,5 +1,6 @@
 package com.zolie.app.feature.people
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -125,7 +125,7 @@ fun UserProfileScreen(
             )
         } else {
             ZolieStateContent(state = state, onRetry = viewModel::load, loading = { ProfileSkeleton() }) { data ->
-                PullToRefreshBox(isRefreshing = viewModel.isRefreshing, onRefresh = viewModel::load) {
+                ZoliePullRefresh(isRefreshing = viewModel.isRefreshing, onRefresh = viewModel::load) {
                     ProfileContent(data, viewModel, onEditProfile)
                 }
             }

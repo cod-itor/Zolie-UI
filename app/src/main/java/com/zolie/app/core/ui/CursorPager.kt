@@ -25,6 +25,8 @@ class CursorPager<T, K>(
         private set
     var loadMoreError by mutableStateOf<AppError?>(null)
         private set
+    var refreshFailed by mutableStateOf(false)
+        private set
     val endReached: Boolean get() = nextCursor == null && loadedOnce
 
     private var nextCursor: String? = null
@@ -40,11 +42,15 @@ class CursorPager<T, K>(
         refreshJob = scope.launch {
             when (val result = load(null)) {
                 is ApiResult.Success -> {
+                    refreshFailed = false
                     loadedOnce = true
                     nextCursor = result.data.nextCursor
                     publishItems(result.data.items.distinctBy(key))
                 }
-                is ApiResult.Failure -> if (items.isEmpty()) state = UiState.Error(result.error) else loadMoreError = result.error
+                is ApiResult.Failure -> {
+                    refreshFailed = true
+                    if (items.isEmpty()) state = UiState.Error(result.error) else loadMoreError = result.error
+                }
             }
             isRefreshing = false
         }

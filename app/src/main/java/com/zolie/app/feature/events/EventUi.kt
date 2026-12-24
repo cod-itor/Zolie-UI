@@ -1,5 +1,6 @@
 package com.zolie.app.feature.events
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -266,7 +266,7 @@ fun EventsScreen(env: FeedEnv, onBack: () -> Unit) {
                 )
             }
         }
-        PullToRefreshBox(isRefreshing = pager.isRefreshing, onRefresh = { pager.refresh() }, modifier = Modifier.weight(1f)) {
+        ZoliePullRefresh(isRefreshing = pager.isRefreshing, failed = pager.refreshFailed, onRefresh = { pager.refresh() }, modifier = Modifier.weight(1f)) {
             ZolieStateContent(
                 state = pager.state,
                 onRetry = { pager.refresh() },

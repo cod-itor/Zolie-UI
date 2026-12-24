@@ -1,5 +1,6 @@
 package com.zolie.app.feature.notifications
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.LocalIndication
 import com.zolie.app.core.ui.pressScale
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -54,7 +55,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -174,8 +174,9 @@ fun NotificationsScreen(
                 }
             }
         )
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = pager.isRefreshing,
+            failed = pager.refreshFailed,
             onRefresh = ::refresh,
             modifier = Modifier.weight(1f)
         ) {
