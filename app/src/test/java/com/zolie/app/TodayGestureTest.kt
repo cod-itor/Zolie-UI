@@ -102,4 +102,51 @@ class TodayGestureTest {
         assertEquals(3, filter.keyFor(4, panelOpen = false))
         assertEquals(4, filter.keyFor(5, panelOpen = false))
     }
+
+    private fun hintY(finger: Float, height: Float = 1000f) =
+        TodayGesture.hintY(finger, hint = 50f, height = height, top = 100f, bottom = 150f, gap = 20f)
+
+    @Test
+    fun theHintSitsAboveTheFingerAndBelowWhenThereIsNoRoom() {
+        assertEquals(430f, hintY(500f), 0f)
+        assertEquals(100f, hintY(170f), 0f)
+        assertEquals(189f, hintY(169f), 0f)
+        assertEquals(170f, hintY(150f), 0f)
+    }
+
+    @Test
+    fun theHintStaysClearOfTheBars() {
+        assertEquals(100f, hintY(0f), 0f)
+        assertEquals(800f, hintY(990f), 0f)
+        assertEquals(100f, hintY(10f, height = 200f), 0f)
+        assertEquals(100f, hintY(190f, height = 200f), 0f)
+    }
+
+    @Test
+    fun theHintKeepsAMarginFromTheSides() {
+        assertEquals(400f, TodayGesture.hintX(500f, 200f, 1000f, 16f), 0f)
+        assertEquals(16f, TodayGesture.hintX(0f, 200f, 1000f, 16f), 0f)
+        assertEquals(784f, TodayGesture.hintX(1000f, 200f, 1000f, 16f), 0f)
+        assertEquals(16f, TodayGesture.hintX(100f, 200f, 150f, 16f), 0f)
+    }
+
+    @Test
+    fun theBulgeStaysOffTheCorners() {
+        assertEquals(500f, TodayGesture.bulgeY(500f, 60f, 1000f, 40f), 0f)
+        assertEquals(100f, TodayGesture.bulgeY(0f, 60f, 1000f, 40f), 0f)
+        assertEquals(900f, TodayGesture.bulgeY(1000f, 60f, 1000f, 40f), 0f)
+        assertEquals(75f, TodayGesture.bulgeY(10f, 60f, 150f, 40f), 0f)
+        assertEquals(100f, TodayGesture.bulgeY(10f, 60f, 200f, 40f), 0f)
+    }
+
+    @Test
+    fun theBulgeIsFlatAtBothEnds() {
+        assertEquals(0f, TodayGesture.bulge(0f), 0f)
+        assertEquals(0f, TodayGesture.bulge(1f), 0f)
+        assertEquals(0f, TodayGesture.bulge(-1f), 0f)
+        assertEquals(0f, TodayGesture.bulge(2f), 0f)
+        assertEquals(0.47f, TodayGesture.bulge(0.06f), 0.0001f)
+        assertEquals(0.88f, TodayGesture.bulge(0.12f), 0.0001f)
+        assertTrue(TodayGesture.bulge(0.5f) < TodayGesture.bulge(0.12f))
+    }
 }

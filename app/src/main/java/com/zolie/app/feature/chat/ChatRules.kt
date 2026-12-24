@@ -1,10 +1,12 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.dto.ConversationDto
 import com.zolie.app.core.network.dto.ConversationTypeValues
 import com.zolie.app.core.network.dto.MessageDto
 import com.zolie.app.core.network.dto.MessageTypeValues
 import com.zolie.app.core.network.dto.ReadStateDto
+import com.zolie.app.feature.media.isVideoRefused
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -17,7 +19,12 @@ enum class Tick { SENDING, FAILED, SENT, DELIVERED, SEEN }
 data class ChatMessage(
     val dto: MessageDto,
     val sendState: SendState = SendState.SENT,
-    val localImageUri: String? = null
+    val localImageUri: String? = null,
+    /** The recorded voice note or video on this phone, for messages sent from here. */
+    val local: LocalMedia? = null,
+    /** Set once the file is on the server, so another try only sends the message. */
+    val uploadedMediaId: String? = null,
+    val error: AppError? = null
 ) {
     val id: String get() = dto.id
     val isLocal: Boolean get() = sendState != SendState.SENT
@@ -53,7 +60,8 @@ object ChatRules {
     const val TYPING_THROTTLE_MS = 3_000L
     const val LOCAL_ID_PREFIX = "local:"
 
-    private val UNSENDABLE_TYPES = setOf(MessageTypeValues.TEXT, MessageTypeValues.IMAGE, MessageTypeValues.VOICE)
+    private val UNSENDABLE_TYPES = setOf(MessageTypeValues.TEXT, MessageTypeValues.IMAGE, MessageTypeValues.VOICE, MessageTypeValues.VIDEO)
+    private val MEDIA_TYPES = setOf(MessageTypeValues.IMAGE, MessageTypeValues.VOICE, MessageTypeValues.VIDEO)
     private val FRACTION = Regex("""\.(\d+)""")
 
     fun parseMillis(raw: String?): Long? {
@@ -198,9 +206,25 @@ object ChatRules {
         val index = list.indexOfFirst { it.id == incoming.id || (clientId != null && it.dto.clientMessageId == clientId) }
         if (index < 0) return sortNewestFirst(list + incoming)
         val current = list[index]
-        val merged = if (current.localImageUri != null && incoming.localImageUri == null) incoming.copy(localImageUri = current.localImageUri) else incoming
+        val merged = incoming.copy(localImageUri = incoming.localImageUri ?: current.localImageUri, local = incoming.local ?: current.local)
         return list.toMutableList().also { it[index] = merged }
     }
+
+    /** Adds what is still being sent. A message the server already has is never turned back into a pending one. */
+    fun mergePending(list: List<ChatMessage>, pending: List<ChatMessage>): List<ChatMessage> =
+        pending.fold(list) { merged, message ->
+            val clientId = message.dto.clientMessageId
+            if (merged.any { !it.isLocal && it.dto.clientMessageId == clientId }) merged else upsert(merged, message)
+        }
+
+    fun isMedia(message: ChatMessage): Boolean = message.dto.type in MEDIA_TYPES
+
+    /** A video that breaks a limit stays refused however often it is sent. */
+    fun canRetry(message: ChatMessage): Boolean = message.sendState == SendState.FAILED && message.error?.isVideoRefused != true
+
+    /** Once the file is uploaded the message itself is on its way and can't be held back. */
+    fun canCancelUpload(message: ChatMessage): Boolean =
+        message.sendState == SendState.SENDING && isMedia(message) && message.uploadedMediaId == null
 
     fun sortNewestFirst(list: List<ChatMessage>): List<ChatMessage> =
         list.sortedWith(compareByDescending<ChatMessage> { it.isLocal }.thenByDescending { parseMillis(it.dto.createdAt) ?: Long.MAX_VALUE })
