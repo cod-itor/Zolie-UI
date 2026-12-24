@@ -1,0 +1,353 @@
+package com.zolie.app.feature.today
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
+import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.ui.rememberAnimationsOff
+import com.zolie.app.feature.sneh.DeviceSnehLocationSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+private val EDGE = 24.dp
+
+/** Opens the panel; null when it is turned off or there is no panel around. */
+val LocalOpenToday = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+@Stable
+class TodayPanelState(startOpen: Boolean, private val scope: CoroutineScope) {
+    var progress by mutableFloatStateOf(if (startOpen) 1f else 0f)
+        private set
+    var isOpen by mutableStateOf(startOpen)
+        private set
+    var isPulling by mutableStateOf(false)
+        private set
+    var isArmed by mutableStateOf(false)
+        private set
+
+    private var settling: Job? = null
+
+    fun open(velocity: Float = 0f) = settle(open = true, velocity = velocity)
+
+    fun close(velocity: Float = 0f) = settle(open = false, velocity = velocity)
+
+    fun startDrag(opening: Boolean) {
+        settling?.cancel()
+        isPulling = opening
+        isArmed = false
+    }
+
+    /** Returns true at the moment the pull passes the point where letting go opens the panel. */
+    fun dragTo(value: Float): Boolean {
+        progress = value
+        val armed = isPulling && TodayGesture.isArmed(value)
+        val crossed = armed && !isArmed
+        isArmed = armed
+        return crossed
+    }
+
+    private fun settle(open: Boolean, velocity: Float) {
+        isOpen = open
+        isPulling = false
+        isArmed = false
+        settling?.cancel()
+        settling = scope.launch {
+            animate(
+                initialValue = progress,
+                targetValue = if (open) 1f else 0f,
+                initialVelocity = velocity,
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.001f)
+            ) { value, _ -> progress = value.coerceIn(0f, 1f) }
+        }
+    }
+}
+
+@Composable
+internal fun rememberTodayViewModel(container: AppContainer): TodayViewModel {
+    val context = LocalContext.current.applicationContext
+    return viewModel(key = "cambodia_today") {
+        TodayViewModel(
+            repository = container.todayRepository(),
+            preferences = TodaySettingsStore(context),
+            cache = TodayCacheStore(context, container.json),
+            location = DeviceSnehLocationSource(context),
+            canLocate = { context.hasCoarseLocation() }
+        )
+    }
+}
+
+internal fun Context.hasCoarseLocation(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * Home with the Cambodia Today page one swipe to its right.
+ *
+ * [homeTaps] counts taps on Home in the dock; [content] gets the count without the taps that only closed the panel.
+ * [covered] is true while another screen lies on top, so Back and the intro stay out of its way.
+ */
+@Composable
+fun TodayPager(
+    container: AppContainer,
+    signedIn: Boolean,
+    homeTaps: Int,
+    covered: Boolean,
+    onOpened: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    content: @Composable (homeTaps: Int) -> Unit
+) {
+    val vm = rememberTodayViewModel(container)
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val reduced = rememberAnimationsOff()
+    val activity = LocalContext.current.findActivity()
+    val state = remember { TodayPanelState(vm.panelOpen, scope) }
+    val taps = remember { HomeTapFilter(homeTaps) }
+    val enabled = vm.settings?.enabled == true
+    val currentOnOpened by rememberUpdatedState(onOpened)
+
+    fun opened() {
+        vm.onOpen()
+        currentOnOpened()
+    }
+
+    fun close(velocity: Float = 0f) {
+        vm.panelOpen = false
+        state.close(velocity)
+    }
+
+    val homeKey = taps.keyFor(homeTaps, state.isOpen)
+    LaunchedEffect(homeTaps) { if (homeTaps > 0 && state.isOpen) close() }
+    LaunchedEffect(enabled) { if (!enabled && vm.settings != null && state.isOpen) close() }
+    BackHandler(enabled = state.isOpen && !covered) { close() }
+    DisposableEffect(vm) {
+        onDispose { if (activity?.isChangingConfigurations != true) vm.panelOpen = false }
+    }
+
+    val gesture = if (!enabled) Modifier else Modifier.pointerInput(state, reduced) {
+        val edge = EDGE.toPx()
+        val velocityScale = 1f / density
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val width = size.width.toFloat()
+            val opening = !state.isOpen
+            val start = awaitClaim(down, opening) ?: return@awaitEachGesture
+            if (!TodayGesture.canStart(down.position.x, width, edge)) return@awaitEachGesture
+            val from = if (opening) state.progress else 1f
+            state.startDrag(opening)
+            if (opening) vm.loadProvinces()
+            val tracker = VelocityTracker()
+            var released = false
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                tracker.addPointerInputChange(change)
+                if (!change.pressed) {
+                    released = true
+                    break
+                }
+                val drag = change.position.x - start.x
+                change.consume()
+                val progress = if (opening) TodayGesture.openProgress(drag, width, from, reduced) else TodayGesture.closeProgress(drag, width)
+                if (state.dragTo(progress)) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+            val velocity = if (released) tracker.calculateVelocity().x else 0f
+            val speed = velocity * velocityScale
+            val open = if (opening) {
+                released && TodayGesture.opensOnRelease(state.progress, speed)
+            } else {
+                !released || !TodayGesture.closesOnRelease(state.progress, speed)
+            }
+            if (open) {
+                state.open(velocity / width)
+                if (opening) opened()
+            } else {
+                close(velocity / width)
+            }
+        }
+    }
+
+    val openToday = remember(enabled, state) {
+        if (!enabled) null else ({ state.open(); opened() })
+    }
+    val panelVisible by remember(state) { derivedStateOf { state.isOpen || state.isPulling || state.progress > 0f } }
+
+    Box(Modifier.fillMaxSize().background(ZolieTheme.colors.surfaceContainer).then(gesture)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val progress = state.progress
+                    translationX = TodayGesture.homeShift(progress, size.width, reduced)
+                    val scale = TodayGesture.homeScale(progress, reduced)
+                    scaleX = scale
+                    scaleY = scale
+                    // Fully covered by the panel: nothing to draw.
+                    alpha = if (progress >= 1f) 0f else 1f
+                }
+                .then(if (state.isOpen) Modifier.clearAndSetSemantics {} else Modifier)
+        ) {
+            CompositionLocalProvider(LocalOpenToday provides openToday) { content(homeKey) }
+        }
+
+        if (enabled && panelVisible) {
+            val title = stringResource(R.string.today_title)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = TodayGesture.panelShift(state.progress, size.width)
+                        val corner = 28.dp * (1f - state.progress)
+                        shape = RoundedCornerShape(topEnd = corner, bottomEnd = corner)
+                        clip = true
+                    }
+                    .then(if (state.isOpen) Modifier.semantics { paneTitle = title } else Modifier.clearAndSetSemantics {})
+            ) {
+                TodayPanel(
+                    vm = vm,
+                    onClose = { close() },
+                    onShowMessage = onShowMessage,
+                    contentModifier = Modifier.graphicsLayer {
+                        translationX = TodayGesture.panelParallax(state.progress, size.width, reduced)
+                    }
+                )
+            }
+        }
+
+        if (state.isPulling) {
+            PullHint(armed = state.isArmed, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    // The gate is set before any effect elsewhere can look at it.
+    val showIntro = TodayIntroRules.shouldShow(signedIn, vm.settings)
+    var introRunning by rememberSaveable { mutableStateOf(false) }
+    SideEffect { TodayIntroGate.update(signedIn && (vm.settings == null || showIntro || introRunning)) }
+    if ((showIntro && !covered) || introRunning) {
+        TodayIntroSheet(
+            vm = vm,
+            preferences = container.preferences,
+            onRunning = { introRunning = it },
+            onShowMessage = onShowMessage
+        )
+    }
+}
+
+/** Waits until the finger clearly moves sideways. Null when a row, the feed or a second finger took over. */
+private suspend fun AwaitPointerEventScope.awaitClaim(down: PointerInputChange, opening: Boolean): Offset? {
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.changes.size > 1) return null
+        val change = event.changes.firstOrNull { it.id == down.id } ?: return null
+        if (!change.pressed || change.isConsumed) return null
+        val moved = change.position - down.position
+        when (TodayGesture.claim(moved.x, moved.y, viewConfiguration.touchSlop, opening)) {
+            DragClaim.CLAIM -> {
+                change.consume()
+                return change.position
+            }
+            DragClaim.REJECT -> {
+                // Nobody uses a sideways drag the wrong way, but it must not end as a tap on what lies under it.
+                if (abs(moved.x) > abs(moved.y)) change.consume()
+                return null
+            }
+            DragClaim.WAIT -> Unit
+        }
+    }
+}
+
+@Composable
+private fun PullHint(armed: Boolean, modifier: Modifier = Modifier) {
+    val colors = ZolieTheme.colors
+    Text(
+        text = stringResource(if (armed) R.string.today_release else R.string.today_pull),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (armed) colors.brandOnPrimary else colors.brandOnPrimaryContainer,
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(bottom = 104.dp)
+            .clip(CircleShape)
+            .background(if (armed) ZolieTheme.colors.brandPrimary else colors.brandPrimaryContainer)
+            .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
+            .clearAndSetSemantics {}
+    )
+}
+
+/** The way in for people who don't swipe. Draws nothing while the panel is turned off. */
+@Composable
+fun TodayHeaderButton() {
+    val open = LocalOpenToday.current ?: return
+    ZolieHeaderIconButton(
+        icon = Icons.Outlined.WbSunny,
+        onClick = open,
+        contentDescription = stringResource(R.string.today_open)
+    )
+    Spacer(Modifier.width(ZolieSpacing.sm))
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

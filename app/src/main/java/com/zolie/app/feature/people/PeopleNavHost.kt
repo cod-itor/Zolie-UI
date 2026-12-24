@@ -31,6 +31,7 @@ import com.zolie.app.feature.settings.LoginActivityScreen
 import com.zolie.app.feature.settings.NotificationPreferencesScreen
 import com.zolie.app.feature.settings.PeopleListKind
 import com.zolie.app.feature.settings.PeopleListScreen
+import com.zolie.app.feature.today.TodaySettingsScreen
 
 object PeopleRoutes {
     const val ROOT = "people/root"
@@ -46,6 +47,7 @@ object PeopleRoutes {
     const val DEACTIVATE = "people/settings/deactivate"
     const val NOTIFICATIONS = "people/settings/notifications"
     const val CHAT_BUBBLES = "people/settings/chat-bubbles"
+    const val TODAY = "people/settings/cambodia-today"
 
     fun profile(username: String) = "people/profile/${Uri.encode(username)}"
     fun follows(userId: String, username: String, following: Boolean) =
@@ -128,6 +130,7 @@ fun PeopleNavHost(
             screen(PeopleRoutes.DEACTIVATE) { DeactivateScreen(container, host::back) { onLogOut(true) } }
             screen(PeopleRoutes.NOTIFICATIONS) { NotificationPreferencesScreen(container, host::back) }
             screen(PeopleRoutes.CHAT_BUBBLES) { ChatBubblesSettingsScreen(container, host::back) }
+            screen(PeopleRoutes.TODAY) { TodaySettingsScreen(container, host::back) }
         }
 
         if (host.isCoveringShell()) {

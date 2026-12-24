@@ -109,6 +109,7 @@ class PeopleHost(
     fun openHashtag(tag: String) = open(PeopleRoutes.hashtag(tag))
     fun openCollection(id: String, name: String) = open(PeopleRoutes.collection(id, name))
     fun openSetting(route: String) = ifSignedIn { open(route) }
+    fun openTodaySettings() = open(PeopleRoutes.TODAY)
 
     fun back() {
         if (navController.currentDestination?.route != PeopleRoutes.ROOT) navController.popBackStack()

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -224,6 +225,14 @@ fun SettingsScreen(
                         if (notificationsEnabled) R.string.settings_notifications_on else R.string.settings_notifications_off
                     ),
                     onClick = { people.openSetting(PeopleRoutes.NOTIFICATIONS) }
+                )
+                SettingsDivider()
+                // CAMBODIA TODAY
+                SettingsNavRow(
+                    icon = Icons.Outlined.WbSunny,
+                    title = stringResource(R.string.today_title),
+                    subtitle = stringResource(R.string.today_settings_sub),
+                    onClick = people::openTodaySettings
                 )
                 SettingsDivider()
                 SettingsNavRow(
