@@ -41,3 +41,34 @@ Zolie behaves like the apps people already know (Instagram, X, Facebook, Reddit)
 - Don't use pure black letterboxing; blur the image behind it instead.
 - Don't mix more than two radii in one component.
 - Don't animate with layout (height/padding) when a transform does the job.
+
+## Chrome (2026 redesign)
+
+- **Dock**: one floating 64 dp pill on a translucent surface with a top highlight and a soft brand glow. A gradient blob springs behind the active tab; only the active tab shows its 12 sp label. The + is part of the pill and opens the Expressive create menu (Post, Story, Clip, Event). The dock, the + and the Home brand bar hide together on scroll.
+- **App bars**: large title that collapses into a compact bar (`ZolieTopBar` + `rememberZolieBar()`), turning into a soft frosted surface once content scrolls under it. Bar buttons are 44 dp circles on a light tint.
+- **Profiles**: full-bleed cover under the status bar, gradient fallback, the bar stays clear over the cover and shows the small avatar and name only after the hero scrolls away. Pulling down stretches the cover and refreshes everything. Tabs have a sliding gradient underline and pin under the bar.
+- **Text posts**: avatar column, words aligned with the name, size by length: ≤40 chars 26 sp semi-bold, ≤140 chars 20 sp, longer 16.5 sp with "…more" after 8 lines, emoji-only 46 sp. Khmer gets a taller line height.
+- **Settings**: 60–72 dp rows, 16 sp titles, icons on tinted rounded squares coloured by group, 28 dp cards, a search field.
+
+## Icons
+
+One family: **Material Symbols Rounded** (Apache 2.0), imported as vectors one by one in `core/designsystem/icons/ZolieIcons`. Outline for rest, the `…Filled` twin for active states. The chat bubble is Zolie's own and lives beside them. Screens never use `Icons.*` directly. Licence: THIRD_PARTY_NOTICES.md and Settings → Open-source licences.
+
+## Component catalogue
+
+| Need | Use | Notes |
+|---|---|---|
+| Dialog | `ZolieAlertDialog` | 28 dp shape, icon on a brand circle, bold title |
+| Bottom sheet | `ZolieModalBottomSheet` | 28 dp top corners, soft handle, app background |
+| Menu | `ZolieDropdownMenu` | 18 dp corners, hairline border |
+| Switch | `ZolieSwitch` | brand track, check in the thumb |
+| Slider | `ZolieSlider` | brand thumb and track |
+| Text field | `ZolieTextField` | M3 outlined field with Zolie tokens |
+| Button | `ZolieButton` (Primary / Tonal / Outline / Destructive) | M3 Button; loading uses the Expressive loader |
+| Loading | `ZolieLoadingIndicator` | M3 Expressive shape-morphing loader |
+| Upload progress | `LinearWavyProgressIndicator` | brand colour |
+| Create | `CreateMenu` | M3 Expressive FAB menu |
+| App bar | `ZolieTopBar` | optional collapsing large title |
+| Settings rows | `SettingsNavRow`, `SettingsToggleRow`, `SettingsCardGroup` | group tint via `SettingsCardGroup(tint)` |
+
+Allowed raw Material components: the story sticker slider (custom white sticker surface) and feature/chat until the chat branch is merged.

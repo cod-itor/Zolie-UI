@@ -9,6 +9,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,29 +22,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.ViewWeek
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SwipeLeft
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,17 +57,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zolie.app.R
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.components.ZolieButtonSize
+import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.components.rememberZolieBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -82,11 +95,13 @@ import com.zolie.app.core.preferences.ThemeMode
 import com.zolie.app.feature.home.HomeLayout
 import com.zolie.app.feature.home.HomePrefs
 import com.zolie.app.feature.home.HomePrefsStore
+import com.zolie.app.feature.main.DockStore
 import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     me: MeDto,
@@ -102,8 +117,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenSneh: (() -> Unit)? = null,
     onOpenInsights: () -> Unit = {},
-    onOpenHelp: () -> Unit = {}
+    onOpenHelp: () -> Unit = {},
+    onEditProfile: (() -> Unit)? = null
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
     val context = LocalContext.current
@@ -114,6 +131,9 @@ fun SettingsScreen(
     var showThemeSheet by rememberSaveable { mutableStateOf(false) }
     var showHomeLayoutSheet by rememberSaveable { mutableStateOf(false) }
     var showDockSheet by rememberSaveable { mutableStateOf(false) }
+    var showLicences by rememberSaveable { mutableStateOf(false) }
+    val dockStore = remember(context) { DockStore(context.applicationContext) }
+    val swipeTabs by dockStore.swipeTabs.collectAsState(initial = true)
     val homePrefsStore = remember(context) { HomePrefsStore(context.applicationContext) }
     val homePrefs by homePrefsStore.prefs.collectAsState(initial = HomePrefs())
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
@@ -145,14 +165,17 @@ fun SettingsScreen(
 
     val screenBg = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
 
+    val bar = rememberZolieBar()
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(bar.nestedScrollConnection)
             .background(screenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         ZolieTopBar(
+            scrollBehavior = bar,
             title = stringResource(R.string.settings_title),
             containerColor = screenBg,
             onBack = onBack
@@ -167,68 +190,48 @@ fun SettingsScreen(
         ) {
             Spacer(modifier = Modifier.height(ZolieSpacing.sm))
 
-            // Profile Summary Card
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(ZolieRadius.lg))
-                    .background(colors.surfaceDefault)
-                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.lg))
-                    .clickable(onClick = onBack)
-                    .padding(ZolieSpacing.lg),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                UserAvatarCircle(
-                    avatarUrl = me.avatarUrl,
-                    displayName = me.displayName,
-                    size = 48.dp
-                )
-                Spacer(modifier = Modifier.width(ZolieSpacing.md))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = me.displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "@${me.username} · ${stringResource(R.string.settings_view_profile)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = colors.textTertiary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            SettingsProfileCard(me = me, onOpenProfile = onBack, onEditProfile = onEditProfile)
+            Spacer(modifier = Modifier.height(ZolieSpacing.md))
+            ZolieTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(R.string.settings_search_hint),
+                leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.iconInactive) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.chat_search_clear), tint = colors.iconInactive)
+                        }
+                    }
+                } else null
+            )
+            CompositionLocalProvider(LocalSettingsQuery provides query) {
 
             // Account Section
             SettingsSectionHeader(stringResource(R.string.settings_section_account))
             SettingsCardGroup {
                 SettingsNavRow(
-                    icon = Icons.Outlined.PersonOutline,
+                    icon = ZolieIcons.Person,
                     title = stringResource(R.string.settings_account_title),
                     subtitle = stringResource(R.string.settings_account_sub),
                     onClick = onOpenAccount
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.Lock,
+                    icon = ZolieIcons.Lock,
                     title = stringResource(R.string.settings_privacy_title),
                     subtitle = stringResource(R.string.settings_privacy_sub),
                     onClick = onOpenPrivacy
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = ZolieIcons.Favorite,
                     title = stringResource(R.string.settings_close_friends),
                     onClick = { people.openSetting(PeopleRoutes.CLOSE_FRIENDS) }
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.Block,
+                    icon = ZolieIcons.Block,
                     title = stringResource(R.string.settings_blocked),
                     onClick = { people.openSetting(PeopleRoutes.BLOCKED) }
                 )
@@ -236,9 +239,9 @@ fun SettingsScreen(
 
             // App Section
             SettingsSectionHeader(stringResource(R.string.settings_section_app))
-            SettingsCardGroup {
+            SettingsCardGroup(tint = SettingsTints.app) {
                 SettingsNavRow(
-                    icon = Icons.Outlined.NotificationsNone,
+                    icon = ZolieIcons.Notifications,
                     title = stringResource(R.string.settings_notifications),
                     valueText = stringResource(
                         if (notificationsEnabled) R.string.settings_notifications_on else R.string.settings_notifications_off
@@ -248,21 +251,21 @@ fun SettingsScreen(
                 SettingsDivider()
                 // CAMBODIA TODAY
                 SettingsNavRow(
-                    icon = Icons.Outlined.WbSunny,
+                    icon = ZolieIcons.LightMode,
                     title = stringResource(R.string.today_title),
                     subtitle = stringResource(R.string.today_settings_sub),
                     onClick = people::openTodaySettings
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.DarkMode,
+                    icon = ZolieIcons.DarkMode,
                     title = stringResource(R.string.theme_title),
                     valueText = themeLabel,
                     onClick = { showThemeSheet = true }
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.Dashboard,
+                    icon = ZolieIcons.Dashboard,
                     title = stringResource(R.string.home_layout_title),
                     valueText = stringResource(
                         when (homePrefs.layout) {
@@ -275,20 +278,28 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.ViewWeek,
+                    icon = ZolieIcons.ViewWeek,
                     title = stringResource(R.string.dock_settings_title),
                     onClick = { showDockSheet = true }
                 )
                 SettingsDivider()
+                SettingsToggleRow(
+                    icon = ZolieIcons.SwipeLeft,
+                    title = stringResource(R.string.settings_swipe_tabs),
+                    subtitle = stringResource(R.string.settings_swipe_tabs_sub),
+                    checked = swipeTabs,
+                    onCheckedChange = { on -> scope.launch { dockStore.setSwipeTabs(on) } }
+                )
+                SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.Language,
+                    icon = ZolieIcons.Language,
                     title = stringResource(R.string.language_title),
                     valueText = languageLabel,
                     onClick = { showLanguageSheet = true }
                 )
                 SettingsDivider()
                 SettingsToggleRow(
-                    icon = Icons.Outlined.WifiOff,
+                    icon = ZolieIcons.WifiOff,
                     title = stringResource(R.string.settings_data_saver),
                     subtitle = stringResource(R.string.settings_data_saver_sub),
                     checked = dataSaver,
@@ -311,7 +322,7 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Outlined.DeleteSweep,
+                    icon = ZolieIcons.DeleteSweep,
                     title = cacheBytes?.let { stringResource(R.string.video_cache_clear_size, Formatter.formatShortFileSize(context, it)) }
                         ?: stringResource(R.string.video_cache_clear),
                     subtitle = stringResource(R.string.video_cache_sub),
@@ -330,10 +341,10 @@ fun SettingsScreen(
 
             // Sneh Section
             SettingsSectionHeader(stringResource(R.string.settings_section_sneh))
-            SettingsCardGroup {
+            SettingsCardGroup(tint = colors.brandAccent) {
                 val under18 = stringResource(R.string.sneh_under18_badge)
                 SettingsNavRow(
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = ZolieIcons.Favorite,
                     title = stringResource(R.string.settings_sneh_profile),
                     valueText = if (me.dating.eligible) null else under18,
                     onClick = { if (me.dating.eligible && onOpenSneh != null) onOpenSneh() else onShowMessage(under18) }
@@ -342,26 +353,34 @@ fun SettingsScreen(
 
             // More Section
             SettingsSectionHeader(stringResource(R.string.settings_section_more))
-            SettingsCardGroup {
+            SettingsCardGroup(tint = SettingsTints.more) {
                 SettingsNavRow(
-                    icon = Icons.Outlined.BarChart,
+                    icon = ZolieIcons.BarChart,
                     title = stringResource(R.string.settings_insights),
                     onClick = onOpenInsights
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    icon = ZolieIcons.Help,
                     title = stringResource(R.string.settings_help),
                     onClick = onOpenHelp
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.AutoMirrored.Outlined.Logout,
+                    icon = ZolieIcons.Link,
+                    title = stringResource(R.string.settings_licences),
+                    onClick = { showLicences = true }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = ZolieIcons.Logout,
                     title = stringResource(R.string.action_log_out),
                     destructive = true,
                     showChevron = false,
                     onClick = { showLogOutDialog = true }
                 )
+            }
+
             }
 
             Spacer(modifier = Modifier.height(ZolieSpacing.xxl))
@@ -376,6 +395,16 @@ fun SettingsScreen(
         }
     }
 
+    if (showLicences) {
+        ZolieModalBottomSheet(onDismissRequest = { showLicences = false }) {
+            Column(Modifier.padding(horizontal = ZolieSpacing.xxl).padding(bottom = ZolieSpacing.xxl).navigationBarsPadding()) {
+                Text(stringResource(R.string.settings_licences), style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
+                Spacer(Modifier.height(ZolieSpacing.lg))
+                Text("Material Symbols Rounded", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                Text(stringResource(R.string.settings_licences_symbols), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+            }
+        }
+    }
     if (showDockSheet) {
         DockSettingsSheet(snehEligible = me.dating.eligible, onDismiss = { showDockSheet = false })
     }
@@ -437,4 +466,54 @@ internal fun openNotificationSettings(context: Context) {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     }
     runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+@Composable
+private fun SettingsProfileCard(me: MeDto, onOpenProfile: () -> Unit, onEditProfile: (() -> Unit)?) {
+    val colors = ZolieTheme.colors
+    val shape = RoundedCornerShape(ZolieRadius.xl)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(colors.brandPrimaryContainer, colors.brandAccentContainer.copy(alpha = 0.7f))))
+            .clickable(onClick = onOpenProfile)
+            .padding(ZolieSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .border(2.5.dp, Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)), CircleShape)
+                .padding(3.dp)
+        ) { UserAvatarCircle(avatarUrl = me.avatarUrl, displayName = me.displayName, size = 58.dp) }
+        Spacer(modifier = Modifier.width(ZolieSpacing.md))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = me.displayName,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "@${me.username}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+                maxLines = 1
+            )
+            Text(
+                text = stringResource(R.string.settings_view_profile),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.brandPrimary
+            )
+        }
+        if (onEditProfile != null) {
+            ZolieButton(
+                text = stringResource(R.string.profile_edit),
+                onClick = onEditProfile,
+                style = ZolieButtonStyle.Primary,
+                size = ZolieButtonSize.Small
+            )
+        }
+    }
 }

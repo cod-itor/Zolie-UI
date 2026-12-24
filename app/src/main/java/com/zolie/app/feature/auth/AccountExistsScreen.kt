@@ -35,6 +35,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieCircleBackButton
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -69,7 +70,7 @@ fun AccountExistsScreen(
                 Modifier.size(56.dp).clip(RoundedCornerShape(ZolieRadius.lg)).background(colors.brandPrimaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Link, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(28.dp))
+                Icon(ZolieIcons.Link, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.height(ZolieSpacing.xl))
             Text(stringResource(R.string.account_exists_title), style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)

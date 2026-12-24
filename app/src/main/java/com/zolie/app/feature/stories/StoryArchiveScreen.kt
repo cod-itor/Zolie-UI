@@ -45,6 +45,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.StoryDto
@@ -158,7 +159,7 @@ private fun ArchiveTile(story: StoryDto, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).padding(8.dp)
             )
-            story.isVideo -> Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(32.dp))
+            story.isVideo -> Icon(ZolieIcons.PlayArrow, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(32.dp))
             else -> AsyncImage(
                 model = media.url,
                 contentDescription = media.altText,

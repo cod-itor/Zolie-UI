@@ -26,8 +26,8 @@ import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.LocalGasStation
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.WbCloudy
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.WbCloudy
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -75,7 +76,7 @@ internal val TodayCard.icon: ImageVector
         TodayCard.EXCHANGE -> Icons.Outlined.CurrencyExchange
         TodayCard.FUEL -> Icons.Outlined.LocalGasStation
         TodayCard.GOLD -> Icons.Outlined.Savings
-        TodayCard.CALENDAR -> Icons.Outlined.CalendarMonth
+        TodayCard.CALENDAR -> ZolieIcons.CalendarMonth
     }
 
 /** Each card's own colour, readable on its tinted icon tile in both themes. */
@@ -230,7 +231,7 @@ internal fun ProvinceList(vm: TodayViewModel, khmer: Boolean, modifier: Modifier
                     color = if (active) colors.brandPrimary else colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+                if (active) Icon(ZolieIcons.Check, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
             }
         }
     }

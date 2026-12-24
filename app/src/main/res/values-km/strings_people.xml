@@ -273,4 +273,5 @@
     </plurals>
     <string name="clips_a11y_full_screen">ពេញអេក្រង់</string>
     <string name="clips_a11y_exit_full_screen">ចាកចេញពីពេញអេក្រង់</string>
+    <string name="profile_joined">បានចូលរួម %1$s</string>
 </resources>

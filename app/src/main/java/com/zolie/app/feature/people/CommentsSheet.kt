@@ -1,13 +1,8 @@
 package com.zolie.app.feature.people
 
 import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,9 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,10 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +48,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieDropdownMenu
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -245,7 +244,7 @@ fun ContentCommentsSheet(
             ZolieStateContent(
                 state = viewModel.comments.state,
                 onRetry = { viewModel.comments.refresh() },
-                empty = emptySpec(Icons.Outlined.ChatBubbleOutline, R.string.people_no_comments_title, R.string.people_no_comments_body),
+                empty = emptySpec(ZolieIcons.ChatBubble, R.string.people_no_comments_title, R.string.people_no_comments_body),
                 loading = { CommentsSkeleton() },
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) { comments ->
@@ -364,7 +363,7 @@ private fun CommentRow(
     val haptic = LocalHapticFeedback.current
     var menuOpen by remember { mutableStateOf(false) }
     Box {
-    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = colors.surfaceDefault) {
+    ZolieDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = colors.surfaceDefault) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.people_delete), color = colors.statusError) },
             onClick = {
@@ -433,7 +432,7 @@ private fun CommentRow(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(onClick = onLike) {
                 Icon(
-                    if (comment.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    if (comment.likedByMe) ZolieIcons.FavoriteFilled else ZolieIcons.Favorite,
                     contentDescription = stringResource(R.string.a11y_like),
                     tint = if (comment.likedByMe) colors.brandAccent else colors.textTertiary,
                     modifier = Modifier.size(18.dp)

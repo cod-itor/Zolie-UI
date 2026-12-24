@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +31,9 @@ import com.zolie.app.core.auth.FirebaseAuthAccount
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.auth.SignInMethod
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.resolveMessage
@@ -88,8 +89,8 @@ fun SignInMethodsSection(
             }
             SettingsNavRow(
                 icon = when (method) {
-                    SignInMethod.PASSWORD -> Icons.Outlined.Key
-                    SignInMethod.PHONE -> Icons.Outlined.PhoneAndroid
+                    SignInMethod.PASSWORD -> ZolieIcons.Key
+                    SignInMethod.PHONE -> ZolieIcons.PhoneAndroid
                     SignInMethod.GOOGLE -> null
                 },
                 leadingContent = if (method == SignInMethod.GOOGLE) {
@@ -139,7 +140,7 @@ fun SignInMethodsSection(
     }
 
     confirmDisconnect?.let { method ->
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { confirmDisconnect = null },
             title = { Text(stringResource(R.string.sign_in_methods_disconnect_title)) },
             text = { Text(stringResource(R.string.sign_in_methods_disconnect_body)) },
@@ -156,7 +157,7 @@ fun SignInMethodsSection(
 
     if (settingPassword) {
         var password by rememberSaveable { mutableStateOf("") }
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { settingPassword = false },
             title = { Text(stringResource(R.string.sign_in_methods_set_password)) },
             text = {

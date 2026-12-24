@@ -21,9 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Collections
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -57,6 +54,7 @@ import coil.request.ImageRequest
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ReactionPillWithPicker
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -68,6 +66,8 @@ import com.zolie.app.feature.feed.HiddenPostCard
 import com.zolie.app.feature.feed.PostCard
 import com.zolie.app.feature.feed.PostCardCallbacks
 import com.zolie.app.feature.feed.PostUi
+import com.zolie.app.feature.feed.TextPostRules
+import com.zolie.app.feature.feed.TextPostSize
 import com.zolie.app.feature.feed.compactCount
 import com.zolie.app.feature.feed.linkedText
 import com.zolie.app.feature.feed.posterStyle
@@ -147,7 +147,7 @@ private fun MosaicTile(post: PostDto, callbacks: PostCardCallbacks, big: Boolean
         } else if (caption.isNotEmpty()) {
             Text(
                 caption,
-                style = posterStyle(post.textStyle, if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge),
+                style = posterStyle(post.textStyle, tileTextStyle(caption, big)),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 maxLines = if (big) 5 else 6,
@@ -198,9 +198,9 @@ private fun MosaicTile(post: PostDto, callbacks: PostCardCallbacks, big: Boolean
                         onQuickToggle = callbacks.onQuickReact,
                         onSelectReaction = callbacks.onReact
                     )
-                    CountIcon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), post.commentCount, Color.White, callbacks.onComment)
+                    CountIcon(ZolieIcons.ChatBubble, stringResource(R.string.a11y_comment), post.commentCount, Color.White, callbacks.onComment)
                 } else if (post.likeCount > 0 && (!post.hideLikeCount || post.isMine)) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(ZolieIcons.FavoriteFilled, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(3.dp))
                     Text(compactCount(post.likeCount.toLong()), style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
@@ -250,7 +250,7 @@ private fun FocusPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier:
             }
             callbacks.onMenu?.let { menu ->
                 IconButton(onClick = menu) {
-                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
+                    Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
                 }
             }
         }
@@ -275,7 +275,7 @@ private fun FocusPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier:
             } else {
                 Text(
                     caption,
-                    style = posterStyle(post.textStyle, MaterialTheme.typography.headlineMedium),
+                    style = posterStyle(post.textStyle, tileTextStyle(caption, big = true)),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
@@ -307,12 +307,12 @@ private fun FocusPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier:
                 onQuickToggle = callbacks.onQuickReact,
                 onSelectReaction = callbacks.onReact
             )
-            CountIcon(Icons.Outlined.ChatBubbleOutline, stringResource(R.string.a11y_comment), post.commentCount, colors.iconDefault, callbacks.onComment)
-            CountIcon(Icons.Outlined.Share, stringResource(R.string.a11y_share), post.shareCount, colors.iconDefault, callbacks.onShare)
+            CountIcon(ZolieIcons.ChatBubble, stringResource(R.string.a11y_comment), post.commentCount, colors.iconDefault, callbacks.onComment)
+            CountIcon(ZolieIcons.Share, stringResource(R.string.a11y_share), post.shareCount, colors.iconDefault, callbacks.onShare)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = callbacks.onSave) {
                 Icon(
-                    if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    if (post.savedByMe) ZolieIcons.BookmarkFilled else ZolieIcons.Bookmark,
                     contentDescription = stringResource(R.string.action_save),
                     tint = if (post.savedByMe) colors.brandPrimary else colors.iconDefault
                 )
@@ -332,7 +332,7 @@ private fun MediaBadge(isVideo: Boolean, many: Boolean, length: String?, modifie
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(if (isVideo) Icons.Rounded.PlayArrow else Icons.Filled.Collections, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Icon(if (isVideo) ZolieIcons.PlayArrow else Icons.Filled.Collections, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         if (isVideo && length != null) {
             Spacer(Modifier.width(3.dp))
             Text(length, style = MaterialTheme.typography.labelMedium, color = Color.White)
@@ -363,4 +363,16 @@ private fun CountIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 private fun trimmedRequest(url: String?): ImageRequest {
     val context = LocalContext.current
     return remember(url) { ImageRequest.Builder(context).data(url).transformations(TrimBlackBarsTransformation()).build() }
+}
+
+/** Text tiles scale with how much there is to read, like text posts in the feed. */
+@Composable
+private fun tileTextStyle(text: String, big: Boolean): androidx.compose.ui.text.TextStyle {
+    val type = MaterialTheme.typography
+    return when (TextPostRules.size(text)) {
+        TextPostSize.EMOJI -> if (big) type.displayLarge else type.displaySmall
+        TextPostSize.HUGE -> if (big) type.headlineLarge else type.headlineSmall
+        TextPostSize.LARGE -> if (big) type.headlineSmall else type.titleLarge
+        TextPostSize.BODY -> if (big) type.titleLarge else type.titleMedium
+    }
 }

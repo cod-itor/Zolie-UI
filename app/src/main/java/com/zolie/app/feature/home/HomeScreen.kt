@@ -51,8 +51,6 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material3.CircularProgressIndicator
@@ -83,7 +81,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -102,6 +103,7 @@ import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
 import com.zolie.app.core.designsystem.components.ZolieLogo
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.InterFontFamily
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -135,7 +137,7 @@ import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.rememberPostUi
 import com.zolie.app.feature.stories.StoryRingsViewModel
 import com.zolie.app.feature.stories.StoryStrip
-import com.zolie.app.feature.today.TodayHeaderButton
+import com.zolie.app.feature.today.LocalOpenToday
 import java.util.Calendar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -164,7 +166,8 @@ fun HomeScreen(
     greetingAllowed: Boolean = false,
     showSearchIcon: Boolean = true,
     showMessagesIcon: Boolean = true,
-    showActivityIcon: Boolean = true
+    showActivityIcon: Boolean = true,
+    chromeHidden: Boolean = false
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -243,6 +246,12 @@ fun HomeScreen(
             .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
             .statusBarsPadding()
     ) {
+        val reducedChrome = rememberAnimationsOff()
+        AnimatedVisibility(
+            visible = !chromeHidden,
+            enter = if (reducedChrome) fadeIn() else expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+            exit = if (reducedChrome) fadeOut() else shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
+        ) {
         if (me != null) {
             SignedInHomeHeader(
                 showSearch = showSearchIcon,
@@ -257,7 +266,10 @@ fun HomeScreen(
         } else {
             GuestHomeHeader(onSearchClick = onOpenSearch, onLogInClick = onLogInClick)
         }
+        }
 
+        val openToday = LocalOpenToday.current
+        val openTodayLabel = stringResource(R.string.today_open)
         ZoliePullRefresh(
             isRefreshing = isRefreshing,
             failed = pager.refreshFailed,
@@ -278,7 +290,13 @@ fun HomeScreen(
                 } else {
                     ScrollableDefaults.flingBehavior()
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics {
+                        if (openToday != null) {
+                            customActions = listOf(CustomAccessibilityAction(openTodayLabel) { openToday(); true })
+                        }
+                    },
                 contentPadding = PaddingValues(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.xs, bottom = 120.dp),
                 verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
             ) {
@@ -391,8 +409,8 @@ private fun LazyListScope.homePosts(
 private fun HomeEmptyState(tab: HomeTab, onAction: () -> Unit) {
     val (icon, title, body) = when (tab) {
         HomeTab.FOR_YOU -> Triple(Icons.Outlined.Forum, R.string.home_empty_title, R.string.feed_empty_for_you)
-        HomeTab.FOLLOWING -> Triple(Icons.Outlined.Group, R.string.feed_empty_following_title, R.string.feed_empty_following)
-        HomeTab.NEARBY -> Triple(Icons.Outlined.LocationOn, R.string.feed_empty_nearby_title, R.string.feed_empty_nearby)
+        HomeTab.FOLLOWING -> Triple(ZolieIcons.Group, R.string.feed_empty_following_title, R.string.feed_empty_following)
+        HomeTab.NEARBY -> Triple(ZolieIcons.LocationOn, R.string.feed_empty_nearby_title, R.string.feed_empty_nearby)
     }
     Box(Modifier.fillMaxWidth().height(340.dp)) {
         ZolieEmptyState(
@@ -483,10 +501,9 @@ private fun SignedInHomeHeader(
                 modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                TodayHeaderButton() // CAMBODIA TODAY
                 if (showSearch) {
                     ZolieHeaderIconButton(
-                        icon = Icons.Outlined.Search,
+                        icon = ZolieIcons.Search,
                         onClick = onSearchClick,
                         contentDescription = stringResource(R.string.a11y_search)
                     )
@@ -494,7 +511,7 @@ private fun SignedInHomeHeader(
                 if (showMessages) MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
                 if (showActivity) {
                     BadgedHeaderIcon(
-                        icon = Icons.Outlined.NotificationsNone,
+                        icon = ZolieIcons.Notifications,
                         contentDescription = stringResource(R.string.a11y_activity),
                         showDot = hasUnreadActivity,
                         onClick = onActivityClick
@@ -591,9 +608,8 @@ private fun GuestHomeHeader(
             color = colors.brandPrimary,
             modifier = Modifier.weight(1f)
         )
-        TodayHeaderButton() // CAMBODIA TODAY
         ZolieHeaderIconButton(
-            icon = Icons.Outlined.Search,
+            icon = ZolieIcons.Search,
             onClick = onSearchClick,
             contentDescription = stringResource(R.string.a11y_search)
         )
@@ -645,7 +661,7 @@ private fun HomeTabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
                     ),
                     selected = selected == tab,
                     onClick = { onSelect(tab) },
-                    leadingIcon = if (tab == HomeTab.NEARBY) Icons.Outlined.LocationOn else null,
+                    leadingIcon = if (tab == HomeTab.NEARBY) ZolieIcons.LocationOn else null,
                     modifier = Modifier.weight(1f)
                 )
             }

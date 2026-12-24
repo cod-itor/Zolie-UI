@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -67,15 +68,23 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.ui.rememberAnimationsOff
 import com.zolie.app.feature.sneh.DeviceSnehLocationSource
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 private val EDGE = 24.dp
 
 /** Opens the panel; null when it is turned off or there is no panel around. */
 val LocalOpenToday = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** Asks Home to open the panel the next time it shows (from Settings, for people who can't use the swipe). */
+object TodayOpenRequests {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun request() {
+        pending.value = true
+    }
+}
 
 @Stable
 class TodayPanelState(startOpen: Boolean, private val scope: CoroutineScope) {
@@ -231,6 +240,14 @@ fun TodayPager(
     val openToday = remember(enabled, state) {
         if (!enabled) null else ({ state.open(); opened() })
     }
+    val openRequested by TodayOpenRequests.pending.collectAsState()
+    LaunchedEffect(openRequested, enabled) {
+        if (openRequested && enabled) {
+            TodayOpenRequests.pending.value = false
+            state.open()
+            opened()
+        }
+    }
     val panelVisible by remember(state) { derivedStateOf { state.isOpen || state.isPulling || state.progress > 0f } }
 
     Box(Modifier.fillMaxSize().background(ZolieTheme.colors.surfaceContainer).then(gesture)) {
@@ -309,7 +326,7 @@ private suspend fun AwaitPointerEventScope.awaitClaim(down: PointerInputChange, 
             }
             DragClaim.REJECT -> {
                 // Nobody uses a sideways drag the wrong way, but it must not end as a tap on what lies under it.
-                if (abs(moved.x) > abs(moved.y)) change.consume()
+                if (abs(moved.x) > abs(moved.y) && !(opening && moved.x < 0f)) change.consume()
                 return null
             }
             DragClaim.WAIT -> Unit
@@ -335,17 +352,6 @@ private fun PullHint(armed: Boolean, modifier: Modifier = Modifier) {
 }
 
 /** The way in for people who don't swipe. Draws nothing while the panel is turned off. */
-@Composable
-fun TodayHeaderButton() {
-    val open = LocalOpenToday.current ?: return
-    ZolieHeaderIconButton(
-        icon = Icons.Outlined.WbSunny,
-        onClick = open,
-        contentDescription = stringResource(R.string.today_open)
-    )
-    Spacer(Modifier.width(ZolieSpacing.sm))
-}
-
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

@@ -1,6 +1,5 @@
 package com.zolie.app.feature.feed
 
-import com.zolie.app.core.designsystem.components.ChatIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,8 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ChatIcon
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
@@ -147,7 +148,7 @@ fun ShareSheet(post: PostDto, ui: PostUi) {
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(colors.brandPrimary)
-                                ) { Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp)) }
+                                ) { Icon(ZolieIcons.Check, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp)) }
                             }
                         }
                         Text(name, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -169,7 +170,7 @@ fun ShareSheet(post: PostDto, ui: PostUi) {
             horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.xl),
             modifier = Modifier.padding(horizontal = ZolieSpacing.lg)
         ) {
-            ShareAction(Icons.Outlined.Link, stringResource(R.string.feed_share_copy)) {
+            ShareAction(ZolieIcons.Link, stringResource(R.string.feed_share_copy)) {
                 ui.copyLink(post.id)
                 ui.dismiss()
             }

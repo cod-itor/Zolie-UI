@@ -79,6 +79,7 @@ class PeopleHost(
     /** Set by the areas that own these screens; a null action hides its button. */
     var openPlaceAction by mutableStateOf<((PlaceDto) -> Unit)?>(null)
     var openPostAction by mutableStateOf<((String) -> Unit)?>(null)
+    var openHomeAction by mutableStateOf<(() -> Unit)?>(null)
     var openChatAction by mutableStateOf<((ProfileDto) -> Unit)?>(null)
     var highlightsContent by mutableStateOf<(@Composable (userId: String, isMe: Boolean) -> Unit)?>(null)
 

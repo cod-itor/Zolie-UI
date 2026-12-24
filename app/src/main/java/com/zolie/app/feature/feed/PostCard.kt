@@ -30,14 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -87,6 +84,7 @@ import coil.request.ImageRequest
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ReactionPillWithPicker
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -136,6 +134,10 @@ fun PostCard(
     likers: List<UserSummaryDto> = emptyList(),
     headerAction: (@Composable () -> Unit)? = null
 ) {
+    if (!detail && post.isPlainText) {
+        TextPostCard(post, callbacks, modifier, showPinned)
+        return
+    }
     val colors = ZolieTheme.colors
     val shape = RoundedCornerShape(ZolieRadius.xl)
     val inset = Modifier.padding(horizontal = ZolieSpacing.md)
@@ -170,8 +172,11 @@ fun PostCard(
         if (caption.isNotEmpty() && !captionAfterActions) {
             Spacer(Modifier.height(ZolieSpacing.md))
             Box(inset) {
-                if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
-                else Caption(caption, expanded, callbacks.onOpen)
+                when {
+                    post.isPoster -> PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
+                    post.isPlainText -> TextPostText(caption, Modifier.padding(horizontal = ZolieSpacing.xs), expanded = expanded, onOpen = callbacks.onOpen)
+                    else -> Caption(caption, expanded, callbacks.onOpen)
+                }
             }
         }
         post.sound?.takeIf { !it.audioUrl.isNullOrBlank() && media.isEmpty() }?.let {
@@ -269,7 +274,7 @@ private fun PostHeader(post: PostDto, callbacks: PostCardCallbacks, ring: Boolea
         action?.invoke()
         if (callbacks.onMenu != null) {
             IconButton(onClick = callbacks.onMenu) {
-                Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
+                Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
             }
         }
     }
@@ -284,7 +289,7 @@ private fun PostHeader(post: PostDto, callbacks: PostCardCallbacks, ring: Boolea
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
+            Icon(ZolieIcons.LocationOn, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
             Text(
                 text = place.localName(),
@@ -361,9 +366,9 @@ private fun DetailFooter(post: PostDto, modifier: Modifier = Modifier) {
 }
 
 private fun audienceIcon(visibility: String): Pair<ImageVector, Int>? = when (visibility) {
-    VisibilityValues.FOLLOWERS -> Icons.Outlined.Group to R.string.feed_visibility_followers
-    VisibilityValues.CLOSE_FRIENDS -> Icons.Outlined.StarOutline to R.string.feed_visibility_close_friends
-    VisibilityValues.PRIVATE -> Icons.Outlined.Lock to R.string.feed_visibility_private
+    VisibilityValues.FOLLOWERS -> ZolieIcons.Group to R.string.feed_visibility_followers
+    VisibilityValues.CLOSE_FRIENDS -> ZolieIcons.Star to R.string.feed_visibility_close_friends
+    VisibilityValues.PRIVATE -> ZolieIcons.Lock to R.string.feed_visibility_private
     else -> null
 }
 
@@ -401,19 +406,27 @@ fun posterStyle(style: String?, base: TextStyle): TextStyle = when (style) {
 
 @Composable
 private fun PosterText(text: String, background: String?, style: String?, onOpen: (() -> Unit)?) {
+    val size = remember(text) { TextPostRules.size(text) }
+    val base = when (size) {
+        TextPostSize.EMOJI -> MaterialTheme.typography.displayMedium
+        TextPostSize.HUGE -> MaterialTheme.typography.headlineLarge
+        TextPostSize.LARGE -> MaterialTheme.typography.headlineSmall
+        TextPostSize.BODY -> MaterialTheme.typography.titleLarge
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 240.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .heightIn(min = 260.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(FeedBackgrounds.brush(background))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent, Color.Black.copy(alpha = 0.12f))))
             .then(onOpen?.let { Modifier.clickable(onClick = it) } ?: Modifier)
-            .padding(ZolieSpacing.xxl),
+            .padding(horizontal = ZolieSpacing.xxl, vertical = 40.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            style = posterStyle(style, MaterialTheme.typography.headlineSmall),
+            style = posterStyle(style, base),
             color = Color.White,
             textAlign = TextAlign.Center
         )
@@ -573,7 +586,7 @@ private fun PlayBadge() {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Rounded.PlayArrow,
+            ZolieIcons.PlayArrow,
             contentDescription = stringResource(R.string.feed_a11y_play),
             tint = Color.White,
             modifier = Modifier.size(34.dp)
@@ -595,7 +608,7 @@ private fun SoundRow(sound: SoundDto) {
     ) {
         IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
             Icon(
-                imageVector = if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                imageVector = if (player.isPlaying) Icons.Rounded.Pause else ZolieIcons.PlayArrow,
                 contentDescription = stringResource(if (player.isPlaying) R.string.feed_a11y_pause else R.string.feed_a11y_play),
                 tint = colors.brandPrimary
             )
@@ -698,7 +711,7 @@ private fun PostActionRow(post: PostDto, callbacks: PostCardCallbacks) {
         if (callbacks.onReactors != null && showLikes && post.likeCount > 0) {
             IconButton(onClick = callbacks.onReactors, modifier = Modifier.size(width = 40.dp, height = 48.dp)) {
                 Icon(
-                    Icons.Outlined.Group,
+                    ZolieIcons.Group,
                     contentDescription = stringResource(R.string.feed_menu_reactions),
                     tint = colors.iconInactive,
                     modifier = Modifier.size(18.dp)
@@ -707,13 +720,13 @@ private fun PostActionRow(post: PostDto, callbacks: PostCardCallbacks) {
         }
         Spacer(Modifier.weight(1f))
         ActionButton(
-            icon = Icons.Outlined.ChatBubbleOutline,
+            icon = ZolieIcons.ChatBubble,
             label = stringResource(R.string.a11y_comment),
             count = post.commentCount,
             onClick = callbacks.onComment
         )
         ActionButton(
-            icon = Icons.Outlined.Share,
+            icon = ZolieIcons.Share,
             label = stringResource(R.string.a11y_share),
             count = post.shareCount,
             onClick = callbacks.onShare
@@ -722,7 +735,7 @@ private fun PostActionRow(post: PostDto, callbacks: PostCardCallbacks) {
         val saveTint by animateColorAsState(if (post.savedByMe) colors.brandPrimary else colors.iconInactive, label = "saveTint")
         IconButton(onClick = callbacks.onSave) {
             Icon(
-                imageVector = if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                imageVector = if (post.savedByMe) ZolieIcons.BookmarkFilled else ZolieIcons.Bookmark,
                 contentDescription = stringResource(if (post.savedByMe) R.string.feed_a11y_unsave else R.string.a11y_save_post),
                 tint = saveTint,
                 modifier = Modifier.size(22.dp).graphicsLayer { scaleX = saveScale; scaleY = saveScale }
@@ -811,5 +824,80 @@ private fun PostImage(item: MediaItemDto, letterbox: Boolean, onRatio: (Float) -
             },
             modifier = Modifier.fillMaxSize()
         )
+    }
+}
+
+/** A text-only post, X-style: avatar on the left, then name and time, the words, and a quiet action row. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TextPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier: Modifier, showPinned: Boolean) {
+    val colors = ZolieTheme.colors
+    val haptic = LocalHapticFeedback.current
+    val time = RelativeTimeFormatter.format(LocalContext.current, post.createdAt)
+    var burst by remember(post.id) { mutableIntStateOf(0) }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZolieRadius.xl))
+            .background(colors.surfaceDefault.copy(alpha = if (colors.isDark) 0.6f else 0.75f))
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = { callbacks.onOpen?.invoke() },
+                    onDoubleClick = {
+                        burst++
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact()
+                    }
+                )
+                .padding(start = ZolieSpacing.md, top = ZolieSpacing.md, bottom = ZolieSpacing.xs)
+        ) {
+            UserAvatarCircle(
+                avatarUrl = post.author.avatarUrl,
+                displayName = post.author.displayName,
+                size = 42.dp,
+                modifier = Modifier.clip(CircleShape).then(callbacks.onAuthor?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+            )
+            Spacer(Modifier.width(ZolieSpacing.md))
+            Column(Modifier.weight(1f)) {
+                if (post.isPinned && showPinned) PinnedBadge()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .then(callbacks.onAuthor?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            post.author.displayName,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Text(
+                            " @${post.author.username} · $time",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                    callbacks.onMenu?.let { menu ->
+                        IconButton(onClick = menu, modifier = Modifier.size(40.dp)) {
+                            Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconInactive)
+                        }
+                    }
+                }
+                TextPostText(post.caption.orEmpty(), Modifier.padding(end = ZolieSpacing.md, top = 2.dp), onOpen = callbacks.onOpen)
+                Spacer(Modifier.height(ZolieSpacing.xs))
+                Box(Modifier.padding(end = ZolieSpacing.sm)) { PostActionRow(post, callbacks) }
+            }
+        }
+        BurstOverlay(trigger = burst, emoji = post.myReaction ?: "💜", modifier = Modifier.matchParentSize())
     }
 }

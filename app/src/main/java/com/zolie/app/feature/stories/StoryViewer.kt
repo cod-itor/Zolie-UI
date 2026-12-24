@@ -96,7 +96,9 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZOLIE_REACTIONS
 import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.components.ZolieLoadingIndicator
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.media.rememberStalled
 import com.zolie.app.core.network.ApiResult
@@ -155,7 +157,7 @@ fun StoryViewer(viewModel: StoryViewerViewModel, env: FeedEnv, onClose: () -> Un
             is UiState.Error -> StoryError(state.error.feedMessage(LocalContext.current), vm::retry, onClose)
             is UiState.Content -> if (story != null) StoryPage(story, vm, env, onClose, showArchiveLink)
             else -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+                ZolieLoadingIndicator(Modifier.align(Alignment.Center).size(56.dp), color = Color.White)
                 CloseButton(onClose, Modifier.align(Alignment.TopEnd))
             }
         }
@@ -204,7 +206,7 @@ private fun StoryError(message: String, onRetry: () -> Unit, onClose: () -> Unit
 @Composable
 private fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClose, modifier = modifier) {
-        Icon(Icons.Outlined.Close, stringResource(R.string.action_close), tint = Color.White)
+        Icon(ZolieIcons.Close, stringResource(R.string.action_close), tint = Color.White)
     }
 }
 
@@ -336,7 +338,7 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
                 modifier = Modifier.align(Alignment.Center)
             )
         } else if (!mediaReady) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            ZolieLoadingIndicator(Modifier.align(Alignment.Center).size(56.dp), color = Color.White)
         }
 
         AnimatedVisibility(visible = !held, modifier = dragged, enter = fadeIn(), exit = fadeOut()) {
@@ -383,7 +385,7 @@ private fun StoryMedia(
                 }
             }
             if (rememberStalled(!paused && !player.hasFailed && (!player.isReady || player.isBuffering))) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ZolieLoadingIndicator(Modifier.size(56.dp), color = Color.White) }
             }
         }
         media != null -> AsyncImage(
@@ -540,7 +542,7 @@ private fun StoryHeader(
                     )
                 }
             }
-            IconButton(onClick = onMenu) { Icon(Icons.Rounded.MoreHoriz, stringResource(R.string.feed_a11y_more), tint = Color.White) }
+            IconButton(onClick = onMenu) { Icon(ZolieIcons.MoreHoriz, stringResource(R.string.feed_a11y_more), tint = Color.White) }
             CloseButton(onClose)
         }
     }
@@ -636,7 +638,7 @@ private fun StorySheets(
         StorySheet.Menu -> FeedSheet(env.snackbar, dismiss) {
             if (story.isMine && vm.group?.highlightId != null) {
                 MenuRow(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.highlight_add_stories)) { show(StorySheet.AddStories) }
-                MenuRow(Icons.Outlined.Image, stringResource(R.string.highlight_make_cover)) {
+                MenuRow(ZolieIcons.Image, stringResource(R.string.highlight_make_cover)) {
                     dismiss()
                     vm.makeCover(story.id)
                 }

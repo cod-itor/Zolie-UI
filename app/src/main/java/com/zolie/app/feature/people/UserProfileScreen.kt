@@ -1,6 +1,8 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,11 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,7 +62,9 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
+import com.zolie.app.core.designsystem.components.ZolieSwitch
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -105,14 +109,16 @@ fun UserProfileScreen(
     var dialog by rememberSaveable { mutableStateOf<ProfileDialog?>(null) }
     val profile = viewModel.state.dataOrNull()
 
-    PeopleScaffold(
-        title = profile?.username ?: username,
+    if (profile != null) {
+        ProfileContent(profile, viewModel, onEditProfile, onBack = onBack, onMenu = { dialog = ProfileDialog.MENU })
+    } else PeopleScaffold(
+        title = username,
         onBack = onBack,
         actions = {
             if (profile != null && !profile.isMe) {
                 IconButton(onClick = { dialog = ProfileDialog.MENU }) {
                     Icon(
-                        Icons.Outlined.MoreHoriz,
+                        ZolieIcons.MoreHoriz,
                         contentDescription = stringResource(R.string.people_more_options),
                         tint = ZolieTheme.colors.iconDefault
                     )
@@ -128,11 +134,7 @@ fun UserProfileScreen(
                 subtitle = stringResource(R.string.people_unavailable_body)
             )
         } else {
-            ZolieStateContent(state = state, onRetry = viewModel::load, loading = { ProfileSkeleton() }) { data ->
-                ZoliePullRefresh(isRefreshing = viewModel.isRefreshing, onRefresh = viewModel::load) {
-                    ProfileContent(data, viewModel, onEditProfile)
-                }
-            }
+            ZolieStateContent(state = state, onRetry = viewModel::load, loading = { ProfileSkeleton() }) { }
         }
     }
 
@@ -140,8 +142,16 @@ fun UserProfileScreen(
 }
 
 @Composable
-private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel, onEditProfile: () -> Unit) {
+private fun ProfileContent(
+    profile: ProfileDto,
+    viewModel: UserProfileViewModel,
+    onEditProfile: () -> Unit,
+    onBack: () -> Unit,
+    onMenu: () -> Unit
+) {
     val host = LocalPeopleHost.current
+    val context = LocalContext.current
+    var pull by remember { mutableFloatStateOf(0f) }
     var tab by rememberSaveable { mutableStateOf(ProfileTab.POSTS) }
     val followStatus = host.follows.status(profile.id, profile.followStatus)
     LaunchedEffect(followStatus) { viewModel.onFollowStatus(followStatus) }
@@ -150,9 +160,13 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
     val pager = if (tab == ProfileTab.POSTS) viewModel.posts else viewModel.clips
     val gridState = rememberLazyGridState()
     LoadMoreEffect(gridState, pager)
-    val emptyPosts = emptySpec(Icons.Outlined.GridOn, R.string.people_no_posts_title, R.string.people_no_posts_body)
-    val emptyClips = emptySpec(Icons.Outlined.VideoLibrary, R.string.people_no_clips_title, R.string.people_no_clips_body)
+    val emptyPosts = emptySpec(ZolieIcons.GridOn, R.string.people_no_posts_title, R.string.people_no_posts_body)
+    val emptyClips = emptySpec(ZolieIcons.VideoLibrary, R.string.people_no_clips_title, R.string.people_no_clips_body)
 
+    val tabs = listOf(ProfileTab.POSTS to stringResource(R.string.profile_posts), ProfileTab.CLIPS to stringResource(R.string.tab_clips))
+    val shareText = stringResource(R.string.profile_share_text, profile.username)
+    Box(Modifier.fillMaxSize().background(ZolieTheme.colors.surfaceBackground)) {
+    ZoliePullRefresh(isRefreshing = viewModel.isRefreshing, onRefresh = viewModel::load, onPullOffset = { pull = it }) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         state = gridState,
@@ -162,8 +176,9 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         fullWidthItem("header") {
-            ProfileHeader(
+            ProfileHero(
                 data = profile.toHeader(followStatus),
+                pullPx = pull,
                 onFollowers = if (visible) ({ host.openFollows(profile.id, profile.username, false) }) else null,
                 onFollowing = if (visible) ({ host.openFollows(profile.id, profile.username, true) }) else null,
                 highlights = { if (visible) host.highlightsContent?.invoke(profile.id, profile.isMe) }
@@ -174,6 +189,7 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                         style = ZolieButtonStyle.Tonal, size = ZolieButtonSize.Small
                     )
                 } else if (!profile.isBlockedByMe) {
+                    FollowButton(profile.toSummary(), followsMe = profile.followsMe, isPrivate = profile.isPrivate)
                     host.openChatAction?.let { openChat ->
                         ZolieButton(
                             text = stringResource(R.string.people_message),
@@ -182,7 +198,6 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                             style = ZolieButtonStyle.Tonal, size = ZolieButtonSize.Small
                         )
                     }
-                    FollowButton(profile.toSummary(), followsMe = profile.followsMe, isPrivate = profile.isPrivate)
                 }
             }
         }
@@ -190,7 +205,7 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
             profile.isBlockedByMe -> fullWidthItem("blocked") {
                 InlineEmpty(
                     EmptySpec(
-                        icon = Icons.Outlined.Block,
+                        icon = ZolieIcons.Block,
                         title = stringResource(R.string.people_you_blocked, callingName(profile.displayName)),
                         subtitle = stringResource(R.string.people_you_blocked_body),
                         actionLabel = stringResource(R.string.people_unblock),
@@ -199,20 +214,10 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                 )
             }
             !profile.canView -> fullWidthItem("private") {
-                InlineEmpty(emptySpec(Icons.Outlined.Lock, R.string.people_private_title, R.string.people_private_body))
+                InlineEmpty(emptySpec(ZolieIcons.Lock, R.string.people_private_title, R.string.people_private_body))
             }
             else -> {
-                fullWidthItem("tabs") {
-                    PillTabs(
-                        tabs = listOf(
-                            ProfileTab.POSTS to stringResource(R.string.profile_posts),
-                            ProfileTab.CLIPS to stringResource(R.string.tab_clips)
-                        ),
-                        selected = tab,
-                        onSelect = { tab = it },
-                        modifier = Modifier.padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.md)
-                    )
-                }
+                fullWidthItem("tabs") { ProfileTabs(tabs, tab, { tab = it }) }
                 if (tab == ProfileTab.POSTS) {
                     mediaGrid(viewModel.posts, tall = false, empty = emptyPosts, toTile = { it.toTile() }, isHidden = host::isDeleted)
                 } else {
@@ -220,6 +225,23 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                 }
             }
         }
+    }
+    }
+    val progress by rememberHeroProgress(gridState)
+    val pinned by rememberTabsPinned(gridState, "tabs")
+    Column(Modifier.fillMaxWidth()) {
+        ProfileTopBar(
+            progress = progress,
+            title = profile.displayName,
+            avatarUrl = profile.avatarUrl,
+            onBack = onBack,
+            actions = {
+                ProfileBarButton(ZolieIcons.Share, stringResource(R.string.profile_share), progress) { context.shareText(shareText) }
+                if (!profile.isMe) ProfileBarButton(ZolieIcons.MoreHoriz, stringResource(R.string.people_more_options), progress, onMenu)
+            }
+        )
+        if (pinned && visible) ProfileTabs(tabs, tab, { tab = it })
+    }
     }
 }
 
@@ -257,7 +279,7 @@ private fun ProfileDialogs(
     when (dialog) {
         null -> Unit
         ProfileDialog.MENU -> PeopleSheet(onDismiss = close) {
-            SheetAction(Icons.Outlined.Share, stringResource(R.string.profile_share)) {
+            SheetAction(ZolieIcons.Share, stringResource(R.string.profile_share)) {
                 close()
                 context.shareText(resources.getString(R.string.profile_share_text, profile.username))
             }
@@ -279,7 +301,7 @@ private fun ProfileDialogs(
                 ) { next(ProfileDialog.RESTRICT) }
             }
             SheetAction(
-                Icons.Outlined.Block,
+                ZolieIcons.Block,
                 stringResource(if (profile.isBlockedByMe) R.string.people_unblock else R.string.people_block),
                 destructive = !profile.isBlockedByMe
             ) {
@@ -363,7 +385,7 @@ private fun MuteRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = MaterialTheme.typography.titleSmall, color = ZolieTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
+        ZolieSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

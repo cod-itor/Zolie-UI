@@ -58,6 +58,7 @@ import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieCircleBackButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
@@ -193,7 +194,7 @@ fun LoginScreen(
                 isPassword = true,
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Outlined.Lock,
+                        imageVector = ZolieIcons.Lock,
                         contentDescription = null,
                         tint = colors.textTertiary
                     )

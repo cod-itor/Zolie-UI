@@ -21,17 +21,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.WavingHand
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -51,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -69,7 +70,7 @@ fun HomeLayoutSheet(onDismiss: () -> Unit) {
     val store = remember(appContext) { HomePrefsStore(appContext) }
     val prefs by store.prefs.collectAsState(initial = HomePrefs())
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),
@@ -114,7 +115,7 @@ fun HomeLayoutSheet(onDismiss: () -> Unit) {
 private val SECTIONS: List<Triple<HomeSection, ImageVector, Int>> = listOf(
     Triple(HomeSection.STORIES, Icons.Outlined.AutoAwesome, R.string.home_show_stories),
     Triple(HomeSection.GREETING, Icons.Outlined.WavingHand, R.string.home_show_greeting),
-    Triple(HomeSection.EVENTS, Icons.Outlined.Event, R.string.home_show_events),
+    Triple(HomeSection.EVENTS, ZolieIcons.Event, R.string.home_show_events),
     Triple(HomeSection.PEOPLE, Icons.Outlined.PeopleOutline, R.string.home_show_people),
     Triple(HomeSection.CLIPS, Icons.Outlined.PlayCircleOutline, R.string.home_show_clips),
     Triple(HomeSection.TRENDING, Icons.AutoMirrored.Outlined.TrendingUp, R.string.home_show_trending)
@@ -153,7 +154,7 @@ private fun LayoutOption(layout: HomeLayout, selected: Boolean, onSelect: () -> 
             }
             if (selected) {
                 Icon(
-                    Icons.Rounded.Check,
+                    ZolieIcons.Check,
                     contentDescription = null,
                     tint = colors.brandOnPrimary,
                     modifier = Modifier
