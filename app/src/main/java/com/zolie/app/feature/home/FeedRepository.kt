@@ -20,12 +20,19 @@ import com.zolie.app.core.network.dto.ReactionRequestDto
 import com.zolie.app.core.network.dto.SaveResponseDto
 import com.zolie.app.core.network.dto.SavedItemDto
 import com.zolie.app.core.network.dto.UserSummaryDto
+import com.zolie.app.core.network.dto.PinCommentRequestDto
+import com.zolie.app.core.network.dto.PostViewsRequestDto
+import com.zolie.app.core.network.dto.ReactionsPageDto
+import com.zolie.app.core.network.dto.ShareResponseDto
+import com.zolie.app.core.network.dto.UpdateCommentRequestDto
+import com.zolie.app.core.network.dto.UpdatePostRequestDto
 import com.zolie.app.core.network.safeApiCall
 import com.zolie.app.core.network.safeEmptyApiCall
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.serialization.json.Json
+import retrofit2.Response
 
 class FeedRepository(
     private val feedApi: FeedApi,
@@ -45,9 +52,63 @@ class FeedRepository(
         }
     }
 
-    suspend fun createPost(request: CreatePostRequestDto): ApiResult<PostDto> {
+    suspend fun loadTab(tab: String, cursor: String? = null, limit: Int = 20): ApiResult<CursorPageDto<PostDto>> =
+        safeApiCall(json) { feedApi.homeTab(tab = tab, cursor = cursor, limit = limit) }
+
+    suspend fun createPost(request: CreatePostRequestDto, idempotencyKey: String? = null): ApiResult<PostDto> =
+        posts { if (idempotencyKey == null) createPost(request) else createPostWithKey(idempotencyKey, request) }
+
+    suspend fun getPost(postId: String): ApiResult<PostDto> = posts { getPost(postId) }
+
+    suspend fun updatePost(postId: String, request: UpdatePostRequestDto): ApiResult<PostDto> =
+        posts { updatePost(postId, request) }
+
+    suspend fun setHidden(postId: String, hidden: Boolean): ApiResult<Unit> =
+        postsEmpty { if (hidden) hidePost(postId) else unhidePost(postId) }
+
+    suspend fun sharePost(postId: String): ApiResult<ShareResponseDto> = posts { sharePost(postId) }
+
+    suspend fun recordViews(postIds: List<String>): ApiResult<Unit> =
+        postsEmpty { recordViews(PostViewsRequestDto(postIds)) }
+
+    suspend fun listReactions(postId: String, reaction: String?, cursor: String?): ApiResult<ReactionsPageDto> =
+        posts { listReactions(postId, reaction, cursor, 30) }
+
+    suspend fun listCommentsPage(postId: String, sort: String?, cursor: String?): ApiResult<CursorPageDto<CommentDto>> =
+        posts { listCommentsPage(postId, sort, cursor, 20) }
+
+    suspend fun listHiddenComments(postId: String, cursor: String?): ApiResult<CursorPageDto<CommentDto>> =
+        posts { listHiddenComments(postId, cursor, 30) }
+
+    suspend fun listReplies(commentId: String, cursor: String?): ApiResult<CursorPageDto<CommentDto>> =
+        posts { listReplies(commentId, cursor, 20) }
+
+    suspend fun addReply(postId: String, text: String, parentId: String?): ApiResult<CommentDto> =
+        posts { addComment(postId, CreateCommentRequestDto(text = text, parentId = parentId)) }
+
+    suspend fun editComment(commentId: String, text: String): ApiResult<CommentDto> =
+        posts { updateComment(commentId, UpdateCommentRequestDto(text)) }
+
+    suspend fun deleteComment(commentId: String): ApiResult<Unit> = postsEmpty { deleteComment(commentId) }
+
+    suspend fun setCommentLiked(commentId: String, liked: Boolean): ApiResult<LikeResponseDto> =
+        posts { if (liked) likeComment(commentId) else unlikeComment(commentId) }
+
+    suspend fun pinComment(postId: String, commentId: String): ApiResult<CommentDto> =
+        posts { pinComment(postId, PinCommentRequestDto(commentId)) }
+
+    suspend fun unpinComment(postId: String): ApiResult<Unit> = postsEmpty { unpinComment(postId) }
+
+    suspend fun approveComment(commentId: String): ApiResult<CommentDto> = posts { approveComment(commentId) }
+
+    private suspend fun <T> posts(block: suspend PostsApi.() -> T): ApiResult<T> {
         val api = postsApi ?: return ApiResult.Failure(AppError.Unexpected("Posts API unavailable"))
-        return safeApiCall(json) { api.createPost(request) }
+        return safeApiCall(json) { api.block() }
+    }
+
+    private suspend fun postsEmpty(block: suspend PostsApi.() -> Response<Unit>): ApiResult<Unit> {
+        val api = postsApi ?: return ApiResult.Failure(AppError.Unexpected("Posts API unavailable"))
+        return safeEmptyApiCall(json) { api.block() }
     }
 
     suspend fun deletePost(postId: String): ApiResult<Unit> {

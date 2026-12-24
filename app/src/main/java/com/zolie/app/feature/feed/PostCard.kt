@@ -1,0 +1,603 @@
+package com.zolie.app.feature.feed
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ReactionPillWithPicker
+import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.theme.ZolieMotion
+import com.zolie.app.core.designsystem.theme.ZolieRadius
+import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.network.dto.MediaItemDto
+import com.zolie.app.core.network.dto.PollDto
+import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.network.dto.SoundDto
+import com.zolie.app.core.network.dto.VisibilityValues
+import com.zolie.app.feature.home.RelativeTimeFormatter
+
+data class PostCardCallbacks(
+    val onQuickReact: () -> Unit,
+    val onReact: (String) -> Unit,
+    val onComment: () -> Unit,
+    val onShare: () -> Unit,
+    val onSave: () -> Unit,
+    val onVote: (String) -> Unit,
+    val onMenu: (() -> Unit)? = null,
+    val onOpen: (() -> Unit)? = null,
+    val onAuthor: (() -> Unit)? = null,
+    val onPlace: (() -> Unit)? = null,
+    val onReactors: (() -> Unit)? = null
+)
+
+@Composable
+fun PostCard(
+    post: PostDto,
+    callbacks: PostCardCallbacks,
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    showPinned: Boolean = false
+) {
+    val colors = ZolieTheme.colors
+    val shape = RoundedCornerShape(ZolieRadius.xl)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceDefault)
+            .border(1.dp, colors.borderSubtle, shape)
+            .padding(ZolieSpacing.md)
+    ) {
+        if (post.isPinned && showPinned) PinnedBadge()
+        PostHeader(post, callbacks)
+        val media = post.media.filter { !it.url.isNullOrBlank() }
+        val caption = post.caption.orEmpty().trim()
+        if (media.isNotEmpty()) {
+            Spacer(Modifier.height(ZolieSpacing.md))
+            MediaCarousel(
+                media = media,
+                onClick = callbacks.onOpen,
+                onDoubleClick = { if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact() }
+            )
+        }
+        if (caption.isNotEmpty()) {
+            Spacer(Modifier.height(ZolieSpacing.md))
+            if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
+            else Caption(caption, expanded, callbacks.onOpen)
+        }
+        post.sound?.takeIf { !it.audioUrl.isNullOrBlank() && media.isEmpty() }?.let {
+            Spacer(Modifier.height(ZolieSpacing.md))
+            SoundRow(it)
+        }
+        post.poll?.takeIf { it.options.isNotEmpty() }?.let {
+            Spacer(Modifier.height(ZolieSpacing.md))
+            PollBlock(it, callbacks.onVote)
+        }
+        Spacer(Modifier.height(ZolieSpacing.sm))
+        PostActionRow(post, callbacks)
+    }
+}
+
+@Composable
+private fun PinnedBadge() {
+    val colors = ZolieTheme.colors
+    Row(
+        modifier = Modifier.padding(start = ZolieSpacing.xs, bottom = ZolieSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.PushPin, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = stringResource(R.string.feed_pinned),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.brandPrimary
+        )
+    }
+}
+
+@Composable
+private fun PostHeader(post: PostDto, callbacks: PostCardCallbacks) {
+    val colors = ZolieTheme.colors
+    val time = RelativeTimeFormatter.format(LocalContext.current, post.createdAt)
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(ZolieRadius.md))
+                .then(callbacks.onAuthor?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                .padding(horizontal = ZolieSpacing.xs, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            UserAvatarCircle(avatarUrl = post.author.avatarUrl, displayName = post.author.displayName, size = 40.dp)
+            Spacer(Modifier.width(ZolieSpacing.md))
+            Column(Modifier.weight(1f)) {
+                DisplayName(post.author)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = listOf("@${post.author.username}", time).filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    audienceIcon(post.visibility)?.let { (icon, label) ->
+                        Spacer(Modifier.width(6.dp))
+                        Icon(icon, contentDescription = stringResource(label), tint = colors.textSecondary, modifier = Modifier.size(13.dp))
+                    }
+                }
+            }
+        }
+        if (callbacks.onMenu != null) {
+            IconButton(onClick = callbacks.onMenu) {
+                Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
+            }
+        }
+    }
+    val place = post.place
+    if (place != null) {
+        Row(
+            modifier = Modifier
+                .padding(top = ZolieSpacing.xs)
+                .clip(CircleShape)
+                .background(colors.surfaceContainer)
+                .then(callbacks.onPlace?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = place.localName(),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private fun audienceIcon(visibility: String): Pair<ImageVector, Int>? = when (visibility) {
+    VisibilityValues.FOLLOWERS -> Icons.Outlined.Group to R.string.feed_visibility_followers
+    VisibilityValues.CLOSE_FRIENDS -> Icons.Outlined.StarOutline to R.string.feed_visibility_close_friends
+    VisibilityValues.PRIVATE -> Icons.Outlined.Lock to R.string.feed_visibility_private
+    else -> null
+}
+
+@Composable
+private fun Caption(text: String, expanded: Boolean, onOpen: (() -> Unit)?) {
+    val colors = ZolieTheme.colors
+    var open by rememberSaveable(text) { mutableStateOf(expanded) }
+    var overflows by remember(text) { mutableStateOf(false) }
+    Column(Modifier.animateContentSize()) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textPrimary,
+            maxLines = if (open) Int.MAX_VALUE else 6,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!open) overflows = it.hasVisualOverflow },
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(onOpen?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                .padding(horizontal = ZolieSpacing.xs)
+        )
+        if (overflows && !open) {
+            TextButton(onClick = { open = true }) {
+                Text(stringResource(R.string.feed_see_more), color = colors.brandPrimary)
+            }
+        }
+    }
+}
+
+fun posterStyle(style: String?, base: TextStyle): TextStyle = when (style) {
+    "classic" -> base.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium)
+    "mono" -> base.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+    else -> base.copy(fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun PosterText(text: String, background: String?, style: String?, onOpen: (() -> Unit)?) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 240.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(FeedBackgrounds.brush(background))
+            .then(onOpen?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+            .padding(ZolieSpacing.xxl),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = posterStyle(style, MaterialTheme.typography.headlineSmall),
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onDoubleClick: () -> Unit) {
+    val first = media.first()
+    val ratio = remember(first.id) {
+        val width = first.width ?: 0
+        val height = first.height ?: 0
+        if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.8f, 1.91f) else 4f / 3f
+    }
+    val pager = rememberPagerState { media.size }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio)
+            .clip(RoundedCornerShape(18.dp))
+            .background(ZolieTheme.colors.surfaceContainer)
+    ) {
+        HorizontalPager(state = pager, key = { media[it].id }, modifier = Modifier.fillMaxSize()) { page ->
+            val item = media[page]
+            if (item.kind == "video") {
+                PostVideo(item, active = pager.settledPage == page)
+            } else {
+                AsyncImage(
+                    model = item.url,
+                    contentDescription = item.altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_a11y_photo),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .combinedClickable(onClick = { onClick?.invoke() }, onDoubleClick = onDoubleClick)
+                )
+            }
+        }
+        if (media.size > 1) {
+            Text(
+                text = stringResource(R.string.feed_media_position, pager.currentPage + 1, media.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(ZolieSpacing.md)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = ZolieSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                repeat(media.size) { index ->
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = if (index == pager.currentPage) 1f else 0.5f))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostVideo(item: MediaItemDto, active: Boolean) {
+    var started by rememberSaveable(item.id) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        if (started && active) {
+            val player = rememberSimplePlayer(item.url.orEmpty())
+            LaunchedEffect(player) { player.play() }
+            PlayerSurface(player)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        onClickLabel = stringResource(if (player.isPlaying) R.string.feed_a11y_pause else R.string.feed_a11y_play)
+                    ) { if (player.isPlaying) player.pause() else player.play() },
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    player.hasFailed -> Text(
+                        text = stringResource(R.string.feed_video_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White
+                    )
+                    !player.isReady -> CircularProgressIndicator(color = Color.White)
+                    !player.isPlaying -> PlayBadge()
+                }
+            }
+        } else {
+            Box(
+                Modifier.fillMaxSize().clickable { started = true },
+                contentAlignment = Alignment.Center
+            ) { PlayBadge() }
+        }
+    }
+}
+
+@Composable
+private fun PlayBadge() {
+    Box(
+        modifier = Modifier.size(60.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Rounded.PlayArrow,
+            contentDescription = stringResource(R.string.feed_a11y_play),
+            tint = Color.White,
+            modifier = Modifier.size(34.dp)
+        )
+    }
+}
+
+@Composable
+private fun SoundRow(sound: SoundDto) {
+    val colors = ZolieTheme.colors
+    val player = rememberSimplePlayer(sound.audioUrl.orEmpty())
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZolieRadius.lg))
+            .background(colors.surfaceContainer)
+            .padding(ZolieSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
+            Icon(
+                imageVector = if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(if (player.isPlaying) R.string.feed_a11y_pause else R.string.feed_a11y_play),
+                tint = colors.brandPrimary
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(sound.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val detail = if (player.hasFailed) stringResource(R.string.feed_video_failed) else sound.artistName
+            if (!detail.isNullOrBlank()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+fun PollBlock(poll: PollDto, onVote: (String) -> Unit) {
+    val colors = ZolieTheme.colors
+    val now = rememberNow(30_000L)
+    val left = poll.timeLeft(now)
+    val ended = left == TimeLeft.Ended
+    val shown = if (ended && !poll.ended) poll.copy(ended = true) else poll
+    Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
+        shown.options.forEach { option ->
+            val voted = option.id in shown.votedOptionIds
+            val fraction by animateFloatAsState(
+                targetValue = if (shown.showsResults) option.percent / 100f else 0f,
+                animationSpec = tween(ZolieMotion.EMPHASIZED_MS),
+                label = "pollBar"
+            )
+            val barColor = if (voted) colors.brandPrimary.copy(alpha = 0.24f) else colors.brandPrimary.copy(alpha = 0.1f)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(ZolieRadius.md))
+                    .background(colors.surfaceContainer)
+                    .drawBehind { drawRect(barColor, size = Size(size.width * fraction, size.height)) }
+                    .border(1.dp, if (voted) colors.brandPrimary else Color.Transparent, RoundedCornerShape(ZolieRadius.md))
+                    .clickable(enabled = shown.canVote(option.id), role = Role.Button) { onVote(option.id) }
+                    .padding(horizontal = ZolieSpacing.md, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = option.text,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (voted) FontWeight.SemiBold else FontWeight.Normal),
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                if (voted) {
+                    Icon(
+                        Icons.Rounded.CheckCircle,
+                        contentDescription = stringResource(R.string.feed_a11y_your_vote),
+                        tint = colors.brandPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp).size(18.dp)
+                    )
+                }
+                if (shown.showsResults) {
+                    Text(
+                        text = "${option.percent}%",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textPrimary
+                    )
+                }
+            }
+        }
+        val details = listOfNotNull(
+            pluralStringResource(R.plurals.feed_poll_votes, shown.totalVotes, shown.totalVotes),
+            when (left) {
+                null -> null
+                TimeLeft.Ended -> stringResource(R.string.feed_poll_ended)
+                is TimeLeft.Days -> stringResource(R.string.feed_poll_days_left, left.value)
+                is TimeLeft.Hours -> stringResource(R.string.feed_poll_hours_left, left.value)
+                is TimeLeft.Minutes -> stringResource(R.string.feed_poll_minutes_left, left.value)
+            },
+            if (shown.allowMultiple && !ended) stringResource(R.string.feed_poll_multiple) else null
+        )
+        Text(
+            text = details.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(horizontal = ZolieSpacing.xs)
+        )
+    }
+}
+
+@Composable
+private fun PostActionRow(post: PostDto, callbacks: PostCardCallbacks) {
+    val colors = ZolieTheme.colors
+    val showLikes = !post.hideLikeCount || post.isMine
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ReactionPillWithPicker(
+            likedByMe = post.likedByMe,
+            myReaction = post.myReaction,
+            topReactions = if (showLikes) post.topReactions else emptyList(),
+            count = post.likeCount.takeIf { showLikes },
+            accessibilityLabel = stringResource(R.string.a11y_like),
+            onQuickToggle = callbacks.onQuickReact,
+            onSelectReaction = callbacks.onReact
+        )
+        if (callbacks.onReactors != null && showLikes && post.likeCount > 0) {
+            IconButton(onClick = callbacks.onReactors, modifier = Modifier.size(width = 40.dp, height = 48.dp)) {
+                Icon(
+                    Icons.Outlined.Group,
+                    contentDescription = stringResource(R.string.feed_menu_reactions),
+                    tint = colors.iconInactive,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        ActionButton(
+            icon = Icons.Outlined.ChatBubbleOutline,
+            label = stringResource(R.string.a11y_comment),
+            count = post.commentCount,
+            onClick = callbacks.onComment
+        )
+        ActionButton(
+            icon = Icons.Outlined.Share,
+            label = stringResource(R.string.a11y_share),
+            count = post.shareCount,
+            onClick = callbacks.onShare
+        )
+        val saveScale by animateFloatAsState(
+            targetValue = if (post.savedByMe) 1.12f else 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+            label = "saveScale"
+        )
+        val saveTint by animateColorAsState(if (post.savedByMe) colors.brandPrimary else colors.iconInactive, label = "saveTint")
+        IconButton(onClick = callbacks.onSave) {
+            Icon(
+                imageVector = if (post.savedByMe) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = stringResource(if (post.savedByMe) R.string.feed_a11y_unsave else R.string.a11y_save_post),
+                tint = saveTint,
+                modifier = Modifier.size(22.dp).graphicsLayer { scaleX = saveScale; scaleY = saveScale }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(icon: ImageVector, label: String, count: Int, onClick: () -> Unit) {
+    val colors = ZolieTheme.colors
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = label, tint = colors.iconInactive, modifier = Modifier.size(20.dp))
+        if (count > 0) {
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = compactCount(count.toLong()),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
+                color = colors.textPrimary
+            )
+        }
+    }
+}
+
+@Composable
+fun HiddenPostCard(onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZolieTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZolieRadius.xl))
+            .background(colors.surfaceContainer)
+            .padding(ZolieSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.VisibilityOff, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(ZolieSpacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.feed_hidden_title), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+            Text(stringResource(R.string.feed_hidden_body), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+        }
+        TextButton(onClick = onUndo) { Text(stringResource(R.string.feed_undo), color = colors.brandPrimary) }
+    }
+}
