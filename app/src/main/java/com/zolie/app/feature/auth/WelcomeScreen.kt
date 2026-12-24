@@ -1,10 +1,24 @@
 package com.zolie.app.feature.auth
 
+import android.provider.Settings
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,16 +56,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +86,12 @@ import com.zolie.app.core.designsystem.components.ZolieLogo
 import com.zolie.app.core.designsystem.theme.InterFontFamily
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.zolie.app.core.preferences.AppLocale
+import java.util.Locale
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 @Composable
@@ -293,46 +318,90 @@ fun WelcomeScreen(
     }
 }
 
+/**
+ * The welcome collage keeps a gentle, always-on motion so the first screen feels alive: the cards drift,
+ * the side photos swap in a staggered cross-fade wave, the tags cycle through places and festivals and the
+ * reaction count ticks up. Everything is transform/alpha only (drawn in the graphics layer, no relayout),
+ * stops while the app is not resumed, and stays still when the system "Remove animations" setting is on.
+ */
 @Composable
 private fun WelcomeHeroCollage(
     scale: Float,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
+    val motionEnabled = rememberAmbientMotionEnabled()
+    val phase = rememberDriftPhase(motionEnabled)
+    val density = LocalDensity.current
+    val cardDriftPx = with(density) { 5.dp.toPx() }
+    val pillDriftPx = with(density) { 3.dp.toPx() }
+
+    var photoStep by remember { mutableIntStateOf(0) }
+    var tagStep by remember { mutableIntStateOf(0) }
+    var reactions by remember { mutableIntStateOf(REACTIONS_START) }
+    if (motionEnabled) {
+        RepeatWhileResumed(intervalMs = PHOTO_STEP_MS) { photoStep++ }
+        RepeatWhileResumed(intervalMs = TAG_STEP_MS, initialDelayMs = TAG_STEP_MS + 900L) { tagStep++ }
+        RepeatWhileResumed(intervalMs = REACTION_STEP_MS, initialDelayMs = 1_400L) {
+            reactions = if (reactions >= REACTIONS_END) REACTIONS_START else reactions + 1
+        }
+    }
+
+    val places = listOf(
+        stringResource(R.string.welcome_pill_siem_reap),
+        stringResource(R.string.welcome_pill_phnom_penh),
+        stringResource(R.string.welcome_pill_kampot),
+        stringResource(R.string.welcome_pill_kep)
+    )
+    val festivals = listOf(
+        stringResource(R.string.welcome_pill_bon_om_touk),
+        stringResource(R.string.welcome_pill_khmer_new_year),
+        stringResource(R.string.welcome_pill_pchum_ben)
+    )
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        // The four side cards rotate through the same photo set; each card changes a beat after the previous one.
+        val sidePhotos = SIDE_PHOTOS
         CollagePhotoCard(
-            resId = R.drawable.welcome_dance,
+            resId = sidePhotos[(0 + rememberStaggeredStep(photoStep, 0)) % sidePhotos.size],
             width = (92 * scale).dp,
             height = (114 * scale).dp,
             rotation = 7f,
+            drift = { sin(phase.value + 0.0f) * cardDriftPx },
+            sway = { sin(phase.value + 1.1f) * 1.2f },
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .offset(x = 8.dp, y = (12 * scale).dp)
         )
         CollagePhotoCard(
-            resId = R.drawable.welcome_sunset,
+            resId = sidePhotos[(1 + rememberStaggeredStep(photoStep, 1)) % sidePhotos.size],
             width = (98 * scale).dp,
             height = (112 * scale).dp,
             rotation = -6f,
+            drift = { sin(phase.value + 1.6f) * cardDriftPx },
+            sway = { sin(phase.value + 2.4f) * 1.2f },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = (-6).dp, y = 0.dp)
         )
         CollagePhotoCard(
-            resId = R.drawable.welcome_food,
+            resId = sidePhotos[(2 + rememberStaggeredStep(photoStep, 3)) % sidePhotos.size],
             width = (108 * scale).dp,
             height = (138 * scale).dp,
             rotation = -9f,
+            drift = { sin(phase.value + 3.2f) * cardDriftPx },
+            sway = { sin(phase.value + 4.0f) * 1.2f },
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .offset(x = 6.dp, y = (-22 * scale).dp)
         )
         CollagePhotoCard(
-            resId = R.drawable.welcome_beach,
+            resId = sidePhotos[(3 + rememberStaggeredStep(photoStep, 2)) % sidePhotos.size],
             width = (110 * scale).dp,
             height = (146 * scale).dp,
             rotation = 8f,
+            drift = { sin(phase.value + 4.7f) * cardDriftPx },
+            sway = { sin(phase.value + 5.5f) * 1.2f },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = (-6).dp, y = (-16 * scale).dp)
@@ -342,6 +411,8 @@ private fun WelcomeHeroCollage(
             width = (146 * scale).dp,
             height = (190 * scale).dp,
             rotation = 2f,
+            drift = { sin(phase.value + 2.3f) * cardDriftPx * 0.7f },
+            sway = { sin(phase.value + 0.6f) * 0.6f },
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = (10 * scale).dp)
@@ -349,29 +420,31 @@ private fun WelcomeHeroCollage(
 
         // Floating Location & Event Pills
         FloatingBadgePill(
-            text = stringResource(R.string.welcome_pill_bon_om_touk),
+            text = festivals[tagStep % festivals.size],
             containerColor = colors.brandPrimaryContainer,
             contentColor = colors.brandOnPrimaryContainer,
             rotation = -3f,
+            drift = { sin(2f * phase.value + 0.8f) * pillDriftPx },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = (-24).dp, y = (38 * scale).dp)
         )
         FloatingBadgePill(
-            text = stringResource(R.string.welcome_pill_siem_reap),
+            text = places[tagStep % places.size],
             containerColor = colors.surfaceDefault,
             contentColor = colors.textPrimary,
             rotation = -3f,
+            drift = { sin(2f * phase.value + 2.9f) * pillDriftPx },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset(x = (-42).dp, y = (-14 * scale).dp)
         )
-        FloatingBadgePill(
-            text = stringResource(R.string.welcome_pill_reactions),
+        ReactionCountPill(
+            reactionsTenths = reactions,
             containerColor = colors.sunContainer,
             contentColor = colors.textPrimary,
             rotation = 4f,
-            pinLatinFont = true,
+            drift = { sin(2f * phase.value + 4.6f) * pillDriftPx },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = (-38).dp, y = (-2).dp)
@@ -385,23 +458,34 @@ private fun CollagePhotoCard(
     width: Dp,
     height: Dp,
     rotation: Float,
+    drift: () -> Float,
+    sway: () -> Float,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .rotate(rotation)
+            .graphicsLayer {
+                translationY = drift()
+                rotationZ = rotation + sway()
+            }
             .size(width = width, height = height)
             .shadow(elevation = 10.dp, shape = shape, clip = false)
             .clip(shape)
             .border(3.5.dp, Color.White, shape)
     ) {
-        Image(
-            painter = painterResource(id = resId),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+        Crossfade(
+            targetState = resId,
+            animationSpec = tween(durationMillis = 700),
+            label = "collagePhoto"
+        ) { photo ->
+            Image(
+                painter = painterResource(id = photo),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 
@@ -411,12 +495,92 @@ private fun FloatingBadgePill(
     containerColor: Color,
     contentColor: Color,
     rotation: Float,
-    pinLatinFont: Boolean = false,
+    drift: () -> Float,
     modifier: Modifier = Modifier
+) {
+    PillSurface(containerColor = containerColor, rotation = rotation, drift = drift, modifier = modifier) {
+        AnimatedContent(
+            targetState = text,
+            transitionSpec = {
+                (slideInVertically(tween(320)) { it } + fadeIn(tween(320))) togetherWith
+                    (slideOutVertically(tween(240)) { -it } + fadeOut(tween(200))) using
+                    SizeTransform(clip = false)
+            },
+            label = "pillText"
+        ) { value ->
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                color = contentColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReactionCountPill(
+    reactionsTenths: Int,
+    containerColor: Color,
+    contentColor: Color,
+    rotation: Float,
+    drift: () -> Float,
+    modifier: Modifier = Modifier
+) {
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(reactionsTenths) {
+        if (reactionsTenths == REACTIONS_START) return@LaunchedEffect
+        pop.snapTo(1.35f)
+        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+    }
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.SemiBold
+    )
+    PillSurface(containerColor = containerColor, rotation = rotation, drift = drift, modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "🙏",
+                style = labelStyle,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                }
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            AnimatedContent(
+                targetState = reactionsTenths,
+                transitionSpec = {
+                    (slideInVertically(tween(280)) { it } + fadeIn(tween(280))) togetherWith
+                        (slideOutVertically(tween(220)) { -it } + fadeOut(tween(180)))
+                },
+                label = "reactionCount"
+            ) { tenths ->
+                Text(
+                    text = String.format(Locale.US, "%d.%dK", tenths / 10, tenths % 10),
+                    style = labelStyle,
+                    maxLines = 1,
+                    color = contentColor
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillSurface(
+    containerColor: Color,
+    rotation: Float,
+    drift: () -> Float,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
 ) {
     Surface(
         modifier = modifier
-            .rotate(rotation)
+            .graphicsLayer {
+                translationY = drift()
+                rotationZ = rotation
+            }
             .height(30.dp),
         shape = CircleShape,
         color = containerColor,
@@ -426,18 +590,78 @@ private fun FloatingBadgePill(
             contentAlignment = Alignment.Center,
             modifier = Modifier.padding(horizontal = 12.dp)
         ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = if (pinLatinFont) InterFontFamily else MaterialTheme.typography.labelSmall.fontFamily,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                maxLines = 1,
-                color = contentColor
-            )
+            content()
         }
     }
 }
+
+/** One slow phase (0..2π) shared by every floating element; a constant 0 when ambient motion is off. */
+@Composable
+private fun rememberDriftPhase(enabled: Boolean): State<Float> {
+    if (!enabled) return remember { mutableFloatStateOf(0f) }
+    val transition = rememberInfiniteTransition(label = "collageDrift")
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = TWO_PI,
+        animationSpec = infiniteRepeatable(tween(DRIFT_PERIOD_MS, easing = LinearEasing)),
+        label = "collagePhase"
+    )
+}
+
+/** Follows [step] a little later for each card so the photo swaps travel across the collage as a wave. */
+@Composable
+private fun rememberStaggeredStep(step: Int, order: Int): Int {
+    var shown by remember { mutableIntStateOf(step) }
+    LaunchedEffect(step) {
+        if (step != shown) {
+            delay(order * PHOTO_STAGGER_MS)
+            shown = step
+        }
+    }
+    return shown
+}
+
+@Composable
+private fun RepeatWhileResumed(
+    intervalMs: Long,
+    initialDelayMs: Long = intervalMs,
+    action: () -> Unit
+) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentAction by rememberUpdatedState(action)
+    LaunchedEffect(lifecycle, intervalMs, initialDelayMs) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(initialDelayMs)
+            while (true) {
+                currentAction()
+                delay(intervalMs)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberAmbientMotionEnabled(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    }
+}
+
+private val SIDE_PHOTOS = listOf(
+    R.drawable.welcome_dance,
+    R.drawable.welcome_sunset,
+    R.drawable.welcome_food,
+    R.drawable.welcome_beach
+)
+private const val TWO_PI = 6.2831855f
+private const val DRIFT_PERIOD_MS = 7_000
+private const val PHOTO_STEP_MS = 3_400L
+private const val PHOTO_STAGGER_MS = 260L
+private const val TAG_STEP_MS = 2_800L
+private const val REACTION_STEP_MS = 2_200L
+private const val REACTIONS_START = 24
+private const val REACTIONS_END = 31
 
 @Composable
 private fun rememberEntranceProgress(delayMillis: Int): Float {

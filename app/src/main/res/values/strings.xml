@@ -46,6 +46,11 @@
     <string name="welcome_pill_siem_reap">📍 Siem Reap</string>
     <string name="welcome_pill_bon_om_touk">🚣 Bon Om Touk</string>
     <string name="welcome_pill_reactions">🙏 2.4K</string>
+    <string name="welcome_pill_phnom_penh">📍 Phnom Penh</string>
+    <string name="welcome_pill_kampot">📍 Kampot</string>
+    <string name="welcome_pill_kep">📍 Kep</string>
+    <string name="welcome_pill_khmer_new_year">🎉 Khmer New Year</string>
+    <string name="welcome_pill_pchum_ben">🪷 Pchum Ben</string>
     <string name="welcome_continue_phone">Continue with phone number</string>
     <string name="welcome_use_email">Use email instead</string>
     <string name="welcome_already_member">Already on Zolie?</string>

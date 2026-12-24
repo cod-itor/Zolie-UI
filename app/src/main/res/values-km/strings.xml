@@ -46,6 +46,11 @@
     <string name="welcome_pill_siem_reap">📍 សៀមរាប</string>
     <string name="welcome_pill_bon_om_touk">🚣 បុណ្យអុំទូក</string>
     <string name="welcome_pill_reactions">🙏 2.4K</string>
+    <string name="welcome_pill_phnom_penh">📍 ភ្នំពេញ</string>
+    <string name="welcome_pill_kampot">📍 កំពត</string>
+    <string name="welcome_pill_kep">📍 កែប</string>
+    <string name="welcome_pill_khmer_new_year">🎉 ចូលឆ្នាំខ្មែរ</string>
+    <string name="welcome_pill_pchum_ben">🪷 ភ្ជុំបិណ្ឌ</string>
     <string name="welcome_continue_phone">បន្តដោយប្រើលេខទូរស័ព្ទ</string>
     <string name="welcome_use_email">ប្រើអ៊ីមែលជំនួសវិញ</string>
     <string name="welcome_already_member">មានគណនី Zolie រួចហើយ?</string>
