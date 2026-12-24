@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,13 +13,9 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -48,7 +46,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -60,13 +57,17 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -76,14 +77,17 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.ui.rememberAnimationsOff
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal val PILL_EMOJI_SIZE = 15.sp
 internal val TRAY_HOVER_SLOP = 20.dp
 private val EMOJI_SIZE = 30.dp
 private val LIFT = 28.dp
-private const val STAGGER_MS = 25L
 private const val FLIGHT_MS = 380
+private const val LANDED_MS = 120L
+
+internal fun largestEmojiPx(density: Density): Float = with(density) { EMOJI_SIZE.toPx() } * ReactionTrayLayout.HOVER_SCALE
 
 /** What a reaction is called, for the bubble over the tray and for TalkBack. */
 @StringRes
@@ -147,11 +151,16 @@ internal class ReactionTrayState {
         phase = if (fly) TrayPhase.FLYING else TrayPhase.CLOSING
     }
 
-    fun settle() {
-        layout = null
+    /** The emoji has reached the button: the reaction counts now. */
+    fun land() {
         val apply = pending
         pending = null
         apply?.invoke()
+    }
+
+    fun settle() {
+        layout = null
+        land()
     }
 }
 
@@ -163,7 +172,7 @@ internal suspend fun AwaitPointerEventScope.trackReactionDrag(
     onHover: (Int) -> Unit
 ): ReactionRelease? {
     while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == pointer } ?: return null
+        val change = awaitPointerEvent().changes.fastFirstOrNull { it.id == pointer } ?: return null
         if (change.isConsumed) return null
         if (!change.pressed) {
             change.consume()
@@ -223,7 +232,10 @@ private fun TrayOverlay(
     val tray = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     val flight = remember { Animatable(0f) }
+    val motion = remember { ReactionTrayMotion(layout, animationsOff) }
 
+    LaunchedEffect(Unit) { motion.enter() }
+    LaunchedEffect(Unit) { snapshotFlow { state.hovered }.collectLatest { motion.follow(it) } }
     LaunchedEffect(Unit) {
         tray.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium))
     }
@@ -232,6 +244,9 @@ private fun TrayOverlay(
             TrayPhase.FLYING -> {
                 launch { fade.animateTo(0f, tween(ZolieMotion.FAST_MS)) }
                 flight.animateTo(1f, tween(FLIGHT_MS, easing = FastOutSlowInEasing))
+                state.land()
+                // The button shows the new emoji a few frames later; until then the landed one stays in its place.
+                delay(LANDED_MS)
                 state.settle()
             }
             TrayPhase.CLOSING -> {
@@ -281,6 +296,7 @@ private fun TrayOverlay(
                         scaleX = scale
                         scaleY = scale
                         alpha = tray.value.coerceIn(0f, 1f) * fade.value
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         shadowElevation = 10.dp.toPx()
                         shape = CircleShape
                         clip = true
@@ -292,9 +308,9 @@ private fun TrayOverlay(
                     .border(1.dp, colors.brandPrimary.copy(alpha = 0.16f), CircleShape)
             )
             emojis.forEachIndexed { index, emoji ->
-                TrayEmoji(state, layout, index, emoji, emoji == selected, animationsOff, { fade.value }, { flight.value }) { onSelect(index) }
+                TrayEmoji(state, layout, motion, index, emoji, emoji == selected, { fade.value }, { flight.value }) { onSelect(index) }
             }
-            HoverLabel(state, layout, emojis) { fade.value }
+            HoverLabel(state, layout, motion, emojis) { fade.value }
         }
     }
 }
@@ -303,120 +319,103 @@ private fun TrayOverlay(
 private fun TrayEmoji(
     state: ReactionTrayState,
     layout: ReactionTrayLayout,
+    motion: ReactionTrayMotion,
     index: Int,
     emoji: String,
     selected: Boolean,
-    animationsOff: Boolean,
     fade: () -> Float,
     flight: () -> Float,
     onSelect: () -> Unit
 ) {
     val colors = ZolieTheme.colors
     val label = reactionLabelRes(emoji)?.let { stringResource(it) } ?: emoji
-    val centerX = remember { Animatable(layout.centerOf(index, ReactionTrayLayout.NONE)) }
-    val scale = remember { Animatable(1f) }
-    val lift = remember { Animatable(0f) }
-    // Drives the springs straight from the hovered index, so a moving finger redraws the tray without recomposing it.
-    LaunchedEffect(Unit) {
-        val follow = spring<Float>(dampingRatio = 0.72f, stiffness = 650f)
-        snapshotFlow { state.hovered }.collect { hovered ->
-            launch { centerX.animateTo(layout.centerOf(index, hovered), follow) }
-            launch { scale.animateTo(layout.scaleOf(index, hovered), follow) }
-            launch { lift.animateTo(if (hovered == index) 1f else 0f, follow) }
-        }
-    }
-    val enter = remember { Animatable(if (animationsOff) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (!animationsOff) {
-            delay(index * STAGGER_MS)
-            enter.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 500f))
-        }
-    }
-    with(LocalDensity.current) {
-        Box(
-            Modifier
-                .graphicsLayer {
-                    val flies = state.phase == TrayPhase.FLYING && state.hovered == index
-                    val x = centerX.value
-                    val y = layout.centerY - lift.value * LIFT.toPx() + (1f - enter.value) * 18.dp.toPx()
-                    val shown = scale.value * (0.3f + 0.7f * enter.value)
-                    if (flies) {
-                        val t = flight()
-                        // A quadratic curve that rises a little before it drops onto the button.
-                        val topY = minOf(y, layout.targetY) - 44.dp.toPx()
-                        val midX = (x + layout.targetX) / 2
-                        val u = 1f - t
-                        translationX = u * u * x + 2 * u * t * midX + t * t * layout.targetX - size.width / 2
-                        translationY = u * u * y + 2 * u * t * topY + t * t * layout.targetY - size.height / 2
-                        val end = PILL_EMOJI_SIZE.toPx() / EMOJI_SIZE.toPx()
-                        scaleX = shown + (end - shown) * t
-                        scaleY = scaleX
-                    } else {
-                        translationX = x - size.width / 2
-                        translationY = y - size.height / 2
-                        scaleX = shown
-                        scaleY = shown
-                        alpha = enter.value.coerceIn(0f, 1f) * fade()
-                    }
+    val density = LocalDensity.current
+    val image = remember(emoji, density) { ReactionEmojiImages.get(emoji, largestEmojiPx(density)) }
+    // The picture is drawn at its resting size; the layer does all the scaling.
+    val side = with(density) { ReactionEmojiImages.sideFor(EMOJI_SIZE.toPx()) }
+    Box(
+        Modifier
+            .graphicsLayer {
+                val entered = motion.entrance(index)
+                val x = motion.centerX(index)
+                val y = layout.centerY - motion.lift(index) * LIFT.toPx() + (1f - entered) * 18.dp.toPx()
+                val shown = motion.scale(index) * (0.3f + 0.7f * entered)
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+                if (state.phase == TrayPhase.FLYING && state.hovered == index) {
+                    val t = flight()
+                    // A quadratic curve that rises a little before it drops onto the button.
+                    val topY = minOf(y, layout.targetY) - 44.dp.toPx()
+                    val midX = (x + layout.targetX) / 2
+                    val u = 1f - t
+                    translationX = u * u * x + 2 * u * t * midX + t * t * layout.targetX - size.width / 2
+                    translationY = u * u * y + 2 * u * t * topY + t * t * layout.targetY - size.height / 2
+                    val end = PILL_EMOJI_SIZE.toPx() / EMOJI_SIZE.toPx()
+                    scaleX = shown + (end - shown) * t
+                    scaleY = scaleX
+                } else {
+                    translationX = x - size.width / 2
+                    translationY = y - size.height / 2
+                    scaleX = shown
+                    scaleY = shown
+                    alpha = entered.coerceIn(0f, 1f) * fade()
                 }
-                .size(layout.slot.toDp())
-                .drawBehind {
-                    if (selected && state.phase != TrayPhase.FLYING) drawCircle(colors.brandPrimaryContainer, radius = size.minDimension * 0.44f)
-                }
-                .onActivateKey(onSelect)
-                .focusable()
-                .clearAndSetSemantics {
-                    role = Role.Button
-                    contentDescription = label
-                    this.selected = selected
-                    onClick { onSelect(); true }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            // Sized in dp: a larger system font must not push emojis out of the tray.
-            Text(emoji, fontSize = EMOJI_SIZE.toSp(), lineHeight = (EMOJI_SIZE * 1.2f).toSp(), softWrap = false)
-        }
-    }
+            }
+            .size(with(density) { layout.slot.toDp() })
+            .drawBehind {
+                if (selected && state.phase != TrayPhase.FLYING) drawCircle(colors.brandPrimaryContainer, radius = size.minDimension * 0.44f)
+                val drawn = side.roundToInt()
+                drawImage(
+                    image,
+                    dstOffset = IntOffset(((size.width - drawn) / 2).roundToInt(), ((size.height - drawn) / 2).roundToInt()),
+                    dstSize = IntSize(drawn, drawn)
+                )
+            }
+            .onActivateKey(onSelect)
+            .focusable()
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = label
+                this.selected = selected
+                onClick { onSelect(); true }
+            }
+    )
 }
 
 /** The name of the hovered reaction. It is decoration: TalkBack reads the emoji buttons instead. */
 @Composable
-private fun HoverLabel(state: ReactionTrayState, layout: ReactionTrayLayout, emojis: List<String>, fade: () -> Float) {
+private fun HoverLabel(state: ReactionTrayState, layout: ReactionTrayLayout, motion: ReactionTrayMotion, emojis: List<String>, fade: () -> Float) {
     val colors = ZolieTheme.colors
-    val hovered = state.hovered
-    var last by remember { mutableIntStateOf(ReactionTrayLayout.NONE) }
-    if (hovered != ReactionTrayLayout.NONE && last != hovered) last = hovered
-    val text = emojis.getOrNull(last)?.let(::reactionLabelRes)?.let { stringResource(it) } ?: return
-    val shown = animateFloatAsState(
-        if (hovered != ReactionTrayLayout.NONE && state.phase != TrayPhase.FLYING) 1f else 0f,
-        spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
-        label = "labelShown"
-    )
-    val centerX = animateFloatAsState(layout.centerOf(last, last), spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium), label = "labelX")
-    Box(
-        Modifier
-            .graphicsLayer {
-                val edge = 8.dp.toPx()
-                val right = (layout.left + layout.width - size.width).coerceAtLeast(edge)
-                translationX = (centerX.value - size.width / 2).coerceIn(minOf(edge, right), right)
-                // Just over the top of the lifted emoji.
-                translationY = layout.centerY - LIFT.toPx() - EMOJI_SIZE.toPx() * ReactionTrayLayout.HOVER_SCALE * 0.6f - 4.dp.toPx() - size.height
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                val scale = 0.7f + 0.3f * shown.value
-                scaleX = scale
-                scaleY = scale
-                alpha = shown.value.coerceIn(0f, 1f) * fade()
-            }
-            .clearAndSetSemantics { }
-            .background(colors.surfaceInverse, CircleShape)
-            .padding(horizontal = 10.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.surfaceDefault,
-            maxLines = 1,
-            softWrap = false
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, color = colors.surfaceDefault)
+    val measurer = rememberTextMeasurer(cacheSize = emojis.size)
+    val names = emojis.map { emoji -> reactionLabelRes(emoji)?.let { stringResource(it) }.orEmpty() }
+    // Every name is measured up front, so hovering only swaps which one is drawn.
+    val texts = remember(names, style, measurer) { names.map { measurer.measure(it, style, maxLines = 1, softWrap = false) } }
+    with(LocalDensity.current) {
+        val width = texts.maxOf { it.size.width } + 20.dp.toPx()
+        val height = texts.maxOf { it.size.height } + 6.dp.toPx()
+        Box(
+            Modifier
+                .graphicsLayer {
+                    val half = (texts.getOrNull(motion.labelled)?.size?.width ?: 0) / 2f + 10.dp.toPx()
+                    val left = minOf(8.dp.toPx(), layout.left) + half
+                    val right = maxOf(left, layout.left + layout.width - half)
+                    translationX = motion.labelX().coerceIn(left, right) - size.width / 2
+                    // Just over the top of the lifted emoji.
+                    translationY = layout.centerY - LIFT.toPx() - EMOJI_SIZE.toPx() * ReactionTrayLayout.HOVER_SCALE * 0.6f - 4.dp.toPx() - size.height
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    val shown = motion.labelShown()
+                    scaleX = 0.7f + 0.3f * shown
+                    scaleY = scaleX
+                    alpha = if (state.phase == TrayPhase.FLYING) 0f else shown.coerceIn(0f, 1f) * fade()
+                }
+                .size(width.toDp(), height.toDp())
+                .drawBehind {
+                    val text = texts.getOrNull(motion.labelled) ?: return@drawBehind
+                    val pill = Size(text.size.width + 20.dp.toPx(), size.height)
+                    drawRoundRect(colors.surfaceInverse, Offset((size.width - pill.width) / 2, 0f), pill, CornerRadius(pill.height / 2))
+                    drawText(text, topLeft = Offset((size.width - text.size.width) / 2, (size.height - text.size.height) / 2))
+                }
         )
     }
 }

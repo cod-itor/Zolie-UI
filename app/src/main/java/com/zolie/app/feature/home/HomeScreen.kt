@@ -112,6 +112,7 @@ import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.ui.CursorPager
+import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.core.ui.RetryWhenOnline
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZoliePullRefresh
@@ -235,6 +236,7 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(greetingAllowed) { if (!greetingAllowed) greetingPart = null }
+    HoldInAppBanners(greetingPart != null)
 
     Box(modifier.fillMaxSize()) {
     Column(

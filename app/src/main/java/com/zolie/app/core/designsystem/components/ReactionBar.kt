@@ -59,6 +59,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.ui.rememberAnimationsOff
 import com.zolie.app.core.ui.rememberPopScale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 val ZOLIE_REACTIONS: List<String> = listOf("🙏", "💜", "😂", "🔥", "👏", "😍", "😮")
@@ -139,12 +140,14 @@ fun ReactionPillWithPicker(
         Row(
             modifier = Modifier
                 .onGloballyPositioned { button.coordinates = it }
-                .pointerInput(Unit) {
+                .pointerInput(density) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
                         val press = PressInteraction.Press(down.position)
                         scope.launch { interactions.emit(press) }
+                        // Ready before the long press opens the tray.
+                        scope.launch(Dispatchers.Default) { ReactionEmojiImages.warmUp(ZOLIE_REACTIONS, largestEmojiPx(density)) }
                         val gesture = ReactionGesture(viewConfiguration.touchSlop, TRAY_HOVER_SLOP.toPx())
                         var done = false
                         try {

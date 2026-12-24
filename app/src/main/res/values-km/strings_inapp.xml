@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="inapp_new_messages">
+        <item quantity="other">សារថ្មី %1$d</item>
+    </plurals>
+</resources>
