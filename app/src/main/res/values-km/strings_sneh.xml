@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sneh_header_subtitle">សម្រាប់ ១៨+ ប៉ុណ្ណោះ · ប្រវត្តិរូបស្នេហ៍ដាច់ដោយឡែក</string>
+    <string name="sneh_nav_picks">ជ្រើសរើស</string>
+    <string name="sneh_nav_likes">ចូលចិត្តអ្នក</string>
+    <string name="sneh_nav_matches">ការផ្គូផ្គង</string>
+
+    <string name="sneh_gate_guest_title">ចូលគណនីដើម្បីប្រើស្នេហ៍</string>
+    <string name="sneh_gate_guest_body">ស្នេហ៍ជាកន្លែងណាត់ជួបរបស់ Zolie សម្រាប់មនុស្សពេញវ័យ។ សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីជួបមនុស្សថ្មី។</string>
+    <string name="sneh_gate_guest_action">ចូលគណនី ឬចុះឈ្មោះ</string>
+    <string name="sneh_gate_age_title">ស្នេហ៍សម្រាប់តែមនុស្សពេញវ័យ</string>
+    <string name="sneh_gate_age_body">គណនីរបស់អ្នកបង្ហាញថាអ្នកអាយុក្រោម ១៨ ឆ្នាំ ដូច្នេះស្នេហ៍នៅតែបិទ។ អ្វីៗផ្សេងទៀតនៅលើ Zolie ដំណើរការធម្មតា។</string>
+    <string name="sneh_gate_age_help">គិតថាថ្ងៃកំណើតខុស? ទាក់ទងផ្នែកជំនួយ ហើយយើងនឹងពិនិត្យជាមួយអ្នក។</string>
+    <string name="sneh_gate_unavailable_title">ស្នេហ៍មិនអាចប្រើបាននៅពេលនេះទេ</string>
+    <string name="sneh_gate_unavailable_body">គណនីរបស់អ្នកមិនអាចប្រើស្នេហ៍បាននៅពេលនេះទេ។ សូមព្យាយាមម្ដងទៀតពេលក្រោយ។</string>
+    <string name="sneh_gate_paused_title">ស្នេហ៍កំពុងផ្អាក</string>
+    <string name="sneh_gate_paused_body">អ្នកត្រូវបានលាក់ពីការជ្រើសរើសថ្មី។ ការផ្គូផ្គង និងការជជែកនៅតែមាន។</string>
+    <string name="sneh_gate_off_title">ស្នេហ៍បានបិទ</string>
+    <string name="sneh_gate_off_body">ប្រវត្តិរូបណាត់ជួប ការចូលចិត្ត និងការផ្គូផ្គងត្រូវបានលាក់។</string>
+    <string name="sneh_gate_turn_on">បើកស្នេហ៍</string>
+    <string name="sneh_gate_open_profile">ប្រវត្តិរូប និងការកំណត់ស្នេហ៍</string>
+
+    <string name="sneh_welcome_title">ស្នេហ៍សម្រាប់អាយុ ១៨+</string>
+    <string name="sneh_welcome_body">មុនចាប់ផ្តើម សូមអានច្បាប់ទាំងនេះ៖</string>
+    <string name="sneh_welcome_rule_adults">សម្រាប់មនុស្សពេញវ័យប៉ុណ្ណោះ។ យើងដកអ្នកអាយុក្រោម ១៨ ចេញ។</string>
+    <string name="sneh_welcome_rule_hide">ប្រវត្តិរូបណាត់ជួបដាច់ដោយឡែកពីប្រវត្តិរូប Zolie របស់អ្នក។ អ្នកអាចផ្អាក ឬបិទវាបានគ្រប់ពេល។</string>
+    <string name="sneh_welcome_rule_kind">សូមមានចិត្តល្អ។ ប្រាំនាក់ក្នុងមួយថ្ងៃ គ្មានសារឥតបានការ។</string>
+    <string name="sneh_welcome_rule_report">រាយការណ៍អ្វីដែលមិនប្រក្រតី។ យើងពិនិត្យរាល់របាយការណ៍។</string>
+    <string name="sneh_welcome_agree">ខ្ញុំមានអាយុ ១៨ ឆ្នាំឡើង ហើយយល់ព្រមនឹងគោលការណ៍ស្នេហ៍</string>
+    <string name="sneh_welcome_start">រៀបចំប្រវត្តិរូបណាត់ជួប</string>
+
+    <string name="sneh_location_title">ចែករំលែកតំបន់របស់អ្នក ដើម្បីមើលការជ្រើសរើស</string>
+    <string name="sneh_location_point_rounded">យើងបង្គត់វាត្រឹមប្រហែល ១ គ.ម. ហើយមិនដែលបង្ហាញលើផែនទីទេ។</string>
+    <string name="sneh_location_point_range">អ្នកដទៃឃើញតែចន្លោះប៉ុណ្ណោះ ដូចជា “ក្នុងរង្វង់ ៥ គ.ម.”។</string>
+    <string name="sneh_location_share">ចែករំលែកទីតាំង</string>
+    <string name="sneh_location_open_settings">បើកការកំណត់</string>
+    <string name="sneh_location_denied">ទីតាំងត្រូវបានរារាំង។ សូមអនុញ្ញាតឱ្យ Zolie ក្នុងការកំណត់ទូរសព្ទ រួចព្យាយាមម្ដងទៀត។</string>
+    <string name="sneh_location_turned_off">ទីតាំងត្រូវបានបិទនៅលើទូរសព្ទនេះ។ សូមបើកវា រួចព្យាយាមម្ដងទៀត។</string>
+    <string name="sneh_location_not_found">មិនអាចរកទីតាំងរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀតបន្តិចក្រោយ។</string>
+
+    <string name="sneh_deck_picks_left">នៅសល់ %1$d ក្នុងចំណោម %2$d ថ្ងៃនេះ</string>
+    <string name="sneh_deck_pass">រំលង</string>
+    <string name="sneh_deck_intro">ណែនាំ</string>
+    <string name="sneh_deck_like">ចូលចិត្ត</string>
+    <string name="sneh_deck_stamp_like">ចូលចិត្ត</string>
+    <string name="sneh_deck_stamp_pass">រំលង</string>
+    <string name="sneh_deck_nearby_empty_title">មិនទាន់មាននរណាថ្មីនៅជិតទេ</string>
+    <string name="sneh_deck_nearby_empty_body">សាកល្បងចម្ងាយ ឬអាយុឱ្យទូលាយជាងនេះ ឬត្រឡប់មកវិញថ្ងៃស្អែក។</string>
+    <string name="sneh_deck_adjust_preferences">កែចំណូលចិត្ត</string>
+    <string name="sneh_deck_check_again">ពិនិត្យម្ដងទៀត</string>
+    <string name="sneh_deck_limit_title">អ្នករួចរាល់សម្រាប់ថ្ងៃនេះ</string>
+    <string name="sneh_deck_limit_body">អ្នកបានប្រើការជ្រើសរើសប្រចាំថ្ងៃទាំង %1$d អស់ហើយ។ ការជ្រើសរើសថ្មីនឹងមកដល់ក្នុង៖</string>
+    <string name="sneh_deck_unit_hours">ម៉ោង</string>
+    <string name="sneh_deck_unit_minutes">នាទី</string>
+    <string name="sneh_deck_unit_seconds">វិនាទី</string>
+    <string name="sneh_deck_see_likes">មើលអ្នកដែលចូលចិត្តអ្នក</string>
+    <string name="sneh_deck_see_likes_count">មើលអ្នកដែលចូលចិត្តអ្នក (%1$d)</string>
+    <string name="sneh_deck_see_matches">មើលការផ្គូផ្គង</string>
+
+    <string name="sneh_card_next_photo">រូបថតបន្ទាប់</string>
+    <string name="sneh_card_previous_photo">រូបថតមុន</string>
+    <string name="sneh_card_no_photo">%1$s មិនទាន់មានរូបថតទេ</string>
+    <string name="sneh_card_photo">%1$s រូបថតទី %2$d ក្នុងចំណោម %3$d</string>
+    <string name="sneh_card_distance">ក្នុងរង្វង់ %1$d គ.ម.</string>
+    <string name="sneh_card_looking_for">កំពុងស្វែងរក៖ %1$s</string>
+    <string name="sneh_card_reply">ឆ្លើយតបទៅនេះ</string>
+    <string name="sneh_card_shared">អ្នកទាំងពីរចូលចិត្ត</string>
+    <string name="sneh_card_interests">ចំណាប់អារម្មណ៍</string>
+
+    <string name="sneh_introsheet_title">ផ្ញើការណែនាំទៅ %1$s</string>
+    <string name="sneh_introsheet_body">ពួកគេនឹងឃើញសាររបស់អ្នកមុនពេលសម្រេចចិត្ត។</string>
+    <string name="sneh_introsheet_reply_to">ឆ្លើយតបទៅ</string>
+    <string name="sneh_introsheet_just_message">សារធម្មតា</string>
+    <string name="sneh_introsheet_placeholder">និយាយអំពីអ្វីដែលពួកគេបានចែករំលែក…</string>
+    <string name="sneh_introsheet_note">អ្នកអាចផ្ញើការណែនាំបានម្ដងប៉ុណ្ណោះទៅមនុស្សម្នាក់។</string>
+    <string name="sneh_introsheet_send">ផ្ញើការណែនាំ</string>
+    <string name="sneh_field_counter">%1$d / %2$d</string>
+
+    <string name="sneh_matched_title">ត្រូវគ្នាហើយ!</string>
+    <string name="sneh_matched_body">អ្នក និង %1$s បាននិយាយថាបាទ/ចាស។</string>
+    <string name="sneh_matched_chat">និយាយសួស្តីទៅ %1$s</string>
+    <string name="sneh_matched_keep_looking">បន្តមើល</string>
+
+    <string name="sneh_received_tab_likes">ការចូលចិត្ត</string>
+    <string name="sneh_received_tab_intros">ការណែនាំ</string>
+    <string name="sneh_received_likes_empty_title">មិនទាន់មានអ្នកចូលចិត្តទេ</string>
+    <string name="sneh_received_likes_empty_body">ពេលមាននរណាម្នាក់ចូលចិត្តអ្នក ពួកគេនឹងបង្ហាញនៅទីនេះ។</string>
+    <string name="sneh_received_intros_empty_title">មិនទាន់មានការណែនាំទេ</string>
+    <string name="sneh_received_intros_empty_body">ពេលមាននរណាម្នាក់ផ្ញើសារមកអ្នក អ្នកអាចទទួលយក ឬបដិសេធនៅទីនេះ។</string>
+    <string name="sneh_received_like_back">ចូលចិត្តវិញ</string>
+    <string name="sneh_received_accept">ទទួលយក</string>
+    <string name="sneh_received_decline">បដិសេធ</string>
+    <string name="sneh_received_count_failed">មិនអាចផ្ទុកចំនួនអ្នកចូលចិត្តបានទេ។</string>
+    <string name="sneh_received_open_profile">បើកប្រវត្តិរូប</string>
+    <string name="sneh_received_intro_badge">ការណែនាំ</string>
+    <string name="sneh_received_replied_to">បានឆ្លើយតបទៅ៖ %1$s</string>
+
+    <string name="sneh_matches_none_title">មិនទាន់មានការផ្គូផ្គង</string>
+    <string name="sneh_matches_none_body">ពេលអ្នក និងនរណាម្នាក់និយាយថាបាទ/ចាស ពួកគេនឹងបង្ហាញនៅទីនេះ។</string>
+    <string name="sneh_matches_see_picks">មើលការជ្រើសរើសថ្ងៃនេះ</string>
+    <string name="sneh_matches_matched">បានផ្គូផ្គង %1$s</string>
+    <string name="sneh_matches_chat_with">ជជែកជាមួយ %1$s</string>
+    <string name="sneh_matches_more">ជម្រើសបន្ថែមសម្រាប់ %1$s</string>
+    <string name="sneh_matches_unmatch">ឈប់ផ្គូផ្គង</string>
+    <string name="sneh_matches_unmatch_title">ឈប់ផ្គូផ្គងជាមួយ %1$s?</string>
+    <string name="sneh_matches_unmatch_body">អ្នកនឹងមិនឃើញគ្នានៅស្នេហ៍ទៀតទេ ហើយការជជែកនឹងបិទ។</string>
+    <string name="sneh_matches_keep">រក្សាការផ្គូផ្គង</string>
+    <string name="sneh_matches_safety">ជួបនរណាម្នាក់? ជ្រើសរើសហាងកាហ្វេមានមនុស្សច្រើន ប្រាប់មិត្តភក្តិ ហើយត្រឡប់ទៅផ្ទះដោយខ្លួនឯង។</string>
+
+    <string name="sneh_profile_title">ប្រវត្តិរូបណាត់ជួប</string>
+    <string name="sneh_profile_status">ស្ថានភាពស្នេហ៍</string>
+    <string name="sneh_profile_edit">កែប្រវត្តិរូប</string>
+    <string name="sneh_profile_about">អំពីខ្ញុំ និងចំណាប់អារម្មណ៍</string>
+    <string name="sneh_profile_photos">រូបថត (%1$d/%2$d)</string>
+    <string name="sneh_profile_prompts">សំណួរ (%1$d/%2$d)</string>
+    <string name="sneh_profile_preferences">អ្នកដែលខ្ញុំចង់ជួប</string>
+    <string name="sneh_profile_location_add">ចែករំលែកតំបន់របស់អ្នក</string>
+    <string name="sneh_profile_location_update">ធ្វើបច្ចុប្បន្នភាពតំបន់របស់អ្នក</string>
+    <string name="sneh_profile_add">បន្ថែម</string>
+    <string name="sneh_profile_preview">របៀបដែលអ្នកដទៃឃើញអ្នក</string>
+
+    <string name="sneh_status_on">បើក</string>
+    <string name="sneh_status_on_body">អ្នកបង្ហាញក្នុងការជ្រើសរើស ហើយអាចផ្គូផ្គងបាន។</string>
+    <string name="sneh_status_paused">ផ្អាក</string>
+    <string name="sneh_status_paused_body">លាក់ពីការជ្រើសរើសថ្មី។ ការផ្គូផ្គង និងការជជែកនៅដដែល។</string>
+    <string name="sneh_status_off">បិទ</string>
+    <string name="sneh_status_off_body">ប្រវត្តិរូប ការចូលចិត្ត និងការផ្គូផ្គងត្រូវបានលាក់។ អ្នកអាចបើកវិញពេលក្រោយ។</string>
+
+    <string name="sneh_setup_step">ជំហាន %1$d នៃ %2$d</string>
+    <string name="sneh_setup_later">ធ្វើពេលក្រោយ</string>
+    <string name="sneh_setup_about_title">អំពីអ្នក</string>
+    <string name="sneh_setup_photos_title">រូបថតរបស់អ្នក</string>
+    <string name="sneh_setup_prompts_title">សំណួររបស់អ្នក</string>
+    <string name="sneh_setup_preferences_title">តើអ្នកចង់ជួបនរណា?</string>
+    <string name="sneh_setup_location_title">តំបន់របស់អ្នក</string>
+    <string name="sneh_setup_gender">ខ្ញុំជា</string>
+    <string name="sneh_setup_gender_required">សូមជ្រើស “ខ្ញុំជា” ដើម្បីបន្ត។</string>
+    <string name="sneh_setup_goal">កំពុងស្វែងរក</string>
+    <string name="sneh_setup_bio">ជីវប្រវត្តិ</string>
+    <string name="sneh_setup_bio_hint">មួយ ឬពីរបន្ទាត់អំពីអ្នក</string>
+    <string name="sneh_setup_work">ការងារ</string>
+    <string name="sneh_setup_education">ការសិក្សា</string>
+    <string name="sneh_setup_city">ទីក្រុង</string>
+    <string name="sneh_setup_interests">ចំណាប់អារម្មណ៍ (%1$d)</string>
+    <string name="sneh_setup_interests_empty">មិនមានចំណាប់អារម្មណ៍សម្រាប់ជ្រើសរើសនៅពេលនេះទេ។</string>
+    <string name="sneh_setup_show_title">បង្ហាញលើកាតរបស់ខ្ញុំ</string>
+    <string name="sneh_setup_show_age">អាយុរបស់ខ្ញុំ</string>
+    <string name="sneh_setup_show_distance">ចន្លោះចម្ងាយ</string>
+    <string name="sneh_setup_show_city">ទីក្រុង</string>
+    <string name="sneh_setup_show_work">ការងារ</string>
+    <string name="sneh_setup_show_education">ការសិក្សា</string>
+    <string name="sneh_setup_photos_body">បន្ថែមរូបថតរហូតដល់ %1$d។ រូបទីមួយគឺជាអ្វីដែលមនុស្សឃើញមុនគេ។</string>
+    <string name="sneh_setup_photos_hint">ចុចលើរូបថតដើម្បីប្ដូរលំដាប់។ ចុចរក្សាទុកពេលរួចរាល់។</string>
+    <string name="sneh_setup_photo_add">បន្ថែមរូប</string>
+    <string name="sneh_setup_photo_main">ចម្បង</string>
+    <string name="sneh_setup_photo_position">រូបថតទី %1$d ក្នុងចំណោម %2$d</string>
+    <string name="sneh_setup_photo_options">ជម្រើសរូបថត</string>
+    <string name="sneh_setup_photo_remove">ដករូបថតទី %1$d ចេញ</string>
+    <string name="sneh_setup_photo_make_main">ធ្វើជារូបចម្បង</string>
+    <string name="sneh_setup_photo_earlier">រំកិលទៅមុន</string>
+    <string name="sneh_setup_photo_later">រំកិលទៅក្រោយ</string>
+    <string name="sneh_setup_photo_delete">ដកចេញ</string>
+    <string name="sneh_setup_prompts_body">សំណួរផ្តល់ឱ្យមនុស្សនូវអ្វីដែលត្រូវនិយាយ។ ឆ្លើយរហូតដល់ %1$d ជាភាសាខ្មែរ ឬអង់គ្លេស។</string>
+    <string name="sneh_setup_prompts_empty">មិនមានសំណួរសម្រាប់ឆ្លើយនៅពេលនេះទេ។</string>
+    <string name="sneh_setup_prompts_incomplete">សូមសរសេរចម្លើយសម្រាប់សំណួរនីមួយៗ ឬដកសំណួរដែលអ្នកមិនចង់បាន។</string>
+    <string name="sneh_setup_prompt_add">ជ្រើសសំណួរ</string>
+    <string name="sneh_setup_prompt_hint">ចម្លើយរបស់អ្នក…</string>
+    <string name="sneh_setup_prompt_remove">ដកសំណួរនេះចេញ</string>
+    <string name="sneh_setup_show_me">បង្ហាញខ្ញុំ</string>
+    <string name="sneh_setup_show_me_required">ជ្រើសយ៉ាងហោចណាស់មួយ ដើម្បីបន្ត។</string>
+    <string name="sneh_setup_age_range">ចន្លោះអាយុ៖ %1$d–%2$d</string>
+    <string name="sneh_setup_distance">ចម្ងាយ៖ រហូតដល់ %1$d គ.ម.</string>
+
+    <string name="sneh_gender_woman">ស្ត្រី</string>
+    <string name="sneh_gender_man">បុរស</string>
+    <string name="sneh_gender_nonbinary">មិនកំណត់ភេទ</string>
+    <string name="sneh_gender_other">ផ្សេងៗ</string>
+    <string name="sneh_gender_group_women">ស្ត្រី</string>
+    <string name="sneh_gender_group_men">បុរស</string>
+    <string name="sneh_gender_group_nonbinary">មិនកំណត់ភេទ</string>
+    <string name="sneh_gender_group_other">ផ្សេងៗ</string>
+    <string name="sneh_goal_relationship">ទំនាក់ទំនងស្នេហា</string>
+    <string name="sneh_goal_casual">អ្វីមួយសាមញ្ញ</string>
+    <string name="sneh_goal_friends">មិត្តភក្តិថ្មី</string>
+    <string name="sneh_goal_not_sure">មិនទាន់ប្រាកដ</string>
+
+    <string name="sneh_notice_saved">បានរក្សាទុក</string>
+    <string name="sneh_notice_turned_on">ស្នេហ៍បានបើកវិញ 💜</string>
+    <string name="sneh_notice_intro_sent">បានផ្ញើការណែនាំទៅ %1$s។ ប្រសិនបើពួកគេចូលចិត្តអ្នកវិញ អ្នកនឹងត្រូវគ្នា។</string>
+    <string name="sneh_notice_intro_already">អ្នកបានផ្ញើការណែនាំទៅ %1$s រួចហើយ</string>
+    <string name="sneh_notice_already_decided">អ្នកបានសម្រេចលើ %1$s រួចហើយ</string>
+    <string name="sneh_notice_gone">%1$s លែងមាននៅលើស្នេហ៍ទៀតហើយ</string>
+    <string name="sneh_notice_liked">អ្នកបានចូលចិត្ត %1$s</string>
+    <string name="sneh_notice_unmatched">បានឈប់ផ្គូផ្គងជាមួយ %1$s</string>
+    <string name="sneh_notice_chat_unavailable">ការជជែកនេះមិនទាន់រួចរាល់ទេ។ សូមព្យាយាមម្ដងទៀតពីការផ្គូផ្គងបន្តិចក្រោយ។</string>
+    <string name="sneh_notice_interest_limit">អ្នកអាចជ្រើសចំណាប់អារម្មណ៍បានរហូតដល់ %1$d</string>
+    <string name="sneh_notice_photo_limit">អ្នកអាចបន្ថែមរូបថតបានរហូតដល់ %1$d</string>
+
+    <string name="sneh_error_daily_picks">អ្នកបានប្រើការជ្រើសរើសសម្រាប់ថ្ងៃនេះអស់ហើយ។ សូមត្រឡប់មកវិញថ្ងៃស្អែក។</string>
+    <string name="sneh_error_already_decided">អ្នកបានសម្រេចលើមនុស្សនេះរួចហើយ។</string>
+    <string name="sneh_error_intro_sent">អ្នកបានផ្ញើការណែនាំទៅមនុស្សនេះរួចហើយ។</string>
+    <string name="sneh_error_profile_required">អ្នកត្រូវមានប្រវត្តិរូបណាត់ជួបដែលបានបើក ដើម្បីធ្វើវាបាន។</string>
+    <string name="sneh_error_under_18">ស្នេហ៍សម្រាប់តែអ្នកមានអាយុ ១៨ ឆ្នាំឡើងប៉ុណ្ណោះ។</string>
+    <string name="sneh_error_check_input">មានអ្វីមួយមិនត្រឹមត្រូវ។ សូមពិនិត្យ រួចព្យាយាមម្ដងទៀត។</string>
+
+    <plurals name="sneh_received_week_count">
+        <item quantity="other">មានមនុស្ស %1$d នាក់ចូលចិត្តអ្នកសប្ដាហ៍នេះ</item>
+    </plurals>
+</resources>

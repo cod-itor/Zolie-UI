@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_title">Notifications</string>
+    <string name="notif_mark_all_read">Mark all as read</string>
+    <string name="notif_unread">Unread</string>
+    <string name="notif_section_today">Today</string>
+    <string name="notif_section_this_week">This week</string>
+    <string name="notif_section_earlier">Earlier</string>
+    <string name="notif_empty_title">No notifications yet</string>
+    <string name="notif_empty_body">When people like, comment or follow you, you\'ll see it here.</string>
+    <string name="notif_refresh">Refresh</string>
+    <string name="notif_load_more_failed">Couldn\'t load older notifications.</string>
+
+    <string name="notif_someone">Someone</string>
+    <string name="notif_who_two">%1$s and %2$s</string>
+    <plurals name="notif_who_others">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
+
+    <string name="notif_follow">%1$s started following you</string>
+    <string name="notif_follow_request">%1$s asked to follow you</string>
+    <string name="notif_follow_accepted">%1$s accepted your follow request</string>
+    <string name="notif_post_like">%1$s liked your post</string>
+    <string name="notif_reel_like">%1$s liked your clip</string>
+    <string name="notif_comment">%1$s left a new comment</string>
+    <string name="notif_comment_post">%1$s left a new comment on a post</string>
+    <string name="notif_comment_reel">%1$s left a new comment on a clip</string>
+    <string name="notif_comment_like">%1$s liked your comment</string>
+    <string name="notif_mention">%1$s mentioned you</string>
+    <string name="notif_mention_post">%1$s mentioned you in a post</string>
+    <string name="notif_mention_reel">%1$s mentioned you in a clip</string>
+    <string name="notif_mention_comment">%1$s mentioned you in a comment</string>
+    <string name="notif_mention_story">%1$s mentioned you in a moment</string>
+    <string name="notif_match">You and %1$s matched on Sneh</string>
+    <string name="notif_dating_intro">%1$s sent you an intro on Sneh</string>
+    <string name="notif_message">%1$s sent you a message</string>
+    <string name="notif_story_reply">%1$s responded to your moment</string>
+    <string name="notif_sticker_response">%1$s answered the sticker on your moment</string>
+    <string name="notif_countdown_ended">A countdown you follow has ended</string>
+    <string name="notif_event_reminder">An event you saved is starting soon</string>
+    <string name="notif_report_resolved">We reviewed your report. Thanks for keeping Zolie safe.</string>
+    <string name="notif_moderation_notice">You have a notice from the Zolie team</string>
+    <string name="notif_login_alert">New login to your account. If this wasn\'t you, change your password.</string>
+    <string name="notif_data_export_ready">Your data download is ready</string>
+    <string name="notif_account_verified">Your account is now verified</string>
+    <string name="notif_account_restored">Your account is active again</string>
+    <string name="notif_generic">You have a new notification</string>
+
+    <string name="notif_request_accept">Accept</string>
+    <string name="notif_request_decline">Decline</string>
+    <string name="notif_request_accepted">Request accepted</string>
+    <string name="notif_request_declined">Request declined</string>
+</resources>

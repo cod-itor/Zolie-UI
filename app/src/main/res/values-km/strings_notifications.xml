@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_title">ការជូនដំណឹង</string>
+    <string name="notif_mark_all_read">សម្គាល់ថាបានអានទាំងអស់</string>
+    <string name="notif_unread">មិនទាន់អាន</string>
+    <string name="notif_section_today">ថ្ងៃនេះ</string>
+    <string name="notif_section_this_week">សប្តាហ៍នេះ</string>
+    <string name="notif_section_earlier">មុននេះ</string>
+    <string name="notif_empty_title">មិនទាន់មានការជូនដំណឹងទេ</string>
+    <string name="notif_empty_body">ពេលមានគេចូលចិត្ត បញ្ចេញមតិ ឬតាមដានអ្នក អ្នកនឹងឃើញវានៅទីនេះ។</string>
+    <string name="notif_refresh">ផ្ទុកឡើងវិញ</string>
+    <string name="notif_load_more_failed">មិនអាចផ្ទុកការជូនដំណឹងចាស់ៗបានទេ។</string>
+
+    <string name="notif_someone">នរណាម្នាក់</string>
+    <string name="notif_who_two">%1$s និង %2$s</string>
+    <plurals name="notif_who_others">
+        <item quantity="other">%1$s និងអ្នកផ្សេង %2$d នាក់ទៀត</item>
+    </plurals>
+
+    <string name="notif_follow">%1$s បានចាប់ផ្តើមតាមដានអ្នក</string>
+    <string name="notif_follow_request">%1$s បានស្នើសុំតាមដានអ្នក</string>
+    <string name="notif_follow_accepted">%1$s បានទទួលយកសំណើតាមដានរបស់អ្នក</string>
+    <string name="notif_post_like">%1$s បានចូលចិត្តការបង្ហោះរបស់អ្នក</string>
+    <string name="notif_reel_like">%1$s បានចូលចិត្តឃ្លីបរបស់អ្នក</string>
+    <string name="notif_comment">%1$s បានបញ្ចេញមតិថ្មី</string>
+    <string name="notif_comment_post">%1$s បានបញ្ចេញមតិថ្មីលើការបង្ហោះមួយ</string>
+    <string name="notif_comment_reel">%1$s បានបញ្ចេញមតិថ្មីលើឃ្លីបមួយ</string>
+    <string name="notif_comment_like">%1$s បានចូលចិត្តមតិរបស់អ្នក</string>
+    <string name="notif_mention">%1$s បានលើកឈ្មោះអ្នក</string>
+    <string name="notif_mention_post">%1$s បានលើកឈ្មោះអ្នកក្នុងការបង្ហោះមួយ</string>
+    <string name="notif_mention_reel">%1$s បានលើកឈ្មោះអ្នកក្នុងឃ្លីបមួយ</string>
+    <string name="notif_mention_comment">%1$s បានលើកឈ្មោះអ្នកក្នុងមតិមួយ</string>
+    <string name="notif_mention_story">%1$s បានលើកឈ្មោះអ្នកក្នុង Moment មួយ</string>
+    <string name="notif_match">អ្នក និង %1$s ផ្គូផ្គងគ្នាហើយនៅលើស្នេហ៍</string>
+    <string name="notif_dating_intro">%1$s បានផ្ញើសារណែនាំមកអ្នកនៅលើស្នេហ៍</string>
+    <string name="notif_message">%1$s បានផ្ញើសារមកអ្នក</string>
+    <string name="notif_story_reply">%1$s បានឆ្លើយតបនឹង Moment របស់អ្នក</string>
+    <string name="notif_sticker_response">%1$s បានឆ្លើយស្ទីគ័រលើ Moment របស់អ្នក</string>
+    <string name="notif_countdown_ended">ការរាប់ថយក្រោយដែលអ្នកតាមដានបានបញ្ចប់</string>
+    <string name="notif_event_reminder">ព្រឹត្តិការណ៍ដែលអ្នករក្សាទុកជិតចាប់ផ្តើមហើយ</string>
+    <string name="notif_report_resolved">យើងបានពិនិត្យរបាយការណ៍របស់អ្នកហើយ។ អរគុណដែលជួយរក្សាសុវត្ថិភាព Zolie។</string>
+    <string name="notif_moderation_notice">អ្នកមានសេចក្តីជូនដំណឹងពីក្រុមការងារ Zolie</string>
+    <string name="notif_login_alert">មានការចូលគណនីរបស់អ្នកថ្មី។ បើមិនមែនជាអ្នកទេ សូមប្តូរពាក្យសម្ងាត់។</string>
+    <string name="notif_data_export_ready">ឯកសារទិន្នន័យរបស់អ្នករួចរាល់សម្រាប់ទាញយកហើយ</string>
+    <string name="notif_account_verified">គណនីរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់ហើយ</string>
+    <string name="notif_account_restored">គណនីរបស់អ្នកដំណើរការវិញហើយ</string>
+    <string name="notif_generic">អ្នកមានការជូនដំណឹងថ្មី</string>
+
+    <string name="notif_request_accept">ទទួលយក</string>
+    <string name="notif_request_decline">បដិសេធ</string>
+    <string name="notif_request_accepted">បានទទួលយកសំណើ</string>
+    <string name="notif_request_declined">បានបដិសេធសំណើ</string>
+</resources>

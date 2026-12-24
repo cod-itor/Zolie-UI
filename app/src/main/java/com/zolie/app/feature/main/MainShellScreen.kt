@@ -20,7 +20,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,16 +45,20 @@ import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.core.navigation.ZolieRoute
 import com.zolie.app.core.push.PushDestination
+import com.zolie.app.core.push.toRoute
 import com.zolie.app.core.ui.ScopedViewModelOwner
 import com.zolie.app.feature.auth.AuthRoutes
 import com.zolie.app.feature.auth.EmailVerificationScreen
 import com.zolie.app.feature.auth.GuestPromptSheet
+import com.zolie.app.feature.chat.ChatScreen
+import com.zolie.app.feature.chat.rememberChatUnreadCount
+import com.zolie.app.feature.notifications.NotificationBadge
+import com.zolie.app.feature.notifications.NotificationsScreen
 import com.zolie.app.feature.clips.ClipsPlaceholderScreen
-import com.zolie.app.feature.home.ActivityScreen
 import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
-import com.zolie.app.feature.home.MessagesScreen
 import com.zolie.app.feature.home.SearchScreen
 import com.zolie.app.feature.home.StoryViewerOverlay
 import com.zolie.app.feature.profile.EditProfileScreen
@@ -62,7 +68,12 @@ import com.zolie.app.feature.settings.ChangePasswordScreen
 import com.zolie.app.feature.settings.DeleteAccountScreen
 import com.zolie.app.feature.settings.PrivacyScreen
 import com.zolie.app.feature.settings.SettingsScreen
-import com.zolie.app.feature.sneh.SnehPlaceholderScreen
+import com.zolie.app.feature.sneh.SnehScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 private enum class MainOverlay(val depth: Int, val allowGuest: Boolean = false) {
@@ -101,6 +112,8 @@ fun MainShellScreen(
     var showGuestPrompt by rememberSaveable { mutableStateOf(false) }
     var openStoryIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var initialChatId by rememberSaveable { mutableStateOf<String?>(null) }
+    var initialChatUserId by rememberSaveable { mutableStateOf<String?>(null) }
+    var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
     var newestCreatedPost by remember { mutableStateOf<PostDto?>(null) }
     var postsRefreshKey by rememberSaveable { mutableIntStateOf(0) }
 
@@ -122,17 +135,67 @@ fun MainShellScreen(
         ActivityResultContracts.RequestPermission()
     ) {}
 
-    fun openPushDestination(destination: PushDestination) {
-        when (destination) {
-            is PushDestination.Conversation,
-            is PushDestination.Activity,
-            is PushDestination.Reel,
-            PushDestination.Home -> {
+    // CHAT ROUTES
+    val chatUnread by rememberChatUnreadCount(container, me?.id)
+    val notificationBadge = remember(container, me?.id) {
+        if (me == null) {
+            null
+        } else {
+            val badgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            NotificationBadge(container.notificationsApi, container.realtime, container.json, badgeScope) to badgeScope
+        }
+    }
+    DisposableEffect(notificationBadge) {
+        notificationBadge?.first?.refresh()
+        onDispose {
+            notificationBadge?.first?.clear()
+            notificationBadge?.second?.cancel()
+        }
+    }
+    val noNotificationCount = remember { MutableStateFlow(0L) }
+    val notificationUnread by (notificationBadge?.first?.unreadCount ?: noNotificationCount).collectAsStateWithLifecycle()
+
+    fun openChat(conversationId: String? = null, userId: String? = null) {
+        initialChatId = conversationId
+        initialChatUserId = if (conversationId == null) userId else null
+        chatLaunchKey += 1
+        overlay = MainOverlay.MESSAGES
+    }
+
+    fun openRoute(route: ZolieRoute) {
+        when (route) {
+            is ZolieRoute.Conversation -> openChat(conversationId = route.conversationId)
+            is ZolieRoute.DirectMessage -> openChat(userId = route.userId)
+            ZolieRoute.Inbox -> openChat()
+            ZolieRoute.Notifications -> overlay = MainOverlay.ACTIVITY
+            ZolieRoute.Sneh -> {
+                overlay = MainOverlay.NONE
+                selectedTab = MainTab.SNEH
+            }
+            is ZolieRoute.Profile -> {
+                overlay = MainOverlay.NONE
+                selectedTab = if (route.userId != null && route.userId == me?.id) MainTab.ME else MainTab.HOME
+            }
+            is ZolieRoute.Clip -> {
+                overlay = MainOverlay.NONE
+                selectedTab = MainTab.CLIPS
+            }
+            is ZolieRoute.PostDetail, is ZolieRoute.Story, is ZolieRoute.Event, ZolieRoute.Home -> {
                 overlay = MainOverlay.NONE
                 selectedTab = MainTab.HOME
             }
         }
     }
+
+    fun openPushDestination(destination: PushDestination) {
+        if (me == null) {
+            overlay = MainOverlay.NONE
+            selectedTab = MainTab.HOME
+            return
+        }
+        openRoute(destination.toRoute())
+    }
+    // END CHAT ROUTES
 
     LaunchedEffect(me != null) {
         if (me != null &&
@@ -167,6 +230,7 @@ fun MainShellScreen(
             MainOverlay.MESSAGES,
             MainOverlay.ACTIVITY -> {
                 initialChatId = null
+                initialChatUserId = null
                 MainOverlay.NONE
             }
             MainOverlay.NONE -> MainOverlay.NONE
@@ -232,13 +296,12 @@ fun MainShellScreen(
                                         onRequireAuth = { showGuestPrompt = true },
                                         onProfileClick = { selectedTab = MainTab.ME },
                                         onOpenSearch = { overlay = MainOverlay.SEARCH },
-                                        onOpenMessages = {
-                                            initialChatId = null
-                                            overlay = MainOverlay.MESSAGES
-                                        },
+                                        onOpenMessages = { openChat() },
                                         onOpenActivity = { overlay = MainOverlay.ACTIVITY },
                                         onOpenStory = { idx -> openStoryIndex = idx },
-                                        onShowMessage = ::showMessage
+                                        onShowMessage = ::showMessage,
+                                        hasUnreadMessages = chatUnread > 0,
+                                        hasUnreadActivity = notificationUnread > 0
                                     )
                                 }
 
@@ -254,14 +317,11 @@ fun MainShellScreen(
                                 }
 
                                 MainTab.SNEH -> {
-                                    SnehPlaceholderScreen(
+                                    SnehScreen(
+                                        container = container,
                                         me = me,
-                                        demoStore = container.demoStore,
                                         onRequireAuth = { showGuestPrompt = true },
-                                        onOpenSnehChat = { convId ->
-                                            initialChatId = convId
-                                            overlay = MainOverlay.MESSAGES
-                                        },
+                                        onOpenChat = { convId -> openChat(conversationId = convId) },
                                         onShowMessage = ::showMessage
                                     )
                                 }
@@ -320,20 +380,29 @@ fun MainShellScreen(
                             }
 
                             MainOverlay.MESSAGES -> {
-                                MessagesScreen(
-                                    demoStore = container.demoStore,
-                                    initialConversationId = initialChatId,
-                                    onBack = {
-                                        initialChatId = null
-                                        overlay = MainOverlay.NONE
-                                    }
-                                )
+                                key(chatLaunchKey) {
+                                    ChatScreen(
+                                        container = container,
+                                        me = me,
+                                        initialConversationId = initialChatId,
+                                        initialUserId = initialChatUserId,
+                                        onBack = {
+                                            initialChatId = null
+                                            initialChatUserId = null
+                                            overlay = MainOverlay.NONE
+                                        },
+                                        onOpenRoute = ::openRoute,
+                                        onShowMessage = ::showMessage
+                                    )
+                                }
                             }
 
                             MainOverlay.ACTIVITY -> {
-                                ActivityScreen(
-                                    demoStore = container.demoStore,
-                                    onBack = { overlay = MainOverlay.NONE }
+                                NotificationsScreen(
+                                    container = container,
+                                    onBack = { overlay = MainOverlay.NONE },
+                                    onOpenRoute = ::openRoute,
+                                    onShowMessage = ::showMessage
                                 )
                             }
 

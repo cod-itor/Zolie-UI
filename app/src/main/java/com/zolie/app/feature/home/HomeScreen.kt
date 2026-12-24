@@ -129,7 +129,9 @@ fun HomeScreen(
     onOpenActivity: () -> Unit,
     onOpenStory: (Int) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasUnreadMessages: Boolean = false,
+    hasUnreadActivity: Boolean = false
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -313,9 +315,6 @@ fun HomeScreen(
     }
 
     val screenBackground = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
-    // DEMO: replaced by Chat+Notifications+Sneh
-    val hasUnreadMessages = demoState.conversations.any { it.unreadCount > 0 }
-    val hasUnreadActivity = demoState.notifications.any { it.unread }
 
     Column(
         modifier = modifier
