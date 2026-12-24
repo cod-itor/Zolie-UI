@@ -112,6 +112,7 @@ private const val SWIPE_THRESHOLD_PX = 210f
 @Composable
 fun SnehPlaceholderScreen(
     me: MeDto?,
+    // DEMO: replaced by Chat+Notifications+Sneh
     demoStore: DemoContentStore,
     onRequireAuth: () -> Unit,
     onOpenSnehChat: (String) -> Unit,

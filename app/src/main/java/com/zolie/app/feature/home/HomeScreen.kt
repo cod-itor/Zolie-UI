@@ -103,6 +103,7 @@ import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.dto.FollowStatusValues
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.resolveMessage
@@ -135,6 +136,7 @@ fun HomeScreen(
     val isGuest = me == null
     val isKhmer = LocaleController.current() == AppLocale.KHMER
     val scope = rememberCoroutineScope()
+    // DEMO: replaced by Feed+Stories+Events (stories, events, demo post actions) and Chat+Notifications+Sneh (unread badges)
     val demoState by demoStore.state.collectAsStateWithLifecycle()
     val viewModel = viewModel(key = if (isGuest) "home_guest" else "home_member") {
         HomeViewModel(feedRepository, isGuest)
@@ -301,16 +303,17 @@ fun HomeScreen(
         context.startActivity(Intent.createChooser(intent, null))
     }
 
-    val combinedPosts = remember(apiPosts, demoState.posts, activeFilter, demoState.followedUsernames) {
-        val all = (apiPosts + demoState.posts).distinctBy { it.id }
+    val combinedPosts = remember(apiPosts, activeFilter) {
+        val all = apiPosts.distinctBy { it.id }
         when (activeFilter) {
             HomeFeedFilter.FOR_YOU -> all
-            HomeFeedFilter.FRIENDS -> all.filter { it.isMine || it.author.username in demoState.followedUsernames }
+            HomeFeedFilter.FRIENDS -> all.filter { it.isMine || it.author.followStatus == FollowStatusValues.FOLLOWING }
             HomeFeedFilter.NEARBY -> all.filter { it.place != null }
         }
     }
 
     val screenBackground = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
+    // DEMO: replaced by Chat+Notifications+Sneh
     val hasUnreadMessages = demoState.conversations.any { it.unreadCount > 0 }
     val hasUnreadActivity = demoState.notifications.any { it.unread }
 
@@ -346,7 +349,7 @@ fun HomeScreen(
         ) {
             val bodyState = when {
                 isInitialLoading && apiPosts.isEmpty() -> HomeBodyState.LOADING
-                errorMessage != null && apiPosts.isEmpty() && demoState.posts.isEmpty() -> HomeBodyState.OFFLINE
+                errorMessage != null && apiPosts.isEmpty() -> HomeBodyState.OFFLINE
                 else -> HomeBodyState.CONTENT
             }
 
@@ -386,6 +389,7 @@ fun HomeScreen(
                                 )
                             }
 
+                            // DEMO: replaced by Feed+Stories+Events
                             item(key = "stories_row") {
                                 MomentsSection(
                                     stories = demoState.stories,
@@ -438,6 +442,7 @@ fun HomeScreen(
                                     )
                                 }
 
+                                // DEMO: replaced by Feed+Stories+Events
                                 if (demoState.events.isNotEmpty()) {
                                     item(key = "events_section") {
                                         HappeningNearYouSection(

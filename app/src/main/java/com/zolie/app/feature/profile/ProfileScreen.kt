@@ -93,6 +93,7 @@ fun ProfileScreen(
     me: MeDto?,
     authRepository: AuthRepository,
     feedRepository: FeedRepository,
+    // DEMO: replaced by People+Clips+Explore
     demoStore: DemoContentStore,
     sessionManager: SessionManager,
     postsRefreshKey: Int,
@@ -135,7 +136,7 @@ fun ProfileScreen(
     LaunchedEffect(me.id, postsRefreshKey) {
         when (val res = feedRepository.listUserPosts(me.id)) {
             is ApiResult.Success -> myPosts = res.data.items
-            is ApiResult.Failure -> {}
+            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
         }
     }
 
@@ -143,7 +144,7 @@ fun ProfileScreen(
         if (showSavedSheet) {
             when (val res = feedRepository.listSaved()) {
                 is ApiResult.Success -> savedApiPosts = res.data.items.mapNotNull { it.post }
-                is ApiResult.Failure -> {}
+                is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
             }
         }
     }

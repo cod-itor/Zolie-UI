@@ -92,6 +92,7 @@ fun MainShellScreen(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // DEMO: replaced by the last area to finish (removes the demoStore wiring)
     val demoState by container.demoStore.state.collectAsStateWithLifecycle()
     val tabStateHolder = rememberSaveableStateHolder()
 

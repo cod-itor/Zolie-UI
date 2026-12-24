@@ -252,6 +252,12 @@ private class ScriptedFeedApi : FeedApi {
         return script.removeFirst().invoke()
     }
 
+    override suspend fun homeTab(tab: String, cursor: String?, limit: Int?): CursorPageDto<PostDto> {
+        calls += tab
+        cursors += cursor
+        return script.removeFirst().invoke()
+    }
+
     override suspend fun publicFeed(cursor: String?, limit: Int?): CursorPageDto<PostDto> {
         calls += "public"
         cursors += cursor

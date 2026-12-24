@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import android.widget.Toast
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
@@ -120,7 +121,7 @@ fun CreatePostScreen(
         if (popularPlaces.isEmpty()) {
             when (val res = profileRepository.listPopularPlaces()) {
                 is ApiResult.Success -> popularPlaces = res.data.take(6)
-                is ApiResult.Failure -> {}
+                is ApiResult.Failure -> Toast.makeText(context, res.error.resolveMessage(context), Toast.LENGTH_SHORT).show()
             }
         }
     }

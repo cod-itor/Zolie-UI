@@ -23,6 +23,9 @@ class FeedRepositoryTest {
     fun selectsPublicFeedForGuestsAndHomeFeedForMembers() = runTest {
         var lastCalled = ""
         val fakeApi = object : FeedApi {
+            override suspend fun homeTab(tab: String, cursor: String?, limit: Int?): CursorPageDto<PostDto> =
+                error("unused")
+
             override suspend fun home(cursor: String?, limit: Int?): CursorPageDto<PostDto> {
                 lastCalled = "home"
                 return CursorPageDto(items = emptyList(), nextCursor = null)

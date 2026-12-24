@@ -59,6 +59,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 
 @Composable
 fun StoryViewerOverlay(
+    // DEMO: replaced by Feed+Stories+Events
     stories: List<DemoStory>,
     initialIndex: Int,
     isGuest: Boolean,

@@ -10,19 +10,34 @@ import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.network.NetworkClient
 import com.zolie.app.core.network.SessionEventBus
 import com.zolie.app.core.network.api.AccountApi
+import com.zolie.app.core.network.api.AccountExtrasApi
 import com.zolie.app.core.network.api.AuthApi
+import com.zolie.app.core.network.api.ChatApi
+import com.zolie.app.core.network.api.CollectionsApi
+import com.zolie.app.core.network.api.DatingApi
+import com.zolie.app.core.network.api.EventsApi
+import com.zolie.app.core.network.api.ExploreApi
 import com.zolie.app.core.network.api.FeedApi
+import com.zolie.app.core.network.api.HashtagsApi
 import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.api.MediaApi
+import com.zolie.app.core.network.api.NotesApi
+import com.zolie.app.core.network.api.NotificationsApi
 import com.zolie.app.core.network.api.PlacesApi
 import com.zolie.app.core.network.api.PostsApi
+import com.zolie.app.core.network.api.ProfilesApi
+import com.zolie.app.core.network.api.ReelsApi
+import com.zolie.app.core.network.api.ReportsApi
 import com.zolie.app.core.network.api.SearchApi
+import com.zolie.app.core.network.api.SoundsApi
+import com.zolie.app.core.network.api.StoriesApi
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.UserPreferencesStore
 import com.zolie.app.core.push.FirebasePushTokenSource
 import com.zolie.app.core.push.PushNotifier
 import com.zolie.app.core.push.PushRegistrar
 import com.zolie.app.core.push.PushRouter
+import com.zolie.app.core.realtime.RealtimeClient
 import com.zolie.app.feature.home.FeedRepository
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.serialization.json.Json
@@ -55,7 +70,29 @@ class AppContainer(context: Context) {
     val searchApi: SearchApi = retrofit.create(SearchApi::class.java)
     val mediaApi: MediaApi = retrofit.create(MediaApi::class.java)
     val placesApi: PlacesApi = retrofit.create(PlacesApi::class.java)
+    val storiesApi: StoriesApi = retrofit.create(StoriesApi::class.java)
+    val eventsApi: EventsApi = retrofit.create(EventsApi::class.java)
+    val hashtagsApi: HashtagsApi = retrofit.create(HashtagsApi::class.java)
+    val reelsApi: ReelsApi = retrofit.create(ReelsApi::class.java)
+    val soundsApi: SoundsApi = retrofit.create(SoundsApi::class.java)
+    val exploreApi: ExploreApi = retrofit.create(ExploreApi::class.java)
+    val collectionsApi: CollectionsApi = retrofit.create(CollectionsApi::class.java)
+    val reportsApi: ReportsApi = retrofit.create(ReportsApi::class.java)
+    val profilesApi: ProfilesApi = retrofit.create(ProfilesApi::class.java)
+    val chatApi: ChatApi = retrofit.create(ChatApi::class.java)
+    val notesApi: NotesApi = retrofit.create(NotesApi::class.java)
+    val notificationsApi: NotificationsApi = retrofit.create(NotificationsApi::class.java)
+    val datingApi: DatingApi = retrofit.create(DatingApi::class.java)
+    val accountExtrasApi: AccountExtrasApi = retrofit.create(AccountExtrasApi::class.java)
 
+    val realtime: RealtimeClient = RealtimeClient(
+        socketUrl = RealtimeClient.socketUrlFor(NetworkClient.resolveApiBaseUrl(BuildConfig.API_BASE_URL)),
+        baseClient = uploadClient,
+        tokenProvider = authGateway,
+        json = json
+    )
+
+    // DEMO: replaced by the last area to finish (deletes DemoContentStore)
     val demoStore: DemoContentStore = DemoContentStore(appContext.packageName)
 
     val authRepository: AuthRepository = AuthRepository(
@@ -97,6 +134,7 @@ class AppContainer(context: Context) {
 
     init {
         pushRegistrar.bind(sessionManager.state)
+        realtime.bind(sessionManager.state)
         sessionManager.addSignOutHook { pushRegistrar.unregisterBeforeSignOut() }
     }
 }

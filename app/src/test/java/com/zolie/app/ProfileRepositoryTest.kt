@@ -5,6 +5,7 @@ import com.zolie.app.core.network.NetworkClient
 import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.MediaApi
 import com.zolie.app.core.network.api.PlacesApi
+import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.core.network.dto.DatingSummaryDto
 import com.zolie.app.core.network.dto.DeletionRequestDto
 import com.zolie.app.core.network.dto.DeletionResponseDto
@@ -14,7 +15,10 @@ import com.zolie.app.core.network.dto.EmailCodeSentDto
 import com.zolie.app.core.network.dto.EmailVerificationConfirmRequestDto
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.MediaResponseDto
+import com.zolie.app.core.network.dto.PlaceDetailDto
 import com.zolie.app.core.network.dto.PlaceDto
+import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.network.dto.SaveResponseDto
 import com.zolie.app.core.network.dto.SettingsDto
 import com.zolie.app.core.network.dto.SyncRequestDto
 import com.zolie.app.core.network.dto.UpdateProfileRequestDto
@@ -95,6 +99,12 @@ class ProfileRepositoryTest {
         }
 
         val fakePlacesApi = object : PlacesApi {
+            override suspend fun getPlace(id: String): PlaceDetailDto = error("unused")
+            override suspend fun listPosts(id: String, cursor: String?, limit: Int?): CursorPageDto<PostDto> =
+                error("unused")
+            override suspend fun savePlace(id: String): SaveResponseDto = error("unused")
+            override suspend fun unsavePlace(id: String): SaveResponseDto = error("unused")
+            override suspend fun listSaved(): List<PlaceDto> = error("unused")
             override suspend fun search(query: String?): List<PlaceDto> = emptyList()
             override suspend fun listPopular(): List<PlaceDto> =
                 listOf(PlaceDto("p1", "city", "Phnom Penh", "ភ្នំពេញ", popular = true))

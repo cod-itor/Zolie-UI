@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 fun ClipsPlaceholderScreen(
     me: MeDto?,
     feedRepository: FeedRepository,
+    // DEMO: replaced by People+Clips+Explore
     demoStore: DemoContentStore,
     onRequireAuth: () -> Unit,
     onOpenSearch: () -> Unit,

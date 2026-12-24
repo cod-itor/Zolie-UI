@@ -37,6 +37,8 @@
     <string name="state_loading">កំពុងផ្ទុក…</string>
     <string name="state_coming_soon">មកដល់ឆាប់ៗនេះ</string>
     <string name="state_error_generic">មានបញ្ហាអ្វីមួយបានកើតឡើង</string>
+    <string name="state_empty_title">មិនទាន់មានអ្វីនៅទីនេះទេ</string>
+    <string name="state_empty_body">ពេលមានអ្វីបង្ហាញ វានឹងលេចឡើងនៅទីនេះ។</string>
     <string name="state_offline_title">គ្មានការតភ្ជាប់អ៊ីនធឺណិត</string>
     <string name="state_offline_body">សូមពិនិត្យការតភ្ជាប់របស់អ្នក ហើយព្យាយាមម្តងទៀត។</string>
 

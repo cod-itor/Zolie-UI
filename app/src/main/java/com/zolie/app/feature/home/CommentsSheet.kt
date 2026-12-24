@@ -59,6 +59,7 @@ fun CommentsSheet(
     targetId: String,
     me: MeDto?,
     feedRepository: FeedRepository,
+    // DEMO: replaced by Feed+Stories+Events
     demoStore: DemoContentStore,
     onRequireAuth: () -> Unit,
     onCommentAdded: () -> Unit,
