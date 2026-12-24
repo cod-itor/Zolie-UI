@@ -1241,6 +1241,7 @@ private fun MediaSheet(viewModel: ChatThreadViewModel, onOpen: (String) -> Unit,
     val pager = viewModel.media()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
         Column(Modifier.navigationBarsPadding()) {
+            com.zolie.app.feature.bubbles.BubbleChatToggle(viewModel.conversationId)
             Text(
                 stringResource(R.string.chat_media_title),
                 style = MaterialTheme.typography.titleMedium,

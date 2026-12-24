@@ -108,10 +108,11 @@ fun ChatScreen(
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     initialConversationId: String? = null,
-    initialUserId: String? = null
+    initialUserId: String? = null,
+    initialRequests: Boolean = false
 ) {
     ScopedViewModelOwner {
-        ChatHostContent(container, me, onBack, onOpenRoute, onShowMessage, modifier, initialConversationId, initialUserId)
+        ChatHostContent(container, me, onBack, onOpenRoute, onShowMessage, modifier, initialConversationId, initialUserId, initialRequests)
     }
 }
 
@@ -124,7 +125,8 @@ private fun ChatHostContent(
     onShowMessage: (String) -> Unit,
     modifier: Modifier,
     initialConversationId: String?,
-    initialUserId: String?
+    initialUserId: String?,
+    initialRequests: Boolean
 ) {
     val context = LocalContext.current
     val myId = me?.id
@@ -133,6 +135,7 @@ private fun ChatHostContent(
     val inbox: InboxViewModel = viewModel { InboxViewModel(repository, realtime, myId) }
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(initialRequests) { if (initialRequests) inbox.selectFolder(InboxFolder.REQUESTS) }
 
     var stack by rememberSaveable(stateSaver = StackSaver) {
         mutableStateOf(

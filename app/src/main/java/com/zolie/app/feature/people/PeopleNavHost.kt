@@ -1,5 +1,6 @@
 package com.zolie.app.feature.people
 
+import com.zolie.app.feature.bubbles.ChatBubblesSettingsScreen
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +45,7 @@ object PeopleRoutes {
     const val DATA_EXPORT = "people/settings/data-export"
     const val DEACTIVATE = "people/settings/deactivate"
     const val NOTIFICATIONS = "people/settings/notifications"
+    const val CHAT_BUBBLES = "people/settings/chat-bubbles"
 
     fun profile(username: String) = "people/profile/${Uri.encode(username)}"
     fun follows(userId: String, username: String, following: Boolean) =
@@ -122,6 +124,7 @@ fun PeopleNavHost(
             screen(PeopleRoutes.DATA_EXPORT) { DataExportScreen(container, host::back) }
             screen(PeopleRoutes.DEACTIVATE) { DeactivateScreen(container, host::back) { onLogOut(true) } }
             screen(PeopleRoutes.NOTIFICATIONS) { NotificationPreferencesScreen(container, host::back) }
+            screen(PeopleRoutes.CHAT_BUBBLES) { ChatBubblesSettingsScreen(container, host::back) }
         }
 
         if (host.isCoveringShell()) {

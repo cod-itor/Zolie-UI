@@ -260,4 +260,5 @@
     <string name="feed_share_sent">បានផ្ញើក្នុងការជជែក</string>
     <string name="feed_share_send_failed">មិនអាចផ្ញើទៅគ្រប់ការជជែកបានទេ</string>
     <string name="feed_viewer_close">បិទ</string>
+    <string name="feed_share_in_chat">ផ្ញើក្នុងការជជែក</string>
 </resources>

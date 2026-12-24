@@ -1,5 +1,11 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.runtime.remember
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -282,6 +288,7 @@ fun ContentCommentsSheet(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CommentRow(
     comment: CommentDto,
@@ -293,7 +300,33 @@ private fun CommentRow(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
-    Row(modifier = modifier.fillMaxWidth().padding(start = ZolieSpacing.lg, top = ZolieSpacing.sm, bottom = ZolieSpacing.sm)) {
+    val haptic = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = colors.surfaceDefault) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.people_delete), color = colors.statusError) },
+            onClick = {
+                menuOpen = false
+                onDelete()
+            }
+        )
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (canDelete) {
+                    Modifier.combinedClickable(onClick = {}, onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menuOpen = true
+                    })
+                } else {
+                    Modifier
+                }
+            )
+            .padding(start = ZolieSpacing.lg, top = ZolieSpacing.sm, bottom = ZolieSpacing.sm)
+    ) {
         Box(Modifier.clickable(onClick = onAuthor)) {
             UserAvatarCircle(comment.author.avatarUrl, comment.author.displayName, size = 36.dp)
         }
@@ -351,6 +384,7 @@ private fun CommentRow(
                 )
             }
         }
+    }
     }
 }
 

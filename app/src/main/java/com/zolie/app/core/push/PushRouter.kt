@@ -17,11 +17,14 @@ sealed interface PushDestination {
         val type: String? = null
     ) : PushDestination
     data class Reel(val reelId: String) : PushDestination
+    data object Inbox : PushDestination
+    data object MessageRequests : PushDestination
     data object Home : PushDestination
 
     companion object {
         fun from(payload: PushPayload): PushDestination = when (payload.kind) {
-            PushKind.MESSAGE -> payload.conversationId?.let(::Conversation) ?: Home
+            PushKind.MESSAGE -> payload.conversationId?.let(::Conversation) ?: Inbox
+            PushKind.MESSAGE_REQUEST -> payload.conversationId?.let(::Conversation) ?: MessageRequests
             PushKind.REEL -> payload.reelId?.let(::Reel) ?: Home
             PushKind.ACTIVITY -> Activity(
                 notificationId = payload.notificationId,
@@ -37,6 +40,8 @@ fun PushDestination.toRoute(): ZolieRoute = when (this) {
     is PushDestination.Conversation -> ZolieRoute.Conversation(conversationId)
     is PushDestination.Activity -> notificationRoute(type = type, targetType = targetType, targetId = targetId)
     is PushDestination.Reel -> ZolieRoute.Clip(reelId)
+    PushDestination.Inbox -> ZolieRoute.Inbox
+    PushDestination.MessageRequests -> ZolieRoute.MessageRequests
     PushDestination.Home -> ZolieRoute.Home
 }
 
@@ -82,16 +87,20 @@ fun notificationRoute(
     }
 }
 
+data class PendingPush(val id: Long, val destination: PushDestination)
+
 class PushRouter {
-    private val _pending = MutableStateFlow<PushDestination?>(null)
-    val pending: StateFlow<PushDestination?> = _pending.asStateFlow()
+    private val _pending = MutableStateFlow<PendingPush?>(null)
+    val pending: StateFlow<PendingPush?> = _pending.asStateFlow()
+    private var counter = 0L
 
     fun open(payload: PushPayload) {
-        _pending.value = PushDestination.from(payload)
+        counter += 1
+        _pending.value = PendingPush(counter, PushDestination.from(payload))
     }
 
-    fun consume() {
-        _pending.value = null
+    fun consume(id: Long) {
+        if (_pending.value?.id == id) _pending.value = null
     }
 }
 
@@ -99,8 +108,11 @@ object PushIntents {
     private const val EXTRA_PREFIX = "com.zolie.app.push."
     private const val EXTRA_FROM_PUSH = "${EXTRA_PREFIX}from_push"
 
+    private const val EXTRA_PUSH_KEY = "${EXTRA_PREFIX}key"
+
     fun write(intent: Intent, payload: PushPayload) {
         intent.putExtra(EXTRA_FROM_PUSH, true)
+        intent.putExtra(EXTRA_PUSH_KEY, java.util.UUID.randomUUID().toString())
         payload.toData().forEach { (key, value) -> intent.putExtra(EXTRA_PREFIX + key, value) }
     }
 
@@ -108,11 +120,18 @@ object PushIntents {
         val extras = intent?.extras ?: return null
         if (!extras.getBoolean(EXTRA_FROM_PUSH, false)) return null
         val data = extras.keySet()
-            .filter { it.startsWith(EXTRA_PREFIX) && it != EXTRA_FROM_PUSH }
+            .filter { it.startsWith(EXTRA_PREFIX) && it != EXTRA_FROM_PUSH && it != EXTRA_PUSH_KEY }
             .mapNotNull { key -> extras.getString(key)?.let { key.removePrefix(EXTRA_PREFIX) to it } }
             .toMap()
         return PushPayload.fromData(data)
     }
+
+    const val NOTIFICATION_CONVERSATION = "com.zolie.app.notification.conversation"
+
+    fun conversationIdOf(notification: android.app.Notification): String? =
+        notification.extras?.getString(NOTIFICATION_CONVERSATION)
+
+    fun keyOf(intent: Intent?): String? = intent?.getStringExtra(EXTRA_PUSH_KEY)
 
     fun clear(intent: Intent) {
         intent.removeExtra(EXTRA_FROM_PUSH)

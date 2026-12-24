@@ -1,5 +1,7 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.foundation.layout.size
+import com.zolie.app.core.designsystem.components.ChatIcon
 import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -173,6 +175,7 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                     host.openChatAction?.let { openChat ->
                         ZolieButton(
                             text = stringResource(R.string.people_message),
+                            leadingIcon = { ChatIcon(unread = false, contentDescription = null, modifier = Modifier.size(18.dp)) },
                             onClick = { host.ifSignedIn { openChat(profile) } },
                             style = ZolieButtonStyle.Tonal, size = ZolieButtonSize.Small
                         )

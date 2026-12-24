@@ -267,4 +267,5 @@
     <string name="feed_share_sent">Sent in chat</string>
     <string name="feed_share_send_failed">Couldn\'t send to every chat</string>
     <string name="feed_viewer_close">Close</string>
+    <string name="feed_share_in_chat">Send in chat</string>
 </resources>

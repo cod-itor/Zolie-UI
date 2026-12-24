@@ -75,7 +75,7 @@ class PushPayloadTest {
             PushDestination.Conversation("c1"),
             PushDestination.from(PushPayload("new_message", conversationId = "c1"))
         )
-        assertEquals(PushDestination.Home, PushDestination.from(PushPayload("new_message")))
+        assertEquals(PushDestination.Inbox, PushDestination.from(PushPayload("new_message")))
     }
 
     @Test
@@ -101,10 +101,10 @@ class PushPayloadTest {
         val router = PushRouter()
         assertNull(router.pending.value)
         router.open(PushPayload("new_message", conversationId = "c1"))
-        assertEquals(PushDestination.Conversation("c1"), router.pending.value)
+        assertEquals(PushDestination.Conversation("c1"), router.pending.value?.destination)
         router.open(PushPayload("reel_ready", reelId = "r1"))
-        assertEquals(PushDestination.Reel("r1"), router.pending.value)
-        router.consume()
+        assertEquals(PushDestination.Reel("r1"), router.pending.value?.destination)
+        router.consume(router.pending.value!!.id)
         assertNull(router.pending.value)
     }
 }

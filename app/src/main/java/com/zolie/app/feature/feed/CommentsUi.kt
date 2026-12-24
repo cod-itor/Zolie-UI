@@ -1,5 +1,8 @@
 package com.zolie.app.feature.feed
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -243,14 +246,31 @@ private fun TextLink(label: String, loading: Boolean = false, onClick: () -> Uni
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CommentRow(comment: CommentDto, ui: CommentsUi) {
     val colors = ZolieTheme.colors
     val vm = ui.viewModel
     val time = RelativeTimeFormatter.format(LocalContext.current, comment.createdAt)
+    var menuOpen by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val hasMenu = commentHasMenu(comment, ui)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (hasMenu && !comment.isSending) {
+                    Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menuOpen = true
+                        }
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .alpha(if (comment.isSending) 0.55f else 1f)
             .padding(start = ZolieSpacing.lg, end = ZolieSpacing.xs, top = ZolieSpacing.sm)
     ) {
@@ -295,7 +315,7 @@ private fun CommentRow(comment: CommentDto, ui: CommentsUi) {
                     TextButton(onClick = { ui.member { vm.startReply(comment) } }) {
                         Text(stringResource(R.string.feed_reply), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                     }
-                    CommentMenu(comment, ui)
+                    CommentMenu(comment, ui, menuOpen) { menuOpen = it }
                 }
             }
         }
@@ -317,20 +337,27 @@ private fun CommentRow(comment: CommentDto, ui: CommentsUi) {
 }
 
 @Composable
-private fun CommentMenu(comment: CommentDto, ui: CommentsUi) {
+private fun commentHasMenu(comment: CommentDto, ui: CommentsUi): Boolean {
+    val canPin = ui.ownsPost && comment.parentId == null
+    val canDelete = comment.isMine || ui.ownsPost
+    val canReport = !comment.isMine && ui.me != null && ui.env != null
+    return canPin || canDelete || canReport || comment.isMine
+}
+
+@Composable
+private fun CommentMenu(comment: CommentDto, ui: CommentsUi, open: Boolean, onOpenChange: (Boolean) -> Unit) {
     val colors = ZolieTheme.colors
     val canPin = ui.ownsPost && comment.parentId == null
     val canDelete = comment.isMine || ui.ownsPost
     val canReport = !comment.isMine && ui.me != null && ui.env != null
-    if (!canPin && !canDelete && !canReport) return
-    var open by remember { mutableStateOf(false) }
+    if (!commentHasMenu(comment, ui)) return
     @Composable
     fun entry(label: Int, danger: Boolean = false, action: () -> Unit) = DropdownMenuItem(
         text = { Text(stringResource(label), color = if (danger) colors.statusError else colors.textPrimary) },
-        onClick = { open = false; action() }
+        onClick = { onOpenChange(false); action() }
     )
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { onOpenChange(true) }) {
             Icon(
                 Icons.Rounded.MoreHoriz,
                 contentDescription = stringResource(R.string.feed_a11y_more),
@@ -338,7 +365,7 @@ private fun CommentMenu(comment: CommentDto, ui: CommentsUi) {
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surfaceDefault) {
+        DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }, containerColor = colors.surfaceDefault) {
             if (comment.isMine) entry(R.string.feed_edit) { ui.viewModel.startEdit(comment) }
             if (canPin) {
                 entry(if (comment.isPinned) R.string.feed_unpin_comment else R.string.feed_pin_comment) { ui.viewModel.togglePin(comment) }

@@ -1,5 +1,6 @@
 package com.zolie.app.feature.feed
 
+import com.zolie.app.core.designsystem.components.ChatIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,6 +116,12 @@ fun ShareSheet(post: PostDto, ui: PostUi) {
         )
         if (chats.isNotEmpty()) {
             Spacer(Modifier.height(ZolieSpacing.md))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = ZolieSpacing.lg)) {
+                ChatIcon(unread = false, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(ZolieSpacing.xs))
+                Text(stringResource(R.string.feed_share_in_chat), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+            }
+            Spacer(Modifier.height(ZolieSpacing.sm))
             LazyRow(
                 contentPadding = PaddingValues(horizontal = ZolieSpacing.lg),
                 horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)

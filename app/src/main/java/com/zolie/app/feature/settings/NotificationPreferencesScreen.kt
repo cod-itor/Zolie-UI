@@ -1,5 +1,8 @@
 package com.zolie.app.feature.settings
 
+import com.zolie.app.feature.people.PeopleRoutes
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.core.designsystem.components.ZolieIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -77,7 +80,7 @@ enum class NotificationTopic(
         { it.mentions }, { p, on -> p.copy(mentions = on) }, { UpdateNotificationPreferencesRequestDto(mentions = it) }
     ),
     MESSAGES(
-        Icons.Outlined.MailOutline, R.string.people_notify_messages,
+        ZolieIcons.Chat, R.string.people_notify_messages,
         { it.messages }, { p, on -> p.copy(messages = on) }, { UpdateNotificationPreferencesRequestDto(messages = it) }
     ),
     STORIES(
@@ -175,6 +178,16 @@ fun NotificationPreferencesScreen(container: AppContainer, onBack: () -> Unit) {
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.xxxl)
             ) {
                 val paused = viewModel.isPaused(preferences)
+                SettingsSectionHeader(stringResource(R.string.bubbles_section))
+                SettingsCardGroup {
+                    val people = LocalPeopleHost.current
+                    SettingsNavRow(
+                        icon = ZolieIcons.Chat,
+                        title = stringResource(R.string.bubbles_title),
+                        subtitle = stringResource(R.string.bubbles_row_body),
+                        onClick = { people.openSetting(PeopleRoutes.CHAT_BUBBLES) }
+                    )
+                }
                 SettingsSectionHeader(stringResource(R.string.people_notify_pause_section))
                 SettingsCardGroup {
                     SettingsNavRow(

@@ -3,6 +3,7 @@ package com.zolie.app.core.navigation
 sealed interface ZolieRoute {
     data class Conversation(val conversationId: String) : ZolieRoute
     data object Inbox : ZolieRoute
+    data object MessageRequests : ZolieRoute
     data class DirectMessage(val userId: String) : ZolieRoute
     data object Notifications : ZolieRoute
     data object Sneh : ZolieRoute

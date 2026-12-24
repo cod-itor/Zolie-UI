@@ -1,5 +1,6 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.designsystem.components.ZolieIcons
 import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.LocalIndication
 import com.zolie.app.core.ui.pressScale
@@ -336,13 +337,13 @@ private fun LazyListScope.inboxBody(
                             onRetry = { viewModel.pager.refresh() },
                             empty = if (requests) {
                                 EmptySpec(
-                                    icon = Icons.AutoMirrored.Outlined.Chat,
+                                    icon = ZolieIcons.Chat,
                                     title = stringResource(R.string.chat_requests_empty_title),
                                     subtitle = stringResource(R.string.chat_requests_empty_body)
                                 )
                             } else {
                                 EmptySpec(
-                                    icon = Icons.AutoMirrored.Outlined.Chat,
+                                    icon = ZolieIcons.Chat,
                                     title = stringResource(R.string.chat_inbox_empty_title),
                                     subtitle = stringResource(R.string.chat_inbox_empty_body),
                                     actionLabel = stringResource(R.string.chat_new_message),

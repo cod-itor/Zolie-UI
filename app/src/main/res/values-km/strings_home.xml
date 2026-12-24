@@ -10,4 +10,7 @@
     <string name="home_caught_up_body">អ្នកបានឃើញអ្វីៗថ្មីទាំងអស់ហើយ។ ស្វែងរកមនុស្សបន្ថែមដើម្បីតាមដាន ហើយព័ត៌មានរបស់អ្នកនឹងកាន់តែរស់រវើក។</string>
     <string name="home_caught_up_action">ស្វែងរកមនុស្ស</string>
     <string name="home_find_friends">រកមិត្ត</string>
+    <plurals name="home_messages_unread">
+        <item quantity="other">សារ, ការជជែកមិនទាន់អាន %1$d</item>
+    </plurals>
 </resources>

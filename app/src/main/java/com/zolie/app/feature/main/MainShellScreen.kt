@@ -174,6 +174,7 @@ private fun MainShellContent(
     var showGuestPrompt by rememberSaveable { mutableStateOf(false) }
     var initialChatId by rememberSaveable { mutableStateOf<String?>(null) }
     var initialChatUserId by rememberSaveable { mutableStateOf<String?>(null) }
+    var initialChatRequests by rememberSaveable { mutableStateOf(false) }
     var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
     var reselected by remember { mutableStateOf<Map<MainTab, Int>>(emptyMap()) }
     val density = LocalDensity.current
@@ -249,7 +250,8 @@ private fun MainShellContent(
     val noNotificationCount = remember { MutableStateFlow(0L) }
     val notificationUnread by (notificationBadge?.first?.unreadCount ?: noNotificationCount).collectAsStateWithLifecycle()
 
-    fun openChat(conversationId: String? = null, userId: String? = null) {
+    fun openChat(conversationId: String? = null, userId: String? = null, requests: Boolean = false) {
+        initialChatRequests = requests
         initialChatId = conversationId
         initialChatUserId = if (conversationId == null) userId else null
         chatLaunchKey += 1
@@ -309,6 +311,7 @@ private fun MainShellContent(
             is ZolieRoute.Conversation -> openChat(conversationId = route.conversationId)
             is ZolieRoute.DirectMessage -> openChat(userId = route.userId)
             ZolieRoute.Inbox -> openChat()
+            ZolieRoute.MessageRequests -> openChat(requests = true)
             ZolieRoute.Notifications -> overlay = MainOverlay.ACTIVITY
             ZolieRoute.Sneh -> openTab(MainTab.SNEH)
             ZolieRoute.Home -> openTab(MainTab.HOME)
@@ -362,10 +365,10 @@ private fun MainShellContent(
         }
     }
 
-    LaunchedEffect(pendingPush) {
-        val destination = pendingPush ?: return@LaunchedEffect
-        openPushDestination(destination)
-        container.pushRouter.consume()
+    LaunchedEffect(pendingPush?.id) {
+        val pending = pendingPush ?: return@LaunchedEffect
+        openPushDestination(pending.destination)
+        container.pushRouter.consume(pending.id)
     }
 
     fun navigateOverlayBack() {
@@ -461,6 +464,7 @@ private fun MainShellContent(
                                             onCreatePost = { feedEnv.member { overlay = MainOverlay.CREATE_POST } },
                                             onShowMessage = ::showMessage,
                                             hasUnreadMessages = chatUnread > 0,
+                                        unreadMessages = chatUnread,
                                             hasUnreadActivity = notificationUnread > 0,
                                             scrollToTopKey = reselected[MainTab.HOME] ?: 0
                                         )
@@ -542,6 +546,7 @@ private fun MainShellContent(
                                         me = me,
                                         initialConversationId = initialChatId,
                                         initialUserId = initialChatUserId,
+                                        initialRequests = initialChatRequests,
                                         onBack = {
                                             initialChatId = null
                                             initialChatUserId = null

@@ -293,6 +293,7 @@ internal fun GroupInfoScreen(
                     item(key = "rename") { SheetAction(Icons.Outlined.Edit, stringResource(R.string.chat_group_rename)) { renaming = true } }
                     item(key = "add") { SheetAction(Icons.Outlined.PersonAdd, stringResource(R.string.chat_group_add_people), onClick = onAddPeople) }
                 }
+                item(key = "bubble") { com.zolie.app.feature.bubbles.BubbleChatToggle(conversation.id) }
                 item(key = "divider") { HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = ZolieSpacing.sm)) }
                 item(key = "members-header") { SectionHeader(stringResource(R.string.chat_group_members_header)) }
                 when (val members = viewModel.members) {

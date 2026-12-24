@@ -14,4 +14,8 @@
     <string name="home_caught_up_body">You\'ve seen everything new. Find more people to follow and your feed gets livelier.</string>
     <string name="home_caught_up_action">Discover people</string>
     <string name="home_find_friends">Find friends</string>
+    <plurals name="home_messages_unread">
+        <item quantity="one">Messages, %1$d unread chat</item>
+        <item quantity="other">Messages, %1$d unread chats</item>
+    </plurals>
 </resources>

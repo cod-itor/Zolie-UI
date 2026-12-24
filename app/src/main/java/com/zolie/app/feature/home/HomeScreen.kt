@@ -1,5 +1,8 @@
 package com.zolie.app.feature.home
 
+import com.zolie.app.core.ui.rememberPopScale
+import com.zolie.app.core.designsystem.components.CountBadge
+import com.zolie.app.core.designsystem.components.ChatIcon
 import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.AppLocale
@@ -144,7 +147,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     hasUnreadMessages: Boolean = false,
     hasUnreadActivity: Boolean = false,
-    scrollToTopKey: Int = 0
+    scrollToTopKey: Int = 0,
+    unreadMessages: Long = 0
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -205,7 +209,7 @@ fun HomeScreen(
             SignedInHomeHeader(
                 me = me,
                 collapsed = collapsed,
-                hasUnreadMessages = hasUnreadMessages,
+                unreadMessages = if (unreadMessages > 0) unreadMessages else if (hasUnreadMessages) 1 else 0,
                 hasUnreadActivity = hasUnreadActivity,
                 onAvatarClick = onProfileClick,
                 onSearchClick = onOpenSearch,
@@ -378,7 +382,7 @@ private fun NewPostsPill(count: Int, loading: Boolean, onClick: () -> Unit, modi
 private fun SignedInHomeHeader(
     me: MeDto,
     collapsed: Boolean,
-    hasUnreadMessages: Boolean,
+    unreadMessages: Long,
     hasUnreadActivity: Boolean,
     onAvatarClick: () -> Unit,
     onSearchClick: () -> Unit,
@@ -439,12 +443,7 @@ private fun SignedInHomeHeader(
             contentDescription = stringResource(R.string.a11y_search)
         )
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        BadgedHeaderIcon(
-            icon = Icons.Outlined.MailOutline,
-            contentDescription = stringResource(R.string.a11y_messages),
-            showDot = hasUnreadMessages,
-            onClick = onInboxClick
-        )
+        MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         BadgedHeaderIcon(
             icon = Icons.Outlined.NotificationsNone,
@@ -452,6 +451,41 @@ private fun SignedInHomeHeader(
             showDot = hasUnreadActivity,
             onClick = onActivityClick
         )
+    }
+}
+
+@Composable
+private fun MessagesHeaderButton(count: Long, onClick: () -> Unit) {
+    val colors = ZolieTheme.colors
+    var arrivals by remember { mutableIntStateOf(0) }
+    var previous by remember { mutableStateOf(count) }
+    LaunchedEffect(count) {
+        if (count > previous) arrivals++
+        previous = count
+    }
+    val pop = rememberPopScale(arrivals, peak = 1.3f)
+    val description = if (count > 0) {
+        pluralStringResource(R.plurals.home_messages_unread, count.toInt().coerceAtMost(99), count.toInt().coerceAtMost(99))
+    } else {
+        stringResource(R.string.a11y_messages)
+    }
+    Box {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .graphicsLayer {
+                    scaleX = pop
+                    scaleY = pop
+                }
+                .clip(CircleShape)
+                .background(if (count > 0) colors.brandPrimaryContainer else colors.surfaceDefault)
+                .border(1.dp, if (count > 0) colors.brandPrimary.copy(alpha = 0.35f) else colors.borderSubtle, CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            ChatIcon(unread = count > 0, contentDescription = description)
+        }
+        CountBadge(count = count, modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp))
     }
 }
 

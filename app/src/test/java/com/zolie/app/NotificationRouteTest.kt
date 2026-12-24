@@ -81,7 +81,7 @@ class NotificationRouteTest {
     fun pushDestinationsBecomeRoutes() {
         fun route(payload: PushPayload) = PushDestination.from(payload).toRoute()
         assertEquals(ZolieRoute.Conversation("c1"), route(PushPayload("new_message", conversationId = "c1")))
-        assertEquals(ZolieRoute.Home, route(PushPayload("new_message")))
+        assertEquals(ZolieRoute.Inbox, route(PushPayload("new_message")))
         assertEquals(ZolieRoute.Clip("r1"), route(PushPayload("reel_ready", reelId = "r1")))
         assertEquals(ZolieRoute.Profile("u1"), route(PushPayload("follow", targetType = "user", targetId = "u1")))
         assertEquals(ZolieRoute.Sneh, route(PushPayload("dating_intro", targetType = "user", targetId = "u1")))
