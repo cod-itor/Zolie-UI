@@ -84,7 +84,9 @@
     <string name="feed_event_followers_only">សម្រាប់អ្នកតាមដានម្ចាស់កម្មវិធីប៉ុណ្ណោះ</string>
     <string name="feed_event_food">អាហារ</string>
     <string name="feed_event_free">ឥតគិតថ្លៃ</string>
-    <string name="feed_event_friends_going">មិត្តរបស់អ្នក %1$d នាក់នឹងចូលរួម</string>
+    <plurals name="feed_event_friends_going">
+        <item quantity="other">មិត្តរបស់អ្នក %1$d នាក់នឹងចូលរួម</item>
+    </plurals>
     <string name="feed_event_go">ចូលរួម</string>
     <string name="feed_event_going_toast">អ្នកនឹងចូលរួម! 🎉</string>
     <string name="feed_event_host">រៀបចំដោយ</string>
@@ -206,7 +208,9 @@
     <string name="feed_sticker_quiz">សំណួរប្រជែង</string>
     <string name="feed_sticker_slider">របារអារម្មណ៍</string>
     <string name="feed_story_add">បន្ថែមស្តូរី</string>
-    <string name="feed_story_answer_count">ចម្លើយ %1$d</string>
+    <plurals name="feed_story_answer_count">
+        <item quantity="other">ចម្លើយ %1$d</item>
+    </plurals>
     <string name="feed_story_answers">ចម្លើយ</string>
     <string name="feed_story_delete">លុបស្តូរី</string>
     <string name="feed_story_delete_body">វានឹងត្រូវបានដកចេញសម្រាប់មនុស្សទាំងអស់។ មិនអាចត្រឡប់វិញបានទេ។</string>

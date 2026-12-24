@@ -227,6 +227,10 @@ internal fun SnehMatchDialog(
     val colors = ZolieTheme.colors
     val isKhmer = isKhmerLocale()
     val card = celebration.card
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.runtime.LaunchedEffect(celebration) {
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)

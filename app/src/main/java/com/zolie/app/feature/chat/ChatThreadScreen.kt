@@ -94,6 +94,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -149,6 +151,7 @@ internal fun ChatThreadScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
+    val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
 
     var menuFor by remember { mutableStateOf<ChatMessage?>(null) }
@@ -385,7 +388,10 @@ internal fun ChatThreadScreen(
                     onCancelReply = viewModel::cancelReply,
                     onCancelEdit = viewModel::cancelEdit,
                     onPickPhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    onSend = viewModel::send
+                    onSend = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.send()
+                    }
                 )
             }
         }

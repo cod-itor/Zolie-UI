@@ -268,7 +268,9 @@
     <string name="account_connected">បានភ្ជាប់</string>
     <string name="account_not_connected">មិនទាន់ភ្ជាប់</string>
     <string name="account_devices">ឧបករណ៍ដែលអ្នកកំពុងចូល</string>
-    <string name="account_devices_count">%1$d ឧបករណ៍</string>
+    <plurals name="account_devices_count">
+        <item quantity="other">%1$d ឧបករណ៍</item>
+    </plurals>
     <string name="account_devices_this_device">ឧបករណ៍នេះ</string>
     <string name="account_delete">លុបគណនី</string>
 

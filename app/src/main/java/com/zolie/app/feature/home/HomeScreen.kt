@@ -1,5 +1,11 @@
 package com.zolie.app.feature.home
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -128,7 +134,8 @@ fun HomeScreen(
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     hasUnreadMessages: Boolean = false,
-    hasUnreadActivity: Boolean = false
+    hasUnreadActivity: Boolean = false,
+    scrollToTopKey: Int = 0
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -143,6 +150,12 @@ fun HomeScreen(
     val ui = rememberPostUi(env, vm.actions)
     val listStates = HomeTab.entries.associateWith { rememberLazyListState() }
     val listState = listStates.getValue(vm.tab)
+    LaunchedEffect(scrollToTopKey) {
+        if (scrollToTopKey > 0) {
+            if (listState.firstVisibleItemIndex > SCROLL_JUMP_ITEMS) listState.scrollToItem(SCROLL_JUMP_ITEMS)
+            listState.animateScrollToItem(0)
+        }
+    }
     val pager = vm.pager
     // An empty feed reloads with skeletons; the pull indicator still has to follow that load.
     var pulled by remember { mutableStateOf(false) }
@@ -462,29 +475,45 @@ private fun GuestHomeHeader(
 @Composable
 private fun HomeTabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
     val colors = ZolieTheme.colors
-    Row(
+    val count = HomeTab.entries.size
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .background(colors.surfaceDefault)
             .border(1.dp, colors.borderSubtle, CircleShape)
-            .padding(ZolieSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(ZolieSpacing.xs)
     ) {
-        HomeTab.entries.forEach { tab ->
-            FeedFilterItem(
-                label = stringResource(
-                    when (tab) {
-                        HomeTab.FOR_YOU -> R.string.home_tab_for_you
-                        HomeTab.FOLLOWING -> R.string.action_following
-                        HomeTab.NEARBY -> R.string.home_tab_nearby
-                    }
-                ),
-                selected = selected == tab,
-                onClick = { onSelect(tab) },
-                leadingIcon = if (tab == HomeTab.NEARBY) Icons.Outlined.LocationOn else null,
-                modifier = Modifier.weight(1f)
-            )
+        val slot = maxWidth / count
+        val offset by animateDpAsState(
+            targetValue = slot * selected.ordinal,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+            label = "homeTabIndicator"
+        )
+        Box(
+            Modifier
+                .offset { IntOffset(offset.roundToPx(), 0) }
+                .width(slot)
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(colors.brandPrimary)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HomeTab.entries.forEach { tab ->
+                FeedFilterItem(
+                    label = stringResource(
+                        when (tab) {
+                            HomeTab.FOR_YOU -> R.string.home_tab_for_you
+                            HomeTab.FOLLOWING -> R.string.action_following
+                            HomeTab.NEARBY -> R.string.home_tab_nearby
+                        }
+                    ),
+                    selected = selected == tab,
+                    onClick = { onSelect(tab) },
+                    leadingIcon = if (tab == HomeTab.NEARBY) Icons.Outlined.LocationOn else null,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -498,11 +527,6 @@ private fun FeedFilterItem(
     leadingIcon: ImageVector? = null
 ) {
     val colors = ZolieTheme.colors
-    val bg by animateColorAsState(
-        targetValue = if (selected) colors.brandPrimary else Color.Transparent,
-        animationSpec = tween(ZolieMotion.FAST_MS),
-        label = "feedFilterBg"
-    )
     val content by animateColorAsState(
         targetValue = if (selected) colors.brandOnPrimary else colors.textSecondary,
         animationSpec = tween(ZolieMotion.FAST_MS),
@@ -511,7 +535,6 @@ private fun FeedFilterItem(
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(bg)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.Center,
@@ -600,3 +623,5 @@ private fun timeOfDayGreeting(): String {
         else -> stringResource(R.string.home_greeting_evening)
     }
 }
+
+private const val SCROLL_JUMP_ITEMS = 6

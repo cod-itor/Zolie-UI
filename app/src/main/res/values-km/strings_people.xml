@@ -161,7 +161,9 @@
     <string name="people_notify_resume">បើកការជូនដំណឹងវិញ</string>
     <string name="people_notify_stories">ការឆ្លើយតបរឿង និងស្ទីគ័រ</string>
     <string name="people_onboarding_body">ជ្រើសសម្រាប់អ្នកតាមចំណាប់អារម្មណ៍របស់អ្នក។ អ្នកអាចប្ដូរនៅពេលណាក៏បាន។</string>
-    <string name="people_onboarding_follow">តាមដាន %1$d នាក់</string>
+    <plurals name="people_onboarding_follow">
+        <item quantity="other">តាមដាន %1$d នាក់</item>
+    </plurals>
     <string name="people_onboarding_title">មនុស្សដែលគួរតាមដាន</string>
     <string name="people_online">កំពុងអនឡាញ</string>
     <string name="people_pause_1h">១ ម៉ោង</string>

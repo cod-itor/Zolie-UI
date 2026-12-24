@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -462,7 +463,7 @@ private fun GuestSummary(event: EventDto, env: FeedEnv, onAttendees: (String) ->
             )
             if (event.friendsGoingCount > 0) {
                 Text(
-                    stringResource(R.string.feed_event_friends_going, event.friendsGoingCount),
+                    pluralStringResource(R.plurals.feed_event_friends_going, event.friendsGoingCount, event.friendsGoingCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )

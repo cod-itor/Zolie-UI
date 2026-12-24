@@ -84,7 +84,10 @@
     <string name="feed_event_followers_only">Only for the host\'s followers</string>
     <string name="feed_event_food">Food</string>
     <string name="feed_event_free">Free</string>
-    <string name="feed_event_friends_going">%1$d of your friends are going</string>
+    <plurals name="feed_event_friends_going">
+        <item quantity="one">%1$d of your friends is going</item>
+        <item quantity="other">%1$d of your friends are going</item>
+    </plurals>
     <string name="feed_event_go">Going</string>
     <string name="feed_event_going_toast">You\'re going! 🎉</string>
     <string name="feed_event_host">Hosted by</string>
@@ -206,7 +209,10 @@
     <string name="feed_sticker_quiz">Quiz</string>
     <string name="feed_sticker_slider">Emoji slider</string>
     <string name="feed_story_add">Add story</string>
-    <string name="feed_story_answer_count">%1$d answers</string>
+    <plurals name="feed_story_answer_count">
+        <item quantity="one">%1$d answer</item>
+        <item quantity="other">%1$d answers</item>
+    </plurals>
     <string name="feed_story_answers">Answers</string>
     <string name="feed_story_delete">Delete story</string>
     <string name="feed_story_delete_body">It will be removed for everyone. This can\'t be undone.</string>

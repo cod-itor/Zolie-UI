@@ -1,5 +1,10 @@
 package com.zolie.app.feature.feed
 
+import com.zolie.app.core.ui.rememberPopScale
+import com.zolie.app.core.ui.BurstOverlay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -129,11 +134,20 @@ fun PostCard(
         val caption = post.caption.orEmpty().trim()
         if (media.isNotEmpty()) {
             Spacer(Modifier.height(ZolieSpacing.md))
-            MediaCarousel(
-                media = media,
-                onClick = callbacks.onOpen,
-                onDoubleClick = { if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact() }
-            )
+            val haptic = LocalHapticFeedback.current
+            var burst by remember(post.id) { mutableIntStateOf(0) }
+            Box {
+                MediaCarousel(
+                    media = media,
+                    onClick = callbacks.onOpen,
+                    onDoubleClick = {
+                        burst++
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact()
+                    }
+                )
+                BurstOverlay(trigger = burst, emoji = post.myReaction ?: "💜", modifier = Modifier.matchParentSize())
+            }
         }
         if (caption.isNotEmpty()) {
             Spacer(Modifier.height(ZolieSpacing.md))
@@ -541,11 +555,7 @@ private fun PostActionRow(post: PostDto, callbacks: PostCardCallbacks) {
             count = post.shareCount,
             onClick = callbacks.onShare
         )
-        val saveScale by animateFloatAsState(
-            targetValue = if (post.savedByMe) 1.12f else 1f,
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-            label = "saveScale"
-        )
+        val saveScale = rememberPopScale(post.savedByMe)
         val saveTint by animateColorAsState(if (post.savedByMe) colors.brandPrimary else colors.iconInactive, label = "saveTint")
         IconButton(onClick = callbacks.onSave) {
             Icon(

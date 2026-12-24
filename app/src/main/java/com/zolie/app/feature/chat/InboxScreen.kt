@@ -1,5 +1,8 @@
 package com.zolie.app.feature.chat
 
+import androidx.compose.foundation.LocalIndication
+import com.zolie.app.core.ui.pressScale
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -545,7 +548,11 @@ internal fun ConversationRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress)
+            .then(remember { MutableInteractionSource() }.let { source ->
+                Modifier
+                    .pressScale(source, 0.98f)
+                    .combinedClickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick, onLongClick = onLongPress)
+            })
             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

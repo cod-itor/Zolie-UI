@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -172,7 +173,7 @@ fun OnboardingPeopleStep(repository: PeopleRepository, onDone: (followed: Int) -
                 )
             }
             ZolieButton(
-                stringResource(R.string.people_onboarding_follow, viewModel.selected.size),
+                pluralStringResource(R.plurals.people_onboarding_follow, viewModel.selected.size, viewModel.selected.size),
                 onClick = viewModel::follow,
                 enabled = viewModel.selected.isNotEmpty(),
                 loading = viewModel.isFollowing,

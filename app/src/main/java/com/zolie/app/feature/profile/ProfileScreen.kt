@@ -213,7 +213,8 @@ fun ProfileScreen(
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    highlights: @Composable () -> Unit = {}
+    highlights: @Composable () -> Unit = {},
+    scrollToTopKey: Int = 0
 ) {
     val colors = ZolieTheme.colors
     if (me == null) {
@@ -266,6 +267,12 @@ fun ProfileScreen(
         MyProfileTab.COLLECTIONS -> null
     }
     val gridState = rememberLazyGridState()
+    LaunchedEffect(scrollToTopKey) {
+        if (scrollToTopKey > 0) {
+            if (gridState.firstVisibleItemIndex > 18) gridState.scrollToItem(18)
+            gridState.animateScrollToItem(0)
+        }
+    }
     if (pager != null) LoadMoreEffect(gridState, pager)
 
     val noPosts = emptySpec(Icons.Outlined.GridOn, R.string.profile_new_title, R.string.profile_new_body)

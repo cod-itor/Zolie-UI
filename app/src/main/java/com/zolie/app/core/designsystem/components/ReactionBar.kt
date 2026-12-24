@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -67,6 +68,7 @@ fun ReactionPillWithPicker(
     var showTray by remember { mutableStateOf(false) }
 
     val activeEmoji = myReaction ?: if (likedByMe) "💜" else null
+    val pop = com.zolie.app.core.ui.rememberPopScale(activeEmoji)
     val displayEmojis = remember(activeEmoji, topReactions) {
         buildList {
             if (activeEmoji != null) add(activeEmoji)
@@ -77,6 +79,10 @@ fun ReactionPillWithPicker(
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
+                .graphicsLayer {
+                    scaleX = pop
+                    scaleY = pop
+                }
                 .clip(CircleShape)
                 .background(if (activeEmoji != null) colors.brandPrimaryContainer else colors.surfaceContainer)
                 .border(
@@ -87,7 +93,10 @@ fun ReactionPillWithPicker(
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = accessibilityLabel,
-                    onClick = onQuickToggle,
+                    onClick = {
+                        if (activeEmoji == null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onQuickToggle()
+                    },
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         showTray = true
@@ -160,6 +169,7 @@ fun ReactionPillWithPicker(
                                         )
                                         .clickable {
                                             showTray = false
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             onSelectReaction(emoji)
                                         },
                                     contentAlignment = Alignment.Center

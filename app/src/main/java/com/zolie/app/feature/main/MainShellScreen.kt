@@ -155,6 +155,7 @@ private fun MainShellContent(
     var initialChatId by rememberSaveable { mutableStateOf<String?>(null) }
     var initialChatUserId by rememberSaveable { mutableStateOf<String?>(null) }
     var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
+    var reselected by remember { mutableStateOf<Map<MainTab, Int>>(emptyMap()) }
     var postsRefreshKey by rememberSaveable { mutableIntStateOf(0) }
 
     val deleteScheduledMsg = stringResource(R.string.delete_scheduled_toast)
@@ -387,7 +388,8 @@ private fun MainShellContent(
                                         onCreatePost = { feedEnv.member { overlay = MainOverlay.CREATE_POST } },
                                         onShowMessage = ::showMessage,
                                         hasUnreadMessages = chatUnread > 0,
-                                        hasUnreadActivity = notificationUnread > 0
+                                        hasUnreadActivity = notificationUnread > 0,
+                                        scrollToTopKey = reselected[MainTab.HOME] ?: 0
                                     )
                                 }
 
@@ -415,7 +417,8 @@ private fun MainShellContent(
                                         onOpenSettings = { overlay = MainOverlay.SETTINGS },
                                         highlights = {
                                             if (me != null) peopleHost.highlightsContent?.invoke(me.id, true)
-                                        }
+                                        },
+                                        scrollToTopKey = reselected[MainTab.ME] ?: 0
                                     )
                                 }
                             }
@@ -434,7 +437,10 @@ private fun MainShellContent(
                         )
                         ZolieDock(
                             selectedTab = selectedTab,
-                            onSelectTab = { selectedTab = it },
+                            onSelectTab = { tab ->
+                                if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
+                                selectedTab = tab
+                            },
                             onCreateClick = {
                                 if (me == null) showGuestPrompt = true else overlay = MainOverlay.CREATE_POST
                             }

@@ -1,5 +1,8 @@
 package com.zolie.app.feature.notifications
 
+import androidx.compose.foundation.LocalIndication
+import com.zolie.app.core.ui.pressScale
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -318,12 +321,14 @@ private fun NotificationRow(
         label = "notificationDot"
     )
 
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
+            .pressScale(pressSource, 0.98f)
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZolieRadius.lg))
             .background(container)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = pressSource, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .semantics { if (!notification.read) stateDescription = unreadLabel }
             .padding(ZolieSpacing.md),
         verticalAlignment = Alignment.CenterVertically

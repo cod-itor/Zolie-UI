@@ -31,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -122,8 +124,8 @@ fun ProfileHeader(
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = ZolieSpacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.offset(y = (-22).dp)) {
-                Box(Modifier.size(92.dp).clip(CircleShape).background(colors.surfaceBackground).padding(4.dp)) {
+            Box(Modifier.offset(y = (-22).dp).zIndex(1f)) {
+                Box(Modifier.requiredSize(92.dp).clip(CircleShape).background(colors.surfaceBackground).padding(4.dp)) {
                     UserAvatarCircle(data.avatarUrl, data.displayName, size = 84.dp)
                 }
                 if (data.isOnline) {

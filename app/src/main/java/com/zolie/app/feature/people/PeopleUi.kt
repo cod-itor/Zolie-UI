@@ -1,5 +1,11 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -366,39 +372,54 @@ fun <T> PillTabs(
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
-    Row(
+    val index = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .background(colors.surfaceContainer)
             .padding(ZolieSpacing.xs)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        tabs.forEach { (tab, label) ->
-            val active = tab == selected
-            val background by animateColorAsState(
-                if (active) colors.brandPrimary else Color.Transparent,
-                tween(ZolieMotion.FAST_MS),
-                label = "tabBackground"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(background)
-                    .selectable(selected = active, role = Role.Tab) { onSelect(tab) }
-                    .heightIn(min = 40.dp)
-                    .padding(horizontal = ZolieSpacing.xs),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (active) colors.brandOnPrimary else colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        val slot = maxWidth / tabs.size.coerceAtLeast(1)
+        val offset by animateDpAsState(
+            targetValue = slot * index,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+            label = "pillIndicator"
+        )
+        Box(
+            Modifier
+                .offset { IntOffset(offset.roundToPx(), 0) }
+                .width(slot)
+                .heightIn(min = 40.dp)
+                .height(40.dp)
+                .clip(CircleShape)
+                .background(colors.brandPrimary)
+        )
+        Row(Modifier.selectableGroup()) {
+            tabs.forEach { (tab, label) ->
+                val active = tab == selected
+                val content by animateColorAsState(
+                    if (active) colors.brandOnPrimary else colors.textSecondary,
+                    tween(ZolieMotion.FAST_MS),
+                    label = "tabContent"
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .selectable(selected = active, role = Role.Tab) { onSelect(tab) }
+                        .height(40.dp)
+                        .padding(horizontal = ZolieSpacing.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = content,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

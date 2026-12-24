@@ -268,7 +268,10 @@
     <string name="account_connected">Connected</string>
     <string name="account_not_connected">Not connected</string>
     <string name="account_devices">Where you\'re logged in</string>
-    <string name="account_devices_count">%1$d device(s)</string>
+    <plurals name="account_devices_count">
+        <item quantity="one">%1$d device</item>
+        <item quantity="other">%1$d devices</item>
+    </plurals>
     <string name="account_devices_this_device">This device</string>
     <string name="account_delete">Delete account</string>
 
