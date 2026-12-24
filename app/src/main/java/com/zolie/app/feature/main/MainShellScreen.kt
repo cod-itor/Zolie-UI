@@ -1,5 +1,16 @@
 package com.zolie.app.feature.main
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import com.zolie.app.core.ui.rememberAnimationsOff
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -134,6 +145,7 @@ fun MainShellScreen(
 }
 // END PEOPLE ROUTES
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MainShellContent(
     container: AppContainer,
@@ -156,6 +168,18 @@ private fun MainShellContent(
     var initialChatUserId by rememberSaveable { mutableStateOf<String?>(null) }
     var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
     var reselected by remember { mutableStateOf<Map<MainTab, Int>>(emptyMap()) }
+    val density = LocalDensity.current
+    val dockAutoHide = remember(density) { DockAutoHide(with(density) { DOCK_HIDE_THRESHOLD.toPx() }) }
+    val animationsOff = rememberAnimationsOff()
+    val imeVisible = WindowInsets.isImeVisible
+    val dockProgress = remember { Animatable(0f) }
+    LaunchedEffect(selectedTab) { dockAutoHide.enabled = selectedTab != MainTab.CLIPS }
+    val dockShouldHide = dockAutoHide.hidden && !imeVisible
+    LaunchedEffect(dockShouldHide, animationsOff) {
+        val target = if (dockShouldHide) 1f else 0f
+        if (animationsOff) dockProgress.snapTo(target)
+        else dockProgress.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+    }
     var postsRefreshKey by rememberSaveable { mutableIntStateOf(0) }
 
     val deleteScheduledMsg = stringResource(R.string.delete_scheduled_toast)
@@ -368,7 +392,7 @@ private fun MainShellContent(
             label = "mainOverlayTransition"
         ) { currentOverlay ->
             if (currentOverlay == MainOverlay.NONE) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().nestedScroll(dockAutoHide)) {
                     // 4-Tab Root Shell
                     AnimatedContent(
                         targetState = selectedTab,
@@ -436,9 +460,14 @@ private fun MainShellContent(
                             modifier = Modifier.padding(horizontal = ZolieSpacing.lg)
                         )
                         ZolieDock(
+                            modifier = Modifier.graphicsLayer {
+                                translationY = dockProgress.value * (size.height + DOCK_HIDE_EXTRA.toPx())
+                                alpha = 1f - dockProgress.value
+                            },
                             selectedTab = selectedTab,
                             onSelectTab = { tab ->
                                 if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
+                                dockAutoHide.show()
                                 selectedTab = tab
                             },
                             onCreateClick = {
@@ -692,3 +721,6 @@ private fun MainShellContent(
         )
     }
 }
+
+private val DOCK_HIDE_THRESHOLD = 8.dp
+private val DOCK_HIDE_EXTRA = 24.dp

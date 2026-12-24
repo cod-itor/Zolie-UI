@@ -251,4 +251,7 @@
     <plurals name="feed_view_replies">
         <item quantity="other">មើលការឆ្លើយតប %1$d</item>
     </plurals>
+    <plurals name="feed_view_all_comments">
+        <item quantity="other">មើលមតិទាំង %1$d</item>
+    </plurals>
 </resources>

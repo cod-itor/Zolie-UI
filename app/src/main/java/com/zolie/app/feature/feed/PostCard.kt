@@ -120,16 +120,16 @@ fun PostCard(
 ) {
     val colors = ZolieTheme.colors
     val shape = RoundedCornerShape(ZolieRadius.xl)
+    val inset = Modifier.padding(horizontal = ZolieSpacing.md)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.surfaceDefault)
-            .border(1.dp, colors.borderSubtle, shape)
-            .padding(ZolieSpacing.md)
+            .padding(vertical = ZolieSpacing.md)
     ) {
-        if (post.isPinned && showPinned) PinnedBadge()
-        PostHeader(post, callbacks)
+        if (post.isPinned && showPinned) Box(inset) { PinnedBadge() }
+        Column(inset) { PostHeader(post, callbacks) }
         val media = post.media.filter { !it.url.isNullOrBlank() }
         val caption = post.caption.orEmpty().trim()
         if (media.isNotEmpty()) {
@@ -151,19 +151,33 @@ fun PostCard(
         }
         if (caption.isNotEmpty()) {
             Spacer(Modifier.height(ZolieSpacing.md))
-            if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
-            else Caption(caption, expanded, callbacks.onOpen)
+            Box(inset) {
+                if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
+                else Caption(caption, expanded, callbacks.onOpen)
+            }
         }
         post.sound?.takeIf { !it.audioUrl.isNullOrBlank() && media.isEmpty() }?.let {
             Spacer(Modifier.height(ZolieSpacing.md))
-            SoundRow(it)
+            Box(inset) { SoundRow(it) }
         }
         post.poll?.takeIf { it.options.isNotEmpty() }?.let {
             Spacer(Modifier.height(ZolieSpacing.md))
-            PollBlock(it, callbacks.onVote)
+            Box(inset) { PollBlock(it, callbacks.onVote) }
         }
         Spacer(Modifier.height(ZolieSpacing.sm))
-        PostActionRow(post, callbacks)
+        Box(inset) { PostActionRow(post, callbacks) }
+        if (post.commentCount > 0 && post.commentsEnabled) {
+            Text(
+                text = pluralStringResource(R.plurals.feed_view_all_comments, post.commentCount, post.commentCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = ZolieSpacing.md)
+                    .clip(RoundedCornerShape(ZolieRadius.sm))
+                    .clickable(role = Role.Button, onClick = callbacks.onComment)
+                    .padding(horizontal = ZolieSpacing.xs, vertical = 2.dp)
+            )
+        }
     }
 }
 
@@ -321,7 +335,6 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
-            .clip(RoundedCornerShape(18.dp))
             .background(ZolieTheme.colors.surfaceContainer)
     ) {
         HorizontalPager(state = pager, key = { media[it].id }, modifier = Modifier.fillMaxSize()) { page ->

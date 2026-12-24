@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting_morning_km" translatable="false">អរុណសួស្តី</string>
+    <string name="home_greeting_afternoon_km" translatable="false">ទិវាសួស្តី</string>
+    <string name="home_greeting_evening_km" translatable="false">សាយ័ណ្ហសួស្តី</string>
+    <string name="home_module_people">People you may know</string>
+    <string name="home_module_tags">Trending in Cambodia</string>
+    <string name="home_module_clips">Clips to watch</string>
+    <plurals name="home_tag_posts">
+        <item quantity="one">%1$d post</item>
+        <item quantity="other">%1$d posts</item>
+    </plurals>
+    <string name="home_caught_up_title">You\'re all caught up ✨</string>
+    <string name="home_caught_up_body">You\'ve seen everything new. Find more people to follow and your feed gets livelier.</string>
+    <string name="home_caught_up_action">Discover people</string>
+    <string name="home_find_friends">Find friends</string>
+</resources>

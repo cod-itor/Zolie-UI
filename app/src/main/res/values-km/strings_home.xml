@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_module_people">មនុស្សដែលអ្នកប្រហែលស្គាល់</string>
+    <string name="home_module_tags">ពេញនិយមនៅកម្ពុជា</string>
+    <string name="home_module_clips">ក្លីបគួរមើល</string>
+    <plurals name="home_tag_posts">
+        <item quantity="other">ការបង្ហោះ %1$d</item>
+    </plurals>
+    <string name="home_caught_up_title">អ្នកបានមើលទាំងអស់ហើយ ✨</string>
+    <string name="home_caught_up_body">អ្នកបានឃើញអ្វីៗថ្មីទាំងអស់ហើយ។ ស្វែងរកមនុស្សបន្ថែមដើម្បីតាមដាន ហើយព័ត៌មានរបស់អ្នកនឹងកាន់តែរស់រវើក។</string>
+    <string name="home_caught_up_action">ស្វែងរកមនុស្ស</string>
+    <string name="home_find_friends">រកមិត្ត</string>
+</resources>
