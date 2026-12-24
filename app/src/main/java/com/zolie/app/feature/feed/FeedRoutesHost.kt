@@ -1,6 +1,7 @@
 package com.zolie.app.feature.feed
 
 import androidx.activity.compose.BackHandler
+import com.zolie.app.core.network.ApiResult
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.togetherWith
@@ -117,6 +118,25 @@ private fun FeedRouteContent(entry: FeedEntry, env: FeedEnv) {
                     groups = route.userIds.map { id -> StoryGroup(key = id, userId = id) { env.stories.userStories(id) } },
                     startGroup = route.userIds.indexOf(route.startUserId),
                     startStoryId = route.storyId,
+                    repository = env.stories,
+                    realtime = env.realtime
+                )
+            }
+            StoryViewer(vm, env, close)
+        }
+        is FeedRoute.Highlights -> {
+            val vm = viewModel(key = "highlights") {
+                StoryViewerViewModel(
+                    groups = route.highlightIds.map { id ->
+                        StoryGroup(key = "highlight:$id", tracksSeen = false) {
+                            when (val result = env.stories.highlight(id)) {
+                                is ApiResult.Success -> ApiResult.Success(result.data.stories)
+                                is ApiResult.Failure -> result
+                            }
+                        }
+                    },
+                    startGroup = route.highlightIds.indexOf(route.startId).coerceAtLeast(0),
+                    startStoryId = null,
                     repository = env.stories,
                     realtime = env.realtime
                 )

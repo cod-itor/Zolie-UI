@@ -94,6 +94,7 @@ import com.zolie.app.feature.people.NewCollectionRow
 import com.zolie.app.feature.people.PagerErrorEffect
 import com.zolie.app.feature.people.PeopleRepository
 import com.zolie.app.feature.people.PeopleViewModel
+import com.zolie.app.feature.people.followFeedSync
 import com.zolie.app.feature.people.PillTabs
 import com.zolie.app.feature.people.ProfileContentRepository
 import com.zolie.app.feature.people.ProfileHeader
@@ -132,6 +133,13 @@ class MyProfileViewModel(
         private set
     var morePendingRequests by mutableStateOf(false)
         private set
+
+    private val stopSync = posts.followFeedSync { userId }
+
+    override fun onCleared() {
+        stopSync()
+        super.onCleared()
+    }
 
     init {
         posts.refresh()

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="highlight_new">ថ្មី</string>
+    <string name="highlight_untitled">ចំណុចពិសេស</string>
+    <string name="highlight_new_title">ចំណុចពិសេសថ្មី</string>
+    <string name="highlight_title_hint">ឈ្មោះចំណុចពិសេស</string>
+    <string name="highlight_pick_stories">ជ្រើសរើសរឿងពីបណ្ណសាររបស់អ្នក</string>
+    <string name="highlight_create">បន្ថែមចំណុចពិសេស</string>
+    <string name="highlight_rename">ប្តូរឈ្មោះ</string>
+    <string name="highlight_delete">លុបចំណុចពិសេស</string>
+    <string name="highlight_delete_title">លុបចំណុចពិសេសនេះ?</string>
+    <string name="highlight_delete_body">រឿងនៅតែមាននៅក្នុងបណ្ណសាររបស់អ្នក។</string>
+    <string name="highlight_save">រក្សាទុក</string>
+    <string name="highlight_cancel">បោះបង់</string>
+</resources>

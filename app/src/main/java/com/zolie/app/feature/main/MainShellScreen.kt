@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -67,6 +68,7 @@ import com.zolie.app.feature.feed.FeedEnv
 import com.zolie.app.feature.feed.FeedRoute
 import com.zolie.app.feature.feed.FeedRoutesHost
 import com.zolie.app.feature.feed.FeedSync
+import com.zolie.app.feature.feed.LocalFeedLinks
 import com.zolie.app.feature.feed.rememberFeedNavigator
 import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
@@ -84,6 +86,7 @@ import com.zolie.app.feature.settings.DeleteAccountScreen
 import com.zolie.app.feature.settings.PrivacyScreen
 import com.zolie.app.feature.settings.SettingsScreen
 import com.zolie.app.feature.sneh.SnehScreen
+import com.zolie.app.feature.stories.HighlightsRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -117,7 +120,13 @@ fun MainShellScreen(
     onLogOut: (rememberLogin: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) = ProvidePeopleHost(container, me) {
-    MainShellContent(container, account, me, themeMode, onNavigateToAuth, onLogOut, modifier)
+    val peopleHost = LocalPeopleHost.current
+    val onFeedLink = remember(peopleHost) {
+        { isTag: Boolean, name: String -> if (isTag) peopleHost.openHashtag(name) else peopleHost.openProfile(name) }
+    }
+    CompositionLocalProvider(LocalFeedLinks provides onFeedLink) {
+        MainShellContent(container, account, me, themeMode, onNavigateToAuth, onLogOut, modifier)
+    }
 }
 // END PEOPLE ROUTES
 
@@ -253,6 +262,15 @@ private fun MainShellContent(
     SideEffect {
         peopleHost.openChatAction = { profile -> openChat(userId = profile.id) }
         peopleHost.openPlaceAction = { place -> feedEnv.open(FeedRoute.Place(place.id)) }
+        peopleHost.highlightsContent = { userId, isMe ->
+            HighlightsRow(
+                container = container,
+                userId = userId,
+                isMe = isMe,
+                onOpen = { ids, start -> feedEnv.open(FeedRoute.Highlights(ids, start)) },
+                onShowMessage = ::showMessage
+            )
+        }
     }
 
     fun openPushDestination(destination: PushDestination) {
@@ -389,7 +407,10 @@ private fun MainShellContent(
                                         postsRefreshKey = postsRefreshKey,
                                         onRequireAuth = { showGuestPrompt = true },
                                         onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
-                                        onOpenSettings = { overlay = MainOverlay.SETTINGS }
+                                        onOpenSettings = { overlay = MainOverlay.SETTINGS },
+                                        highlights = {
+                                            if (me != null) peopleHost.highlightsContent?.invoke(me.id, true)
+                                        }
                                     )
                                 }
                             }
@@ -494,7 +515,8 @@ private fun MainShellContent(
                                         onOpenAccount = { overlay = MainOverlay.ACCOUNT },
                                         onOpenPrivacy = { overlay = MainOverlay.PRIVACY },
                                         onLogOut = onLogOut,
-                                        onShowMessage = ::showMessage
+                                        onShowMessage = ::showMessage,
+                                        onOpenSneh = { openTab(MainTab.SNEH) }
                                     )
                                 }
                             }

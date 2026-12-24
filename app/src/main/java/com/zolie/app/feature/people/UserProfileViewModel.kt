@@ -13,6 +13,8 @@ import com.zolie.app.core.network.dto.ProfileDto
 import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
+import com.zolie.app.feature.feed.FeedChange
+import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.core.ui.OptimisticToggles
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.dataOrNull
@@ -38,6 +40,12 @@ class UserProfileViewModel(
 
     private val toggles = OptimisticToggles<String>(viewModelScope)
     private var loadJob: Job? = null
+    private val stopSync = posts.followFeedSync { state.dataOrNull()?.id }
+
+    override fun onCleared() {
+        stopSync()
+        super.onCleared()
+    }
 
     init {
         load()
@@ -150,3 +158,13 @@ internal inline fun <T> ApiResult<T>.alsoSuccess(block: (T) -> Unit): ApiResult<
     if (this is ApiResult.Success) block(data)
     return this
 }
+
+internal fun CursorPager<PostDto, String>.followFeedSync(ownerId: () -> String?): () -> Unit =
+    FeedSync.shared.register { change ->
+        when (change) {
+            is FeedChange.Created -> if (change.post.author.id == ownerId()) prepend(change.post)
+            is FeedChange.Updated -> replace(change.postId, change.transform)
+            is FeedChange.Removed -> remove(change.postId)
+            else -> Unit
+        }
+    }

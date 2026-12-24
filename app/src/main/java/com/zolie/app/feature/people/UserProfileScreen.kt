@@ -161,7 +161,8 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
             ProfileHeader(
                 data = profile.toHeader(followStatus),
                 onFollowers = if (visible) ({ host.openFollows(profile.id, profile.username, false) }) else null,
-                onFollowing = if (visible) ({ host.openFollows(profile.id, profile.username, true) }) else null
+                onFollowing = if (visible) ({ host.openFollows(profile.id, profile.username, true) }) else null,
+                highlights = { if (visible) host.highlightsContent?.invoke(profile.id, profile.isMe) }
             ) {
                 if (profile.isMe) {
                     ZolieButton(

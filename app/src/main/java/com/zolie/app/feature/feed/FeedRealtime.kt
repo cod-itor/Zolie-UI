@@ -24,12 +24,14 @@ interface FeedRealtime {
     }
 }
 
+private const val WATCH_OWNER = "feed"
+
 class ClientFeedRealtime(private val client: RealtimeClient) : FeedRealtime {
     override val events: Flow<RealtimeEvent> = client.events
     override val connected: Flow<Boolean> =
         client.state.map { it == RealtimeConnectionState.CONNECTED }.distinctUntilChanged()
 
-    override fun watchPosts(ids: List<String>): Boolean = client.watch(posts = ids, reels = emptyList())
+    override fun watchPosts(ids: List<String>): Boolean = client.watches.set(WATCH_OWNER, posts = ids)
 }
 
 /** Every watch message replaces the last one, so all open screens share one set. */

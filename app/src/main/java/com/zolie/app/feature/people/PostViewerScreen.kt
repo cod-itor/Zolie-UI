@@ -198,7 +198,8 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
     if (showComments && post != null) {
         ContentCommentsSheet(
             targetId = id, isClip = false, commentsEnabled = post.commentsEnabled, container = container,
-            onCountChange = viewModel::changeCommentCount, onDismiss = { showComments = false }
+            onCountChange = viewModel::changeCommentCount, onDismiss = { showComments = false },
+            ownsContent = post.isMine
         )
     }
     if (confirmDelete) {

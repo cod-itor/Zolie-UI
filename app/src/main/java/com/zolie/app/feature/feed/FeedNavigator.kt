@@ -30,13 +30,16 @@ sealed interface FeedRoute {
     data class Stories(val userIds: List<String>, val startUserId: String, val storyId: String? = null) : FeedRoute
 
     @Serializable
+    data class Highlights(val highlightIds: List<String>, val startId: String) : FeedRoute
+
+    @Serializable
     data object CreateStory : FeedRoute
 
     @Serializable
     data object StoryArchive : FeedRoute
 
     val needsAccount: Boolean get() = this is EventForm || this is CreateStory || this is StoryArchive || this is Stories
-    val isModal: Boolean get() = this is EventForm || this is CreateStory || this is Stories
+    val isModal: Boolean get() = this is EventForm || this is CreateStory || this is Stories || this is Highlights
 }
 
 @Serializable

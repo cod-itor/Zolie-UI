@@ -247,7 +247,7 @@ private fun Caption(text: String, expanded: Boolean, onOpen: (() -> Unit)?) {
     var overflows by remember(text) { mutableStateOf(false) }
     Column(Modifier.animateContentSize()) {
         Text(
-            text = text,
+            text = linkedText(text),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary,
             maxLines = if (open) Int.MAX_VALUE else 6,

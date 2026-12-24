@@ -1,5 +1,14 @@
 package com.zolie.app.feature.feed
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -76,6 +85,34 @@ fun FeedSheet(snackbar: SnackbarHostState?, onDismiss: () -> Unit, content: @Com
                     hostState = snackbar,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(ZolieSpacing.lg)
                 )
+            }
+        }
+    }
+}
+
+val LocalFeedLinks = staticCompositionLocalOf<((isTag: Boolean, name: String) -> Unit)?> { null }
+
+private val FEED_LINKS = Regex("""(?<![\p{L}\p{N}_])([#@])([\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.]*[\p{L}\p{M}\p{N}_])?)""")
+
+@Composable
+fun linkedText(text: String): AnnotatedString {
+    val onLink = LocalFeedLinks.current
+    val linkColor = ZolieTheme.colors.textLink
+    return remember(text, onLink, linkColor) {
+        if (onLink == null) {
+            AnnotatedString(text)
+        } else {
+            buildAnnotatedString {
+                var index = 0
+                FEED_LINKS.findAll(text).forEach { match ->
+                    append(text, index, match.range.first)
+                    val isTag = match.groupValues[1] == "#"
+                    val name = match.groupValues[2]
+                    val style = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.SemiBold))
+                    withLink(LinkAnnotation.Clickable(match.value, style) { onLink(isTag, name) }) { append(match.value) }
+                    index = match.range.last + 1
+                }
+                append(text, index, text.length)
             }
         }
     }

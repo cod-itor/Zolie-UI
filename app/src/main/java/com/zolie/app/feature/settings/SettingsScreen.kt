@@ -86,7 +86,8 @@ fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onLogOut: (rememberLogin: Boolean) -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenSneh: (() -> Unit)? = null
 ) {
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
@@ -263,12 +264,12 @@ fun SettingsScreen(
             // Sneh Section
             SettingsSectionHeader(stringResource(R.string.settings_section_sneh))
             SettingsCardGroup {
-                val snehBadge = if (me.dating.eligible) comingSoonMsg else stringResource(R.string.sneh_under18_badge)
+                val under18 = stringResource(R.string.sneh_under18_badge)
                 SettingsNavRow(
                     icon = Icons.Outlined.FavoriteBorder,
                     title = stringResource(R.string.settings_sneh_profile),
-                    valueText = snehBadge,
-                    onClick = { onShowMessage(snehBadge) }
+                    valueText = if (me.dating.eligible) null else under18,
+                    onClick = { if (me.dating.eligible && onOpenSneh != null) onOpenSneh() else onShowMessage(under18) }
                 )
             }
 

@@ -110,6 +110,8 @@ class RealtimeClient(
     fun markDelivered(conversationId: String, lastMessageId: String?): Boolean =
         send(RealtimeDestinations.delivered(conversationId), json.encodeToString(DeliveredRequest.serializer(), DeliveredRequest(lastMessageId)))
 
+    val watches = RealtimeWatchRegistry { posts, reels -> watch(posts, reels) }
+
     fun watch(posts: List<String>, reels: List<String>): Boolean =
         send(RealtimeDestinations.WATCH, json.encodeToString(WatchRequest.serializer(), WatchRequest(posts, reels)))
 
@@ -221,6 +223,7 @@ class RealtimeClient(
                         )
                         webSocket.send(StompCodec.encode(subscribe))
                     }
+                    watches.resend()
                     startHeartbeat(webSocket, negotiatedHeartbeat(frame.header("heart-beat")))
                 }
                 StompFrame.MESSAGE -> {

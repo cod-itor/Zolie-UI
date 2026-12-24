@@ -149,7 +149,7 @@ fun ClipsScreen(
             signedIn = myId != null,
             firstClipId = firstClipId,
             events = container.realtime.events,
-            watchClip = { container.realtime.watch(emptyList(), listOf(it)) }
+            watchClip = { container.realtime.watches.set("clips-$firstClipId", reels = listOf(it)) }
         )
     }
     MessageEffect(viewModel)
@@ -162,6 +162,9 @@ fun ClipsScreen(
             started = false
             viewModel.flushViews()
         }
+    }
+    DisposableEffect(viewModel) {
+        onDispose { container.realtime.watches.clear("clips-$firstClipId") }
     }
     val covered = onBack == null && host.isCoveringShell()
 
@@ -336,7 +339,8 @@ private fun ClipPager(
     clips.items.firstOrNull { it.id == commentsFor }?.let { clip ->
         ContentCommentsSheet(
             targetId = clip.id, isClip = true, commentsEnabled = clip.commentsEnabled, container = container,
-            onCountChange = { viewModel.changeCommentCount(clip.id, it) }, onDismiss = { commentsFor = null }
+            onCountChange = { viewModel.changeCommentCount(clip.id, it) }, onDismiss = { commentsFor = null },
+            ownsContent = clip.author.id == host.me?.id
         )
     }
     clips.items.firstOrNull { it.id == menuFor }?.let { clip ->

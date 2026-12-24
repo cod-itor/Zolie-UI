@@ -6,7 +6,6 @@ import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.FirebaseAuthGateway
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
-import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.network.NetworkClient
 import com.zolie.app.core.network.SessionEventBus
 import com.zolie.app.core.network.api.AccountApi
@@ -91,9 +90,6 @@ class AppContainer(context: Context) {
         tokenProvider = authGateway,
         json = json
     )
-
-    // DEMO: replaced by the last area to finish (deletes DemoContentStore)
-    val demoStore: DemoContentStore = DemoContentStore(appContext.packageName)
 
     val authRepository: AuthRepository = AuthRepository(
         authGateway = authGateway,

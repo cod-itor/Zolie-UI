@@ -171,7 +171,8 @@ fun ContentCommentsSheet(
     commentsEnabled: Boolean,
     container: AppContainer,
     onCountChange: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    ownsContent: Boolean = false
 ) {
     val host = LocalPeopleHost.current
     val colors = ZolieTheme.colors
@@ -218,7 +219,8 @@ fun ContentCommentsSheet(
                                     viewModel.toggleLike(comment)
                                 }
                             },
-                            onDelete = { viewModel.delete(comment) }
+                            onDelete = { viewModel.delete(comment) },
+                            canDelete = comment.isMine || ownsContent
                         )
                     }
                     item(key = "more") { LoadingMoreFooter(viewModel.comments.isLoadingMore) }
@@ -286,7 +288,8 @@ private fun CommentRow(
     onAuthor: () -> Unit,
     onLike: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canDelete: Boolean = comment.isMine
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -321,7 +324,7 @@ private fun CommentRow(
                 )
             }
         }
-        if (comment.isMine) {
+        if (canDelete) {
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Outlined.DeleteOutline,

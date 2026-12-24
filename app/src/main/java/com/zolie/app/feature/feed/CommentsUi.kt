@@ -189,7 +189,7 @@ private fun HiddenCommentRow(comment: CommentDto, ui: CommentsUi, modifier: Modi
         Spacer(Modifier.width(ZolieSpacing.md))
         Column(Modifier.weight(1f)) {
             DisplayName(comment.author)
-            Text(comment.text, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+            Text(linkedText(comment.text), style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
             Row {
                 TextButton(onClick = { ui.viewModel.approve(comment) }) {
                     Text(stringResource(R.string.feed_approve), color = colors.brandPrimary)
@@ -283,7 +283,7 @@ private fun CommentRow(comment: CommentDto, ui: CommentsUi) {
                     )
                 }
             }
-            Text(comment.text, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+            Text(linkedText(comment.text), style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (comment.isSending) stringResource(R.string.feed_sending)

@@ -4,6 +4,9 @@ import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.api.StoriesApi
 import com.zolie.app.core.network.dto.CreateStoryRequestDto
 import com.zolie.app.core.network.dto.CursorPageDto
+import com.zolie.app.core.network.dto.HighlightDetailDto
+import com.zolie.app.core.network.dto.HighlightDto
+import com.zolie.app.core.network.dto.HighlightRequestDto
 import com.zolie.app.core.network.dto.MessageDto
 import com.zolie.app.core.network.dto.ReactionRequestDto
 import com.zolie.app.core.network.dto.StickerAnswerRequestDto
@@ -54,4 +57,16 @@ class StoriesRepository(private val api: StoriesApi, private val json: Json) {
 
     suspend fun archive(cursor: String?): ApiResult<CursorPageDto<StoryDto>> =
         safeApiCall(json) { api.listArchive(cursor, 30) }
+
+    suspend fun highlights(userId: String): ApiResult<List<HighlightDto>> = safeApiCall(json) { api.listUserHighlights(userId) }
+
+    suspend fun highlight(id: String): ApiResult<HighlightDetailDto> = safeApiCall(json) { api.getHighlight(id) }
+
+    suspend fun createHighlight(title: String, storyIds: List<String>): ApiResult<HighlightDto> =
+        safeApiCall(json) { api.createHighlight(HighlightRequestDto(title = title.trim(), coverStoryId = storyIds.firstOrNull(), storyIds = storyIds)) }
+
+    suspend fun renameHighlight(id: String, title: String): ApiResult<HighlightDto> =
+        safeApiCall(json) { api.updateHighlight(id, HighlightRequestDto(title = title.trim())) }
+
+    suspend fun deleteHighlight(id: String): ApiResult<Unit> = safeEmptyApiCall(json) { api.deleteHighlight(id) }
 }
