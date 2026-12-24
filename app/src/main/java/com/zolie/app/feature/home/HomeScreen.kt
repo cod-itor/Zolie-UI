@@ -135,6 +135,7 @@ import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.rememberPostUi
 import com.zolie.app.feature.stories.StoryRingsViewModel
 import com.zolie.app.feature.stories.StoryStrip
+import com.zolie.app.feature.today.TodayHeaderButton
 import java.util.Calendar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -482,6 +483,7 @@ private fun SignedInHomeHeader(
                 modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                TodayHeaderButton() // CAMBODIA TODAY
                 if (showSearch) {
                     ZolieHeaderIconButton(
                         icon = Icons.Outlined.Search,
@@ -589,6 +591,7 @@ private fun GuestHomeHeader(
             color = colors.brandPrimary,
             modifier = Modifier.weight(1f)
         )
+        TodayHeaderButton() // CAMBODIA TODAY
         ZolieHeaderIconButton(
             icon = Icons.Outlined.Search,
             onClick = onSearchClick,

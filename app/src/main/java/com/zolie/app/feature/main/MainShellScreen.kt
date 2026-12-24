@@ -112,6 +112,8 @@ import com.zolie.app.feature.settings.PrivacyScreen
 import com.zolie.app.feature.settings.SettingsScreen
 import com.zolie.app.feature.sneh.SnehScreen
 import com.zolie.app.feature.stories.HighlightsRow
+import com.zolie.app.feature.today.TodayIntroGate
+import com.zolie.app.feature.today.TodayPager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -374,6 +376,7 @@ private fun MainShellContent(
     // END CHAT ROUTES
 
     LaunchedEffect(me != null) {
+        if (me != null) TodayIntroGate.awaitClosed() // CAMBODIA TODAY: one question at a time
         if (me != null &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -474,6 +477,15 @@ private fun MainShellContent(
                             tabStateHolder.SaveableStateProvider(tab.name) {
                                 when (tab) {
                                     MainTab.HOME -> {
+                                        // CAMBODIA TODAY: Home with the panel one swipe to its right (not re-indented, to keep merges easy)
+                                        TodayPager(
+                                            container = container,
+                                            signedIn = me != null,
+                                            homeTaps = reselected[MainTab.HOME] ?: 0,
+                                            covered = peopleHost.isCoveringShell() || feedNavigator.current != null,
+                                            onOpened = dockAutoHide::show,
+                                            onShowMessage = ::showMessage
+                                        ) { homeTaps ->
                                         HomeScreen(
                                             env = feedEnv,
                                             onLogInClick = { onNavigateToAuth(AuthRoutes.LOGIN) },
@@ -486,12 +498,14 @@ private fun MainShellContent(
                                             hasUnreadMessages = chatUnread > 0,
                                         unreadMessages = chatUnread,
                                             hasUnreadActivity = notificationUnread > 0,
-                                            scrollToTopKey = reselected[MainTab.HOME] ?: 0,
+                                            scrollToTopKey = homeTaps,
                                             showSearchIcon = DockRules.headerShows(DockItem.EXPLORE, dockItems),
                                             showMessagesIcon = DockRules.headerShows(DockItem.MESSAGES, dockItems),
                                             showActivityIcon = DockRules.headerShows(DockItem.NOTIFICATIONS, dockItems),
                                             greetingAllowed = feedNavigator.current == null && !peopleHost.isCoveringShell()
                                         )
+                                        }
+                                        // END CAMBODIA TODAY
                                     }
 
                                     MainTab.CLIPS -> {

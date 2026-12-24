@@ -105,6 +105,7 @@ import com.zolie.app.core.ui.rememberPopScale
 import com.zolie.app.feature.home.RelativeTimeFormatter
 import com.zolie.app.feature.media.previewUrl
 import com.zolie.app.feature.media.videoLength
+import com.zolie.app.feature.today.LocalOpenToday
 
 data class PostCardCallbacks(
     val onQuickReact: () -> Unit,
@@ -436,7 +437,13 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
             .aspectRatio(ratio)
             .background(ZolieTheme.colors.surfaceContainer)
     ) {
-        HorizontalPager(state = pager, key = { media[it].id }, modifier = Modifier.fillMaxSize()) { page ->
+        HorizontalPager(
+            state = pager,
+            key = { media[it].id },
+            // CAMBODIA TODAY: where the panel is on, a single photo leaves sideways swipes to it
+            userScrollEnabled = media.size > 1 || LocalOpenToday.current == null,
+            modifier = Modifier.fillMaxSize()
+        ) { page ->
             val item = media[page]
             if (item.kind == "video") {
                 PostVideo(item, active = pager.settledPage == page)
