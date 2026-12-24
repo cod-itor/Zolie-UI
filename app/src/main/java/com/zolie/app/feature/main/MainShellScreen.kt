@@ -48,13 +48,16 @@ import com.zolie.app.core.ui.ScopedViewModelOwner
 import com.zolie.app.feature.auth.AuthRoutes
 import com.zolie.app.feature.auth.EmailVerificationScreen
 import com.zolie.app.feature.auth.GuestPromptSheet
-import com.zolie.app.feature.clips.ClipsPlaceholderScreen
+import com.zolie.app.feature.clips.ClipsScreen
+import com.zolie.app.feature.explore.SearchScreen
 import com.zolie.app.feature.home.ActivityScreen
 import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
 import com.zolie.app.feature.home.MessagesScreen
-import com.zolie.app.feature.home.SearchScreen
 import com.zolie.app.feature.home.StoryViewerOverlay
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.PeopleNavHost
+import com.zolie.app.feature.people.ProvidePeopleHost
 import com.zolie.app.feature.profile.EditProfileScreen
 import com.zolie.app.feature.profile.ProfileScreen
 import com.zolie.app.feature.settings.AccountScreen
@@ -80,6 +83,7 @@ private enum class MainOverlay(val depth: Int, val allowGuest: Boolean = false) 
     VERIFY_EMAIL(3)
 }
 
+// PEOPLE ROUTES: every screen in the shell can call LocalPeopleHost.current (open a profile, clip, hashtag…)
 @Composable
 fun MainShellScreen(
     container: AppContainer,
@@ -89,7 +93,22 @@ fun MainShellScreen(
     onNavigateToAuth: (String) -> Unit,
     onLogOut: (rememberLogin: Boolean) -> Unit,
     modifier: Modifier = Modifier
+) = ProvidePeopleHost(container, me) {
+    MainShellContent(container, account, me, themeMode, onNavigateToAuth, onLogOut, modifier)
+}
+// END PEOPLE ROUTES
+
+@Composable
+private fun MainShellContent(
+    container: AppContainer,
+    account: FirebaseAuthAccount?,
+    me: MeDto?,
+    themeMode: ThemeMode,
+    onNavigateToAuth: (String) -> Unit,
+    onLogOut: (rememberLogin: Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val peopleHost = LocalPeopleHost.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     // DEMO: replaced by the last area to finish (removes the demoStore wiring)
@@ -126,11 +145,11 @@ fun MainShellScreen(
         when (destination) {
             is PushDestination.Conversation,
             is PushDestination.Activity,
-            is PushDestination.Reel,
             PushDestination.Home -> {
                 overlay = MainOverlay.NONE
                 selectedTab = MainTab.HOME
             }
+            is PushDestination.Reel -> peopleHost.openClip(destination.reelId)
         }
     }
 
@@ -243,14 +262,7 @@ fun MainShellScreen(
                                 }
 
                                 MainTab.CLIPS -> {
-                                    ClipsPlaceholderScreen(
-                                        me = me,
-                                        feedRepository = container.feedRepository,
-                                        demoStore = container.demoStore,
-                                        onRequireAuth = { showGuestPrompt = true },
-                                        onOpenSearch = { overlay = MainOverlay.SEARCH },
-                                        onShowMessage = ::showMessage
-                                    )
+                                    ClipsScreen(container = container, onOpenSearch = { overlay = MainOverlay.SEARCH })
                                 }
 
                                 MainTab.SNEH -> {
@@ -269,15 +281,11 @@ fun MainShellScreen(
                                 MainTab.ME -> {
                                     ProfileScreen(
                                         me = me,
-                                        authRepository = container.authRepository,
-                                        feedRepository = container.feedRepository,
-                                        demoStore = container.demoStore,
-                                        sessionManager = container.sessionManager,
+                                        container = container,
                                         postsRefreshKey = postsRefreshKey,
                                         onRequireAuth = { showGuestPrompt = true },
                                         onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
-                                        onOpenSettings = { overlay = MainOverlay.SETTINGS },
-                                        onShowMessage = ::showMessage
+                                        onOpenSettings = { overlay = MainOverlay.SETTINGS }
                                     )
                                 }
                             }
@@ -309,14 +317,7 @@ fun MainShellScreen(
                     ScopedViewModelOwner {
                         when (currentOverlay) {
                             MainOverlay.SEARCH -> {
-                                SearchScreen(
-                                    feedRepository = container.feedRepository,
-                                    profileRepository = container.profileRepository,
-                                    demoStore = container.demoStore,
-                                    isGuest = me == null,
-                                    onRequireAuth = { showGuestPrompt = true },
-                                    onBack = { overlay = MainOverlay.NONE }
-                                )
+                                SearchScreen(container = container, onBack = { overlay = MainOverlay.NONE })
                             }
 
                             MainOverlay.MESSAGES -> {
@@ -479,6 +480,21 @@ fun MainShellScreen(
                 }
             }
         }
+
+        // PEOPLE ROUTES: this area's screens, on top of the shell and its overlays
+        PeopleNavHost(
+            container = container,
+            snackbarHostState = snackbarHostState,
+            onRequireAuth = { showGuestPrompt = true },
+            onShowMessage = ::showMessage,
+            onEditProfile = {
+                peopleHost.closeAll()
+                overlay = MainOverlay.EDIT_PROFILE
+            },
+            onLogOut = onLogOut,
+            onLogOutToLogin = { onNavigateToAuth(AuthRoutes.LOGIN) }
+        )
+        // END PEOPLE ROUTES
 
         val storyIdx = openStoryIndex
         if (storyIdx != null) {

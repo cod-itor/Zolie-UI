@@ -1,46 +1,46 @@
 package com.zolie.app.feature.profile
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.GridOn
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,62 +52,162 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
-import com.zolie.app.core.auth.AuthRepository
-import com.zolie.app.core.auth.SessionManager
-import com.zolie.app.core.demo.DemoContentStore
 import com.zolie.app.core.designsystem.components.DeletionPendingCard
-import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
-import com.zolie.app.core.designsystem.theme.KantumruyProFontFamily
-import com.zolie.app.core.designsystem.theme.Purple200
-import com.zolie.app.core.designsystem.theme.Purple900
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.dto.CollectionDto
 import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.network.dto.NotificationTypeValues
 import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.network.dto.ReelDto
+import com.zolie.app.core.network.dto.SavedItemDto
+import com.zolie.app.core.network.dto.SavedTypeValues
 import com.zolie.app.core.network.resolveMessage
-import com.zolie.app.core.preferences.AppLocale
-import com.zolie.app.core.preferences.LocaleController
-import com.zolie.app.feature.home.CommentsSheet
-import com.zolie.app.feature.home.FeedRepository
-import com.zolie.app.feature.home.HomePostCard
+import com.zolie.app.core.realtime.RealtimeEvent
+import com.zolie.app.core.ui.CursorPager
+import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.toUiState
+import com.zolie.app.feature.people.AddToCollectionSheet
+import com.zolie.app.feature.people.CollectionNameDialog
+import com.zolie.app.feature.people.CollectionRow
+import com.zolie.app.feature.people.InlineError
+import com.zolie.app.feature.people.LoadMoreEffect
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.MediaTile
+import com.zolie.app.feature.people.MessageEffect
+import com.zolie.app.feature.people.NewCollectionRow
+import com.zolie.app.feature.people.PagerErrorEffect
+import com.zolie.app.feature.people.PeopleRepository
+import com.zolie.app.feature.people.PeopleViewModel
+import com.zolie.app.feature.people.PillTabs
+import com.zolie.app.feature.people.ProfileContentRepository
+import com.zolie.app.feature.people.ProfileHeader
+import com.zolie.app.feature.people.UserRowsSkeleton
+import com.zolie.app.feature.people.emptySpec
+import com.zolie.app.feature.people.fullWidthItem
+import com.zolie.app.feature.people.isCoveringShell
+import com.zolie.app.feature.people.key
+import com.zolie.app.feature.people.mediaGrid
+import com.zolie.app.feature.people.peopleRepository
+import com.zolie.app.feature.people.profileContentRepository
+import com.zolie.app.feature.people.shareText
+import com.zolie.app.feature.people.toHeader
+import com.zolie.app.feature.people.toTile
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+enum class MyProfileTab { POSTS, CLIPS, SAVED, COLLECTIONS }
+
+class MyProfileViewModel(
+    private val userId: String,
+    private val content: ProfileContentRepository,
+    private val people: PeopleRepository,
+    events: Flow<RealtimeEvent>
+) : PeopleViewModel() {
+    val posts = CursorPager<PostDto, String>(viewModelScope, { it.id }) { content.posts(userId, it) }
+    val clips = CursorPager<ReelDto, String>(viewModelScope, { it.id }) { content.clips(userId, it) }
+    val savedPosts = CursorPager<SavedItemDto, String>(viewModelScope, { it.key() }) { content.saved(SavedTypeValues.POST, it) }
+    val savedClips = CursorPager<SavedItemDto, String>(viewModelScope, { it.key() }) { content.saved(SavedTypeValues.REEL, it) }
+    var collections by mutableStateOf<UiState<List<CollectionDto>>>(UiState.Loading)
+        private set
+
+    /** People waiting for an answer: the number on the first page, and whether there are more. */
+    var pendingRequests by mutableStateOf(0)
+        private set
+    var morePendingRequests by mutableStateOf(false)
+        private set
+
+    init {
+        posts.refresh()
+        clips.refresh()
+        viewModelScope.launch {
+            events.filterIsInstance<RealtimeEvent.Notification>().collect {
+                if (it.notification.type == NotificationTypeValues.FOLLOW_REQUEST) loadRequests()
+            }
+        }
+    }
+
+    fun refresh(tab: MyProfileTab) {
+        when (tab) {
+            MyProfileTab.POSTS -> posts.refresh()
+            MyProfileTab.CLIPS -> clips.refresh()
+            MyProfileTab.SAVED -> {
+                savedPosts.refresh()
+                savedClips.refresh()
+            }
+            MyProfileTab.COLLECTIONS -> loadCollections()
+        }
+    }
+
+    fun loadRequests() {
+        viewModelScope.launch {
+            when (val result = people.followRequests(null)) {
+                is ApiResult.Success -> {
+                    pendingRequests = result.data.items.size
+                    morePendingRequests = result.data.nextCursor != null
+                }
+                is ApiResult.Failure -> showError(result.error)
+            }
+        }
+    }
+
+    fun loadCollections() {
+        viewModelScope.launch {
+            when (val result = content.collections()) {
+                is ApiResult.Success -> collections = result.data.toUiState()
+                is ApiResult.Failure ->
+                    if (collections is UiState.Content) showError(result.error) else collections = UiState.Error(result.error)
+            }
+        }
+    }
+
+    fun createCollection(name: String) {
+        viewModelScope.launch {
+            when (val result = content.createCollection(name)) {
+                is ApiResult.Success -> {
+                    val current = (collections as? UiState.Content)?.data.orEmpty()
+                    collections = (listOf(result.data) + current).toUiState()
+                }
+                is ApiResult.Failure -> showError(result.error)
+            }
+        }
+    }
+
+    fun onAddedToCollection() {
+        showText(R.string.people_added_to_collection)
+        loadCollections()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     me: MeDto?,
-    authRepository: AuthRepository,
-    feedRepository: FeedRepository,
-    // DEMO: replaced by People+Clips+Explore
-    demoStore: DemoContentStore,
-    sessionManager: SessionManager,
+    container: AppContainer,
     postsRefreshKey: Int,
     onRequireAuth: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
-    onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    highlights: @Composable () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val isKhmer = LocaleController.current() == AppLocale.KHMER
-
     if (me == null) {
         ZolieEmptyState(
             icon = Icons.Outlined.PersonOutline,
@@ -115,607 +215,304 @@ fun ProfileScreen(
             subtitle = stringResource(R.string.me_guest_body),
             actionLabel = stringResource(R.string.welcome_log_in),
             onAction = onRequireAuth,
-            modifier = modifier
-                .background(colors.surfaceBackground)
-                .padding(bottom = 110.dp)
+            modifier = modifier.background(colors.surfaceBackground).padding(bottom = 110.dp)
         )
         return
     }
 
-    val demoState by demoStore.state.collectAsStateWithLifecycle()
-    var cancellingDeletion by rememberSaveable { mutableStateOf(false) }
-    var myPosts by remember(me.id) { mutableStateOf<List<PostDto>>(emptyList()) }
-    var savedApiPosts by remember(me.id) { mutableStateOf<List<PostDto>>(emptyList()) }
-    var showSavedSheet by rememberSaveable { mutableStateOf(false) }
-    var commentTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val host = LocalPeopleHost.current
+    val context = LocalContext.current
+    val contentRepository = remember(container) { container.profileContentRepository() }
+    val viewModel = viewModel(key = "my-profile-${me.id}") {
+        MyProfileViewModel(me.id, contentRepository, container.peopleRepository(), container.realtime.events)
+    }
+    MessageEffect(viewModel)
+    PagerErrorEffect(viewModel.posts)
+    PagerErrorEffect(viewModel.clips)
+    PagerErrorEffect(viewModel.savedPosts)
+    PagerErrorEffect(viewModel.savedClips)
 
-    val shareTemplate = stringResource(R.string.profile_share_text, me.username)
-    val deletionCancelledMsg = stringResource(R.string.profile_deletion_cancelled)
-    val postDeletedMsg = stringResource(R.string.post_deleted_toast)
+    var tab by rememberSaveable { mutableStateOf(MyProfileTab.POSTS) }
+    var savedClips by rememberSaveable { mutableStateOf(false) }
+    var newCollection by rememberSaveable { mutableStateOf(false) }
+    var addTile by remember { mutableStateOf<MediaTile?>(null) }
+    var seenRefreshKey by rememberSaveable { mutableStateOf(postsRefreshKey) }
 
-    LaunchedEffect(me.id, postsRefreshKey) {
-        when (val res = feedRepository.listUserPosts(me.id)) {
-            is ApiResult.Success -> myPosts = res.data.items
-            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
+    LaunchedEffect(postsRefreshKey) {
+        if (postsRefreshKey != seenRefreshKey) {
+            seenRefreshKey = postsRefreshKey
+            viewModel.posts.refresh()
         }
     }
-
-    LaunchedEffect(showSavedSheet) {
-        if (showSavedSheet) {
-            when (val res = feedRepository.listSaved()) {
-                is ApiResult.Success -> savedApiPosts = res.data.items.mapNotNull { it.post }
-                is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-            }
-        }
+    // Saved items, collections and requests change on other screens, so read them again when we come back.
+    val covered = host.isCoveringShell()
+    LaunchedEffect(tab, covered) {
+        if (!covered && (tab == MyProfileTab.SAVED || tab == MyProfileTab.COLLECTIONS)) viewModel.refresh(tab)
     }
+    LaunchedEffect(covered) { if (!covered) viewModel.loadRequests() }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.surfaceBackground)
-            .statusBarsPadding()
-    ) {
-        // Profile Top Header
+    val pager: CursorPager<*, *>? = when (tab) {
+        MyProfileTab.POSTS -> viewModel.posts
+        MyProfileTab.CLIPS -> viewModel.clips
+        MyProfileTab.SAVED -> if (savedClips) viewModel.savedClips else viewModel.savedPosts
+        MyProfileTab.COLLECTIONS -> null
+    }
+    val gridState = rememberLazyGridState()
+    if (pager != null) LoadMoreEffect(gridState, pager)
+
+    val noPosts = emptySpec(Icons.Outlined.GridOn, R.string.profile_new_title, R.string.profile_new_body)
+    val noClips = EmptySpec(
+        icon = Icons.Outlined.VideoLibrary,
+        title = stringResource(R.string.people_my_no_clips_title),
+        subtitle = stringResource(R.string.people_my_no_clips_body),
+        actionLabel = stringResource(R.string.people_clip_new),
+        onAction = { host.openClipUpload() }
+    )
+    val noSaved = emptySpec(Icons.Outlined.BookmarkBorder, R.string.people_saved_empty_title, R.string.people_saved_empty_body)
+    val shareMessage = stringResource(R.string.profile_share_text, me.username)
+
+    Column(modifier.fillMaxSize().background(colors.surfaceBackground).statusBarsPadding()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(start = ZolieSpacing.lg, end = ZolieSpacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = me.username,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                me.username, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { showSavedSheet = true }) {
-                Icon(
-                    imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = stringResource(R.string.a11y_saved_posts),
-                    tint = colors.iconDefault
-                )
+            IconButton(onClick = host::openSuggested) {
+                Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.people_suggested_title), tint = colors.iconDefault)
             }
             IconButton(onClick = onOpenSettings) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.settings_title),
-                    tint = colors.iconDefault
-                )
+                Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = colors.iconDefault)
             }
         }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 120.dp)
+        PullToRefreshBox(
+            isRefreshing = pager?.isRefreshing == true,
+            onRefresh = { viewModel.refresh(tab) },
+            modifier = Modifier.weight(1f)
         ) {
-            // Cover Banner + Overlapping Avatar & Actions
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(132.dp)
-                        .background(if (colors.isDark) Purple900 else Purple200)
-                ) {
-                    if (!me.coverUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = me.coverUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ZolieSpacing.lg)
-                        .padding(top = 88.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(92.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceBackground)
-                            .padding(4.dp)
-                    ) {
-                        UserAvatarCircle(
-                            avatarUrl = me.avatarUrl,
-                            displayName = me.displayName,
-                            size = 84.dp
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    ZolieButton(
-                        text = stringResource(R.string.profile_edit),
-                        onClick = onEditProfile,
-                        style = ZolieButtonStyle.Tonal,
-                        size = ZolieButtonSize.Small,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceContainer)
-                            .clickable {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, shareTemplate)
-                                }
-                                context.startActivity(Intent.createChooser(intent, null))
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Share,
-                            contentDescription = stringResource(R.string.profile_share),
-                            tint = colors.iconDefault,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            // Identity, Bio, Meta
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.md)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 120.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = me.displayName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = colors.textPrimary
-                    )
-                    if (!me.khmerName.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-                        Text(
-                            text = me.khmerName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = KantumruyProFontFamily),
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                val handleAndCity = listOfNotNull(
-                    "@${me.username}",
-                    me.city?.takeIf { it.isNotBlank() }
-                ).joinToString(" · ")
-                Text(
-                    text = handleAndCity,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary
-                )
-
-                if (!me.bio.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(ZolieSpacing.md))
-                    Text(
-                        text = me.bio,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary
-                    )
-                }
-
-                if (!me.websiteUrl.isNullOrBlank()) {
-                    val rawUrl = me.websiteUrl.trim()
-                    val targetUrl = if (rawUrl.startsWith("http://", ignoreCase = true) ||
-                        rawUrl.startsWith("https://", ignoreCase = true)
-                    ) {
-                        rawUrl
-                    } else {
-                        "https://$rawUrl"
-                    }
-                    Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(ZolieRadius.xs))
-                            .clickable {
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
-                                } catch (_: ActivityNotFoundException) {
-                                    onShowMessage(context.getString(R.string.profile_website_open_failed))
-                                }
+                fullWidthItem("header") {
+                    ProfileHeader(
+                        data = me.toHeader(),
+                        onFollowers = { host.openFollows(me.id, me.username, following = false) },
+                        onFollowing = { host.openFollows(me.id, me.username, following = true) },
+                        highlights = highlights,
+                        banner = {
+                            DeletionBanner(me, container)
+                            if (viewModel.pendingRequests > 0) {
+                                RequestsCard(viewModel.pendingRequests, viewModel.morePendingRequests, host::openFollowRequests)
                             }
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Link,
-                            contentDescription = null,
-                            tint = colors.textLink,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(ZolieSpacing.xs))
-                        Text(
-                            text = me.websiteUrl,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textLink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Scheduled Deletion Banner
-                if (!me.deleteAfter.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-                    DeletionPendingCard(
-                        deleteAfter = me.deleteAfter.substringBefore("T"),
-                        loading = cancellingDeletion,
-                        onCancelDeletion = {
-                            if (cancellingDeletion) return@DeletionPendingCard
-                            scope.launch {
-                                cancellingDeletion = true
-                                when (val result = authRepository.cancelAccountDeletion()) {
-                                    is ApiResult.Success -> {
-                                        sessionManager.refreshSession()
-                                        onShowMessage(deletionCancelledMsg)
-                                    }
-                                    is ApiResult.Failure -> onShowMessage(result.error.resolveMessage(context))
-                                }
-                                cancellingDeletion = false
-                            }
+                            ProfileChecklist(me, onEditProfile)
                         }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-
-                // Stats Strip
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(ZolieRadius.lg))
-                        .background(colors.surfaceContainer)
-                        .padding(vertical = ZolieSpacing.md),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    ProfileStat(count = me.followerCount, label = stringResource(R.string.profile_followers))
-                    ProfileStat(count = me.followingCount, label = stringResource(R.string.profile_following))
-                    ProfileStat(count = maxOf(me.postCount, myPosts.size), label = stringResource(R.string.profile_posts))
-                }
-
-                // Places I Love
-                if (me.favoritePlaces.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
-                    Text(
-                        text = stringResource(R.string.profile_places_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary
-                    )
-                    Spacer(modifier = Modifier.height(ZolieSpacing.sm))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
                     ) {
-                        me.favoritePlaces.forEach { place ->
-                            Surface(
-                                shape = CircleShape,
-                                color = colors.brandPrimaryContainer
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.LocationOn,
-                                        contentDescription = null,
-                                        tint = colors.brandPrimary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = if (isKhmer) place.nameKm else place.nameEn,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = colors.brandOnPrimaryContainer
-                                    )
-                                }
-                            }
+                        ZolieButton(
+                            text = stringResource(R.string.profile_edit),
+                            onClick = onEditProfile,
+                            style = ZolieButtonStyle.Tonal,
+                            size = ZolieButtonSize.Small,
+                            leadingIcon = { Icon(Icons.Outlined.Edit, null, modifier = Modifier.size(16.dp)) }
+                        )
+                        IconButton(onClick = { context.shareText(shareMessage) }) {
+                            Icon(Icons.Outlined.Share, stringResource(R.string.profile_share), tint = colors.iconDefault)
                         }
                     }
                 }
-
-                // User's Real Posts or Onboarding Checklist
-                if (myPosts.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
-                    Text(
-                        text = stringResource(R.string.profile_posts_section),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary
+                fullWidthItem("tabs") {
+                    PillTabs(
+                        tabs = listOf(
+                            MyProfileTab.POSTS to stringResource(R.string.profile_posts),
+                            MyProfileTab.CLIPS to stringResource(R.string.tab_clips),
+                            MyProfileTab.SAVED to stringResource(R.string.people_tab_saved),
+                            MyProfileTab.COLLECTIONS to stringResource(R.string.people_tab_collections)
+                        ),
+                        selected = tab,
+                        onSelect = { tab = it },
+                        modifier = Modifier.padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.md)
                     )
-                    Spacer(modifier = Modifier.height(ZolieSpacing.md))
-                    Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
-                        myPosts.forEach { post ->
-                            HomePostCard(
-                                post = post,
-                                isKhmer = isKhmer,
-                                onLikeClick = {
-                                    scope.launch {
-                                        when (val res = feedRepository.toggleLike(post.id, post.likedByMe)) {
-                                            is ApiResult.Success -> {
-                                                myPosts = myPosts.map {
-                                                    if (it.id == post.id) it.copy(
-                                                        likedByMe = res.data.liked,
-                                                        myReaction = res.data.reaction,
-                                                        likeCount = res.data.likeCount
-                                                    ) else it
-                                                }
-                                            }
-                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-                                        }
-                                    }
-                                },
-                                onSelectReaction = { emoji ->
-                                    scope.launch {
-                                        val removing = post.likedByMe && post.myReaction == emoji
-                                        val res = if (removing) {
-                                            feedRepository.unlikePost(post.id)
-                                        } else {
-                                            feedRepository.reactToPost(post.id, emoji)
-                                        }
-                                        when (res) {
-                                            is ApiResult.Success -> {
-                                                myPosts = myPosts.map {
-                                                    if (it.id == post.id) it.copy(
-                                                        likedByMe = res.data.liked,
-                                                        myReaction = res.data.reaction,
-                                                        likeCount = res.data.likeCount
-                                                    ) else it
-                                                }
-                                            }
-                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-                                        }
-                                    }
-                                },
-                                onCommentClick = { commentTargetId = post.id },
-                                onShareClick = {
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            context.getString(R.string.post_share_text, post.author.username, post.caption.orEmpty())
-                                        )
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, null))
-                                },
-                                onBookmarkClick = {
-                                    scope.launch {
-                                        when (val res = feedRepository.toggleSave(post.id, post.savedByMe)) {
-                                            is ApiResult.Success -> {
-                                                myPosts = myPosts.map {
-                                                    if (it.id == post.id) it.copy(savedByMe = res.data.saved) else it
-                                                }
-                                            }
-                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-                                        }
-                                    }
-                                },
-                                onVotePollOption = { optId ->
-                                    scope.launch {
-                                        when (val res = feedRepository.votePoll(post.id, optId)) {
-                                            is ApiResult.Success -> {
-                                                myPosts = myPosts.map {
-                                                    if (it.id == post.id) it.copy(poll = res.data) else it
-                                                }
-                                            }
-                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-                                        }
-                                    }
-                                },
-                                onDeleteClick = {
-                                    scope.launch {
-                                        when (val res = feedRepository.deletePost(post.id)) {
-                                            is ApiResult.Success -> {
-                                                myPosts = myPosts.filterNot { it.id == post.id }
-                                                sessionManager.refreshSession()
-                                                onShowMessage(postDeletedMsg)
-                                            }
-                                            is ApiResult.Failure -> onShowMessage(res.error.resolveMessage(context))
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(ZolieSpacing.xl))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(ZolieRadius.lg))
-                            .background(colors.surfaceContainer)
-                            .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.lg))
-                            .padding(ZolieSpacing.lg)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.profile_checklist_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = colors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(ZolieSpacing.md))
-                        ChecklistRow(
-                            label = stringResource(R.string.profile_checklist_photo),
-                            done = !me.avatarUrl.isNullOrBlank(),
-                            onClick = onEditProfile
-                        )
-                        ChecklistRow(
-                            label = stringResource(R.string.profile_checklist_bio),
-                            done = !me.bio.isNullOrBlank(),
-                            onClick = onEditProfile
-                        )
-                        ChecklistRow(
-                            label = stringResource(R.string.profile_checklist_places),
-                            done = me.favoritePlaces.isNotEmpty(),
-                            onClick = onEditProfile
+                }
+                when (tab) {
+                    MyProfileTab.POSTS ->
+                        mediaGrid(viewModel.posts, tall = false, empty = noPosts, toTile = { it.toTile() }, isHidden = host::isDeleted)
+                    MyProfileTab.CLIPS ->
+                        mediaGrid(viewModel.clips, tall = true, empty = noClips, toTile = { it.toTile() }, isHidden = host::isDeleted)
+                    MyProfileTab.SAVED -> {
+                        fullWidthItem("saved-type") { SavedTypeRow(savedClips) { savedClips = it } }
+                        mediaGrid(
+                            if (savedClips) viewModel.savedClips else viewModel.savedPosts,
+                            tall = savedClips, empty = noSaved, toTile = { it.toTile() }, isHidden = host::isDeleted,
+                            onLongClick = { addTile = it }
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(ZolieRadius.lg))
-                            .background(colors.surfaceDefault)
-                            .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.lg))
-                            .padding(ZolieSpacing.xl),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = stringResource(R.string.profile_new_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(ZolieSpacing.xs))
-                        Text(
-                            text = stringResource(R.string.profile_new_body),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
+                    MyProfileTab.COLLECTIONS -> collections(
+                        viewModel.collections,
+                        onNew = { newCollection = true },
+                        onOpen = { host.openCollection(it.id, it.name) },
+                        onRetry = viewModel::loadCollections
+                    )
                 }
             }
         }
     }
 
-    if (showSavedSheet) {
-        val mergedSaved = (savedApiPosts + demoState.posts.filter { it.savedByMe }).distinctBy { it.id }
-        ModalBottomSheet(
-            onDismissRequest = { showSavedSheet = false },
-            containerColor = colors.surfaceDefault
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ZolieSpacing.lg)
-                    .padding(bottom = ZolieSpacing.xxl)
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_saved_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary
-                )
-                Spacer(modifier = Modifier.height(ZolieSpacing.md))
-                if (mergedSaved.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.profile_saved_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(vertical = ZolieSpacing.xl)
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
-                    ) {
-                        mergedSaved.forEach { savedPost ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(ZolieRadius.lg))
-                                    .background(colors.surfaceContainer)
-                                    .padding(ZolieSpacing.md)
-                            ) {
-                                Text(
-                                    text = "${savedPost.author.displayName} · @${savedPost.author.username}",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.textPrimary
-                                )
-                                if (!savedPost.caption.isNullOrBlank()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = savedPost.caption,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.textSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    val activeCommentId = commentTargetId
-    if (activeCommentId != null) {
-        CommentsSheet(
-            targetId = activeCommentId,
-            me = me,
-            feedRepository = feedRepository,
-            demoStore = demoStore,
-            onRequireAuth = onRequireAuth,
-            onCommentAdded = {
-                myPosts = myPosts.map {
-                    if (it.id == activeCommentId) it.copy(commentCount = it.commentCount + 1) else it
-                }
-            },
-            onDismiss = { commentTargetId = null }
+    if (newCollection) {
+        CollectionNameDialog(
+            stringResource(R.string.people_new_collection), initial = "",
+            onSave = viewModel::createCollection, onDismiss = { newCollection = false }
         )
+    }
+    addTile?.let { tile ->
+        AddToCollectionSheet(tile, contentRepository, onAdded = viewModel::onAddedToCollection, onDismiss = { addTile = null })
     }
 }
 
-@Composable
-private fun ProfileStat(count: Int, label: String) {
-    val colors = ZolieTheme.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = colors.textPrimary
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary
-        )
-    }
-}
-
-@Composable
-private fun ChecklistRow(
-    label: String,
-    done: Boolean,
-    onClick: () -> Unit
+private fun LazyGridScope.collections(
+    state: UiState<List<CollectionDto>>,
+    onNew: () -> Unit,
+    onOpen: (CollectionDto) -> Unit,
+    onRetry: () -> Unit
 ) {
+    when (state) {
+        UiState.Loading -> fullWidthItem("collections-loading") { UserRowsSkeleton(count = 4) }
+        is UiState.Error -> fullWidthItem("collections-error") { InlineError(state.error, onRetry = onRetry) }
+        UiState.Empty -> {
+            fullWidthItem("collections-new") { NewCollectionRow(onNew) }
+            fullWidthItem("collections-hint") {
+                Text(
+                    stringResource(R.string.people_collections_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ZolieTheme.colors.textSecondary,
+                    modifier = Modifier.padding(ZolieSpacing.lg)
+                )
+            }
+        }
+        is UiState.Content -> {
+            fullWidthItem("collections-new") { NewCollectionRow(onNew) }
+            items(state.data, key = { "collection-${it.id}" }, span = { GridItemSpan(maxLineSpan) }) {
+                CollectionRow(it) { onOpen(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedTypeRow(clips: Boolean, onChange: (Boolean) -> Unit) {
+    Column(Modifier.padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.md)) {
+        PillTabs(
+            tabs = listOf(false to stringResource(R.string.profile_posts), true to stringResource(R.string.tab_clips)),
+            selected = clips,
+            onSelect = onChange
+        )
+        Spacer(Modifier.height(ZolieSpacing.sm))
+        Text(
+            stringResource(R.string.people_saved_private),
+            style = MaterialTheme.typography.bodySmall,
+            color = ZolieTheme.colors.textTertiary
+        )
+    }
+}
+
+@Composable
+private fun RequestsCard(count: Int, more: Boolean, onClick: () -> Unit) {
     val colors = ZolieTheme.colors
+    Spacer(Modifier.height(ZolieSpacing.md))
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ZolieRadius.sm))
+            .clip(RoundedCornerShape(ZolieRadius.lg))
+            .background(colors.brandPrimaryContainer)
             .clickable(onClick = onClick)
-            .padding(vertical = ZolieSpacing.sm),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ZolieSpacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-            contentDescription = null,
-            tint = if (done) colors.statusSuccess else colors.textTertiary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(ZolieSpacing.md))
+        Icon(Icons.Outlined.PersonAddAlt, null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(ZolieSpacing.md))
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (done) colors.textSecondary else colors.textPrimary
+            stringResource(R.string.people_requests_count, if (more) "$count+" else "$count"),
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.brandOnPrimaryContainer,
+            modifier = Modifier.weight(1f)
         )
+        Icon(Icons.Rounded.ChevronRight, null, tint = colors.brandPrimary)
+    }
+}
+
+@Composable
+private fun DeletionBanner(me: MeDto, container: AppContainer) {
+    if (me.deleteAfter.isNullOrBlank()) return
+    val host = LocalPeopleHost.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cancelling by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(ZolieSpacing.lg))
+    DeletionPendingCard(
+        deleteAfter = me.deleteAfter.substringBefore("T"),
+        loading = cancelling,
+        onCancelDeletion = {
+            if (cancelling) return@DeletionPendingCard
+            cancelling = true
+            scope.launch {
+                when (val result = container.authRepository.cancelAccountDeletion()) {
+                    is ApiResult.Success -> {
+                        container.sessionManager.refreshSession()
+                        host.showMessage(context.getString(R.string.profile_deletion_cancelled))
+                    }
+                    is ApiResult.Failure -> host.showMessage(result.error.resolveMessage(context))
+                }
+                cancelling = false
+            }
+        }
+    )
+}
+
+/** Shown until the profile has a photo, a bio and at least one place. */
+@Composable
+private fun ProfileChecklist(me: MeDto, onEditProfile: () -> Unit) {
+    val steps = listOf(
+        R.string.profile_checklist_photo to !me.avatarUrl.isNullOrBlank(),
+        R.string.profile_checklist_bio to !me.bio.isNullOrBlank(),
+        R.string.profile_checklist_places to me.favoritePlaces.isNotEmpty()
+    )
+    if (steps.all { it.second }) return
+    val colors = ZolieTheme.colors
+    val shape = RoundedCornerShape(ZolieRadius.lg)
+    Spacer(Modifier.height(ZolieSpacing.lg))
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, colors.borderSubtle, shape)
+            .padding(vertical = ZolieSpacing.md)
+    ) {
+        Text(
+            stringResource(R.string.profile_checklist_title), style = MaterialTheme.typography.titleSmall,
+            color = colors.textPrimary, modifier = Modifier.padding(horizontal = ZolieSpacing.lg)
+        )
+        steps.forEach { (label, done) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !done, onClick = onEditProfile)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = ZolieSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null,
+                    tint = if (done) colors.statusSuccess else colors.textTertiary, modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(ZolieSpacing.md))
+                Text(
+                    stringResource(label), style = MaterialTheme.typography.bodyMedium,
+                    color = if (done) colors.textTertiary else colors.textPrimary
+                )
+            }
+        }
     }
 }

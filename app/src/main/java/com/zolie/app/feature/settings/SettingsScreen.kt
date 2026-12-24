@@ -69,6 +69,8 @@ import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.coroutines.launch
 
@@ -87,6 +89,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
+    val people = LocalPeopleHost.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentLocale = LocaleController.current()
@@ -197,15 +200,13 @@ fun SettingsScreen(
                 SettingsNavRow(
                     icon = Icons.Outlined.FavoriteBorder,
                     title = stringResource(R.string.settings_close_friends),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = { people.openSetting(PeopleRoutes.CLOSE_FRIENDS) }
                 )
                 SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.Outlined.Block,
                     title = stringResource(R.string.settings_blocked),
-                    valueText = comingSoonMsg,
-                    onClick = { onShowMessage(comingSoonMsg) }
+                    onClick = { people.openSetting(PeopleRoutes.BLOCKED) }
                 )
             }
 
@@ -218,7 +219,7 @@ fun SettingsScreen(
                     valueText = stringResource(
                         if (notificationsEnabled) R.string.settings_notifications_on else R.string.settings_notifications_off
                     ),
-                    onClick = { openNotificationSettings(context) }
+                    onClick = { people.openSetting(PeopleRoutes.NOTIFICATIONS) }
                 )
                 SettingsDivider()
                 SettingsNavRow(
@@ -356,7 +357,7 @@ fun SettingsScreen(
     }
 }
 
-private fun openNotificationSettings(context: Context) {
+internal fun openNotificationSettings(context: Context) {
     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

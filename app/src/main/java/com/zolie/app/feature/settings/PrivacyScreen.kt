@@ -16,13 +16,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +56,8 @@ import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.SettingsDto
 import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
 import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.coroutines.launch
 
@@ -73,6 +78,7 @@ fun PrivacyScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
+    val people = LocalPeopleHost.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -180,6 +186,29 @@ fun PrivacyScreen(
                     title = stringResource(R.string.privacy_story_replies),
                     valueText = audienceLabel(settings.storyRepliesFrom),
                     onClick = { activePicker = AudienceField.STORY_REPLIES }
+                )
+            }
+
+            // People and words
+            SettingsSectionHeader(stringResource(R.string.people_safety_section))
+            SettingsCardGroup {
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Outlined.VolumeOff,
+                    title = stringResource(R.string.people_muted_title),
+                    onClick = { people.openSetting(PeopleRoutes.MUTED) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.PersonOff,
+                    title = stringResource(R.string.people_restricted_title),
+                    onClick = { people.openSetting(PeopleRoutes.RESTRICTED) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.FilterAlt,
+                    title = stringResource(R.string.people_hidden_words),
+                    subtitle = stringResource(R.string.people_hidden_words_sub),
+                    onClick = { people.openSetting(PeopleRoutes.HIDDEN_WORDS) }
                 )
             }
 
