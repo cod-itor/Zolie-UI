@@ -260,4 +260,11 @@
         <item quantity="one">View %1$d comment</item>
         <item quantity="other">View all %1$d comments</item>
     </plurals>
+    <string name="feed_share_title">Share</string>
+    <string name="feed_share_send">Send</string>
+    <string name="feed_share_copy">Copy link</string>
+    <string name="feed_share_more">More apps</string>
+    <string name="feed_share_sent">Sent in chat</string>
+    <string name="feed_share_send_failed">Couldn\'t send to every chat</string>
+    <string name="feed_viewer_close">Close</string>
 </resources>

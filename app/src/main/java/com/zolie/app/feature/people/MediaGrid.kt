@@ -1,5 +1,8 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.runtime.remember
+import com.zolie.app.core.ui.TrimBlackBarsTransformation
+import coil.request.ImageRequest
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -142,8 +145,11 @@ fun MediaTileView(
             .semantics { contentDescription = description }
     ) {
         if (tile.imageUrl != null) {
+            val context = LocalContext.current
             AsyncImage(
-                model = tile.imageUrl,
+                model = remember(tile.imageUrl) {
+                    ImageRequest.Builder(context).data(tile.imageUrl).transformations(TrimBlackBarsTransformation()).build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

@@ -306,7 +306,6 @@ fun CaughtUpCard(onDiscover: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(ZolieRadius.xl))
             .background(Brush.verticalGradient(listOf(colors.brandPrimaryContainer, colors.surfaceDefault)))
-            .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.xl))
             .padding(ZolieSpacing.xl)
     ) {
         Box(

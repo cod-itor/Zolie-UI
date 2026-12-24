@@ -77,8 +77,7 @@ fun SettingsCardGroup(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.surfaceDefault)
-            .border(1.dp, colors.borderSubtle, shape),
+            .background(colors.surfaceDefault),
         content = content
     )
 }

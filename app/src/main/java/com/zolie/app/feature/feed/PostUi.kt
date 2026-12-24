@@ -86,7 +86,7 @@ private const val WEB_ORIGIN = "https://zolie.ditarector.tech"
 
 fun postLink(postId: String): String = "$WEB_ORIGIN/post/$postId"
 
-enum class PostSheetKind { MENU, EDIT, REPORT, REACTIONS, COMMENTS, DELETE }
+enum class PostSheetKind { MENU, EDIT, REPORT, REACTIONS, COMMENTS, DELETE, SHARE }
 
 /** Connects post cards to [PostActions] and remembers which post sheet is open. */
 @Stable
@@ -111,7 +111,7 @@ class PostUi(
         onQuickReact = { env.member { actions.react(post.id) } },
         onReact = { emoji -> env.member { actions.react(post.id, emoji) } },
         onComment = onComment ?: { show(PostSheetKind.COMMENTS, post.id) },
-        onShare = { share(post) },
+        onShare = { show(PostSheetKind.SHARE, post.id) },
         onSave = { env.member { actions.toggleSave(post.id) } },
         onVote = { option -> env.member { actions.vote(post.id, option) } },
         onMenu = { show(PostSheetKind.MENU, post.id) },
@@ -121,7 +121,7 @@ class PostUi(
         onReactors = if (env.isGuest) null else ({ show(PostSheetKind.REACTIONS, post.id) })
     )
 
-    private fun share(post: PostDto) {
+    fun shareExternally(post: PostDto) {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, context.getString(R.string.post_share_text, post.author.username, postLink(post.id)))
@@ -168,6 +168,7 @@ fun PostSheets(ui: PostUi, find: (String) -> PostDto?) {
     }
     when (kind) {
         PostSheetKind.MENU -> PostMenuSheet(post, ui)
+        PostSheetKind.SHARE -> ShareSheet(post, ui)
         PostSheetKind.EDIT -> EditPostSheet(post, ui)
         PostSheetKind.REPORT -> ReportSheet(ui.env, ReportTargetTypeValues.POST, postId, ui::dismiss)
         PostSheetKind.REACTIONS -> ReactionsSheet(postId, ui.env, ui::dismiss)

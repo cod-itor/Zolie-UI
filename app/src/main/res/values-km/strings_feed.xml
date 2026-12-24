@@ -253,4 +253,11 @@
     <plurals name="feed_view_all_comments">
         <item quantity="other">មើលមតិទាំង %1$d</item>
     </plurals>
+    <string name="feed_share_title">ចែករំលែក</string>
+    <string name="feed_share_send">ផ្ញើ</string>
+    <string name="feed_share_copy">ចម្លងតំណ</string>
+    <string name="feed_share_more">កម្មវិធីផ្សេងទៀត</string>
+    <string name="feed_share_sent">បានផ្ញើក្នុងការជជែក</string>
+    <string name="feed_share_send_failed">មិនអាចផ្ញើទៅគ្រប់ការជជែកបានទេ</string>
+    <string name="feed_viewer_close">បិទ</string>
 </resources>

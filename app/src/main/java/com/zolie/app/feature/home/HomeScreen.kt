@@ -162,10 +162,15 @@ fun HomeScreen(
     val ui = rememberPostUi(env, vm.actions)
     val listStates = HomeTab.entries.associateWith { rememberLazyListState() }
     val listState = listStates.getValue(vm.tab)
+    var refreshTrigger by remember { mutableIntStateOf(0) }
     LaunchedEffect(scrollToTopKey) {
         if (scrollToTopKey > 0) {
-            if (listState.firstVisibleItemIndex > SCROLL_JUMP_ITEMS) listState.scrollToItem(SCROLL_JUMP_ITEMS)
-            listState.animateScrollToItem(0)
+            if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                refreshTrigger++
+            } else {
+                if (listState.firstVisibleItemIndex > SCROLL_JUMP_ITEMS) listState.scrollToItem(SCROLL_JUMP_ITEMS)
+                listState.animateScrollToItem(0)
+            }
         }
     }
     val pager = vm.pager
@@ -214,6 +219,7 @@ fun HomeScreen(
         ZoliePullRefresh(
             isRefreshing = isRefreshing,
             failed = pager.refreshFailed,
+            triggerKey = refreshTrigger,
             onRefresh = {
                 pulled = true
                 vm.refresh()

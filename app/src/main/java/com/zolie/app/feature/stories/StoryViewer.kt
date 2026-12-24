@@ -1,5 +1,7 @@
 package com.zolie.app.feature.stories
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
@@ -145,7 +147,7 @@ fun StoryViewer(viewModel: StoryViewerViewModel, env: FeedEnv, onClose: () -> Un
     val vm = viewModel
     LaunchedEffect(vm.finished) { if (vm.finished) onClose() }
     LightStatusBarIcons()
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(StoryBackdrop)) {
         val story = vm.story
         when (val state = vm.state) {
             is UiState.Error -> StoryError(state.error.feedMessage(LocalContext.current), vm::retry, onClose)
@@ -232,6 +234,8 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
     }
 
     val close by rememberUpdatedState(onClose)
+    val replyFocus = remember { FocusRequester() }
+    val canReply = !story.isMine
     val isTyping by rememberUpdatedState(typing)
     // The gesture layer itself stays still, otherwise the finger position would move along with the drag.
     val dragged = Modifier.graphicsLayer {
@@ -309,6 +313,7 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
                         if (!released) return@awaitEachGesture
                         when {
                             dy > 120.dp.toPx() && dy > abs(dx) -> close()
+                            canReply && dy < -80.dp.toPx() && abs(dy) > abs(dx) -> runCatching { replyFocus.requestFocus() }
                             abs(dx) > size.width * 0.2f && abs(dx) > abs(dy) -> if (dx < 0) vm.nextGroup() else vm.previousGroup()
                             !wasHeld && time - down.uptimeMillis <= HOLD_MS * 2 && abs(dx) < viewConfiguration.touchSlop * 2 ->
                                 if (down.position.x < size.width / 3f) vm.previous() else vm.next()
@@ -338,7 +343,7 @@ private fun StoryPage(story: StoryDto, vm: StoryViewerViewModel, env: FeedEnv, o
                 if (story.isMine) {
                     ViewersButton(story, Modifier.align(Alignment.BottomStart)) { sheet = StorySheet.Viewers }
                 } else {
-                    ReplyBar(vm, story, onTyping = { typing = it }, modifier = Modifier.align(Alignment.BottomCenter))
+                    ReplyBar(vm, story, onTyping = { typing = it }, focusRequester = replyFocus, modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -496,7 +501,7 @@ private fun StoryHeader(
                                 scaleX = value
                                 transformOrigin = TransformOrigin(0f, 0.5f)
                             }
-                            .background(Color.White)
+                            .background(Brush.horizontalGradient(listOf(Color.White, StoryProgressTint)))
                     )
                 }
             }
@@ -554,7 +559,7 @@ private fun ViewersButton(story: StoryDto, modifier: Modifier, onClick: () -> Un
 }
 
 @Composable
-private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boolean) -> Unit, modifier: Modifier) {
+private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boolean) -> Unit, focusRequester: FocusRequester, modifier: Modifier) {
     val focus = LocalFocusManager.current
     val hint = stringResource(R.string.story_reply_placeholder)
     fun send() = vm.sendReply { focus.clearFocus() }
@@ -583,7 +588,7 @@ private fun ReplyBar(vm: StoryViewerViewModel, story: StoryDto, onTyping: (Boole
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }),
-                modifier = Modifier.weight(1f).onFocusChanged { onTyping(it.isFocused) }.semantics { contentDescription = hint },
+                modifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onTyping(it.isFocused) }.semantics { contentDescription = hint },
                 decorationBox = { field ->
                     Box(
                         Modifier
@@ -762,3 +767,6 @@ private fun AskSheet(sticker: StickerDto, env: FeedEnv, onDismiss: () -> Unit, o
         )
     }
 }
+
+private val StoryBackdrop = Color(0xFF0E0A1A)
+private val StoryProgressTint = Color(0xFFE9D8FF)

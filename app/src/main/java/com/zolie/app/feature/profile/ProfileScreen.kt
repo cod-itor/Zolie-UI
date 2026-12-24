@@ -506,7 +506,7 @@ private fun ProfileChecklist(me: MeDto, onEditProfile: () -> Unit) {
     val shape = RoundedCornerShape(ZolieRadius.lg)
     Spacer(Modifier.height(ZolieSpacing.lg))
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, colors.borderSubtle, shape)
+        Modifier.fillMaxWidth().clip(shape).background(colors.brandPrimaryContainer.copy(alpha = 0.45f))
             .padding(vertical = ZolieSpacing.md)
     ) {
         Text(

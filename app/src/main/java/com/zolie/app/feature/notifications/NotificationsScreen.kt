@@ -1,5 +1,6 @@
 package com.zolie.app.feature.notifications
 
+import com.zolie.app.feature.people.FollowButton
 import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.LocalIndication
 import com.zolie.app.core.ui.pressScale
@@ -356,6 +357,11 @@ private fun NotificationRow(
                     onDecline = { onRespond(requester.id, false) }
                 )
             }
+        }
+        val follower = notification.actor
+        if (notification.type == NotificationTypeValues.FOLLOW && follower != null && follower.isMe != true) {
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
+            FollowButton(follower, followsMe = true)
         }
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         Box(

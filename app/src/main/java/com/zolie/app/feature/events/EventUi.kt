@@ -180,7 +180,6 @@ private fun EventCard(event: EventDto, env: FeedEnv, onRsvp: () -> Unit, modifie
         modifier
             .clip(shape)
             .background(colors.surfaceDefault)
-            .border(1.dp, colors.borderSubtle, shape)
             .clickable { env.open(FeedRoute.Event(event.id)) }
     ) {
         EventCover(event, Modifier.fillMaxWidth().height(124.dp))

@@ -1,5 +1,7 @@
 package com.zolie.app.feature.people
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,8 +127,8 @@ fun ProfileHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.offset(y = (-22).dp).zIndex(1f)) {
-                Box(Modifier.requiredSize(92.dp).clip(CircleShape).background(colors.surfaceBackground).padding(4.dp)) {
-                    UserAvatarCircle(data.avatarUrl, data.displayName, size = 84.dp)
+                Box(Modifier.requiredSize(92.dp).clip(CircleShape).background(colors.surfaceBackground).border(3.dp, Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)), CircleShape).padding(5.dp)) {
+                    UserAvatarCircle(data.avatarUrl, data.displayName, size = 82.dp)
                 }
                 if (data.isOnline) {
                     val online = stringResource(R.string.people_online)

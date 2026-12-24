@@ -79,6 +79,7 @@ fun ZoliePullRefresh(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     failed: Boolean = false,
+    triggerKey: Int = 0,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -176,6 +177,15 @@ fun ZoliePullRefresh(
         if (!requested) return@LaunchedEffect
         delay(WATCHDOG_MS)
         if (phase == PullPhase.REFRESHING && !sawRefreshing && !currentRefreshing) finish()
+    }
+
+    LaunchedEffect(triggerKey) {
+        if (triggerKey <= 0 || phase != PullPhase.IDLE || isRefreshing) return@LaunchedEffect
+        phase = PullPhase.REFRESHING
+        startedAt = System.currentTimeMillis()
+        requested = true
+        currentOnRefresh()
+        if (!reduced) offset.animateTo(math.restPx, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
     }
 
     val connection = remember(math, reduced) {

@@ -1,5 +1,19 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.network.dto.UserSummaryDto
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -311,6 +325,8 @@ internal fun ChatThreadScreen(
                                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                                         },
                                         onOpenRoute = onOpenRoute,
+                                        onSwipeReply = if (!item.message.isLocal && !item.message.dto.removed) ({ viewModel.startReply(item.message) }) else null,
+                                        seenAvatar = conversation?.otherUser?.takeIf { !viewModel.isGroup },
                                         modifier = Modifier.animateItem()
                                     )
                                     is ThreadItem.DayHeader -> DayHeader(ChatFormat.dayLabel(context, item.dayStartMillis))
@@ -602,10 +618,17 @@ private fun MessageBubble(
     onReact: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onOpenRoute: (ZolieRoute) -> Unit,
+    onSwipeReply: (() -> Unit)? = null,
+    seenAvatar: UserSummaryDto? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val swipe = remember { Animatable(0f) }
+    val swipeScope = rememberCoroutineScope()
+    val replyAt = with(density) { SWIPE_REPLY.toPx() }
     val message = item.message
     val dto = message.dto
     val mine = item.mine
@@ -631,11 +654,53 @@ private fun MessageBubble(
         RoundedCornerShape(topEnd = big, bottomEnd = big, topStart = if (item.firstInGroup) big else small, bottomStart = if (item.lastInGroup) big else small)
     }
     val bubbleColor = if (mine) colors.brandPrimary else colors.surfaceContainer
+    val bubbleBrush = if (mine) Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)) else androidx.compose.ui.graphics.SolidColor(colors.surfaceContainer)
     val textColor = if (mine) colors.brandOnPrimary else colors.textPrimary
 
+    Box(modifier.fillMaxWidth()) {
+    if (swipe.value > 1f) {
+        Icon(
+            Icons.AutoMirrored.Outlined.Reply,
+            contentDescription = null,
+            tint = colors.brandPrimary,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = ZolieSpacing.sm)
+                .graphicsLayer {
+                    val p = (swipe.value / replyAt).coerceIn(0f, 1f)
+                    alpha = p
+                    scaleX = 0.6f + 0.4f * p
+                    scaleY = 0.6f + 0.4f * p
+                }
+        )
+    }
     Column(
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
-        modifier = modifier
+        modifier = Modifier
+            .graphicsLayer { translationX = swipe.value }
+            .then(
+                if (onSwipeReply == null) Modifier else Modifier.pointerInput(onSwipeReply) {
+                    var armed = false
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (armed) onSwipeReply()
+                            armed = false
+                            swipeScope.launch { swipe.animateTo(0f, spring(dampingRatio = 0.7f)) }
+                        },
+                        onDragCancel = { swipeScope.launch { swipe.animateTo(0f, spring()) } }
+                    ) { change, delta ->
+                        val next = (swipe.value + delta * 0.6f).coerceIn(0f, replyAt * 1.4f)
+                        if (next >= replyAt && !armed) {
+                            armed = true
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        } else if (next < replyAt) {
+                            armed = false
+                        }
+                        swipeScope.launch { swipe.snapTo(next) }
+                        change.consume()
+                    }
+                }
+            )
             .fillMaxWidth()
             .padding(top = if (item.firstInGroup) ZolieSpacing.sm else 2.dp)
     ) {
@@ -704,7 +769,7 @@ private fun MessageBubble(
                     }
                     dto.type == MessageTypeValues.IMAGE -> {
                         val url = dto.media?.url ?: message.localImageUri
-                        Column(modifier = bubbleModifier.background(bubbleColor)) {
+                        Column(modifier = bubbleModifier.background(bubbleBrush)) {
                             AsyncImage(
                                 model = url,
                                 contentDescription = stringResource(R.string.chat_preview_photo),
@@ -741,7 +806,7 @@ private fun MessageBubble(
                             }
                         }
                     }
-                    else -> Column(modifier = bubbleModifier.background(bubbleColor)) {
+                    else -> Column(modifier = bubbleModifier.background(bubbleBrush)) {
                         if (dto.type == MessageTypeValues.STORY_REPLY) {
                             Text(
                                 stringResource(R.string.chat_preview_story),
@@ -819,10 +884,15 @@ private fun MessageBubble(
                 }
                 item.tick?.let { tick ->
                     Spacer(Modifier.width(4.dp))
-                    TickIcon(tick)
+                    if (tick == Tick.SEEN && seenAvatar != null) {
+                        UserAvatarCircle(avatarUrl = seenAvatar.avatarUrl, displayName = seenAvatar.displayName, size = 14.dp, modifier = Modifier.semantics { contentDescription = context.getString(R.string.chat_tick_seen) })
+                    } else {
+                        TickIcon(tick)
+                    }
                 }
             }
         }
+    }
     }
 }
 
@@ -916,14 +986,30 @@ private fun UnreadDivider() {
 @Composable
 private fun TypingBubble(modifier: Modifier = Modifier) {
     val colors = ZolieTheme.colors
-    Row(modifier = modifier.padding(start = 44.dp, top = ZolieSpacing.sm)) {
+    val transition = rememberInfiniteTransition(label = "typing")
+    val phase by transition.animateFloat(0f, 3f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "typingPhase")
+    val label = stringResource(R.string.chat_typing)
+    Row(modifier = modifier.padding(start = 44.dp, top = ZolieSpacing.sm).semantics { contentDescription = label }) {
         Surface(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainer) {
-            Text(
-                stringResource(R.string.chat_typing_bubble),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = ZolieSpacing.lg, vertical = 14.dp)
+            ) {
+                repeat(3) { i ->
+                    val local = ((phase - i + 3f) % 3f)
+                    val lift = if (local < 1f) kotlin.math.sin(local * Math.PI).toFloat() else 0f
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .graphicsLayer {
+                                translationY = -lift * 5.dp.toPx()
+                                alpha = 0.45f + 0.55f * lift
+                            }
+                            .background(colors.brandPrimary, CircleShape)
+                    )
+                }
+            }
         }
     }
 }
@@ -1225,3 +1311,5 @@ private fun ImageViewer(url: String, onDismiss: () -> Unit) {
         }
     }
 }
+
+private val SWIPE_REPLY = 64.dp

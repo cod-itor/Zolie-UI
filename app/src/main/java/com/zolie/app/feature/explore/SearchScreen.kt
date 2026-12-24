@@ -1,5 +1,6 @@
 package com.zolie.app.feature.explore
 
+import androidx.compose.ui.graphics.Brush
 import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -225,7 +226,7 @@ private fun SectionTitle(title: String, action: String, onAction: () -> Unit) {
 private fun SuggestedRow(people: List<SuggestionItemDto>, onSeeAll: () -> Unit) {
     val host = LocalPeopleHost.current
     val colors = ZolieTheme.colors
-    val shape = RoundedCornerShape(ZolieRadius.lg)
+    val shape = RoundedCornerShape(ZolieRadius.xl)
     Column(Modifier.padding(bottom = ZolieSpacing.md)) {
         SectionTitle(stringResource(R.string.people_suggested_title), stringResource(R.string.people_see_all), onSeeAll)
         LazyRow(
@@ -237,8 +238,7 @@ private fun SuggestedRow(people: List<SuggestionItemDto>, onSeeAll: () -> Unit) 
                     modifier = Modifier
                         .width(148.dp)
                         .clip(shape)
-                        .background(colors.surfaceDefault)
-                        .border(1.dp, colors.borderSubtle, shape)
+                        .background(Brush.verticalGradient(listOf(colors.brandPrimaryContainer.copy(alpha = 0.7f), colors.surfaceDefault)))
                         .clickable { host.openProfile(item.user.username) }
                         .padding(ZolieSpacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally

@@ -335,6 +335,10 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
     val target = MediaFrame.frameRatio(raw)
     val ratio by animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "mediaRatio")
     val pager = rememberPagerState { media.size }
+    var viewerAt by remember(first.id) { mutableStateOf<Int?>(null) }
+    viewerAt?.let { start ->
+        MediaViewer(media = media.filter { it.kind != "video" }, startIndex = start, onDismiss = { viewerAt = null })
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -352,7 +356,10 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
                     onRatio = { if (page == 0) loaded = it },
                     modifier = Modifier
                         .fillMaxSize()
-                        .combinedClickable(onClick = { onClick?.invoke() }, onDoubleClick = onDoubleClick)
+                        .combinedClickable(
+                            onClick = { viewerAt = media.filter { it.kind != "video" }.indexOfFirst { it.id == item.id }.coerceAtLeast(0) },
+                            onDoubleClick = onDoubleClick
+                        )
                 )
             }
         }
