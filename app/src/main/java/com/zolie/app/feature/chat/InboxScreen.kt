@@ -1,5 +1,6 @@
 package com.zolie.app.feature.chat
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.LocalIndication
 import com.zolie.app.core.ui.pressScale
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,7 +52,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -180,8 +180,9 @@ internal fun InboxScreen(
             snapshotFlow { nearEnd }.distinctUntilChanged().collect { if (it) viewModel.pager.loadMore() }
         }
 
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = viewModel.pager.isRefreshing,
+            failed = viewModel.pager.refreshFailed,
             onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize()
         ) {

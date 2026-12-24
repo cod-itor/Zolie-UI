@@ -1,5 +1,9 @@
 package com.zolie.app.feature.feed
 
+import androidx.compose.ui.draw.blur
+import com.zolie.app.core.ui.TrimBlackBarsTransformation
+import com.zolie.app.core.ui.MediaFrame
+import coil.request.ImageRequest
 import com.zolie.app.core.ui.rememberPopScale
 import com.zolie.app.core.ui.BurstOverlay
 import androidx.compose.runtime.mutableIntStateOf
@@ -120,16 +124,16 @@ fun PostCard(
 ) {
     val colors = ZolieTheme.colors
     val shape = RoundedCornerShape(ZolieRadius.xl)
+    val inset = Modifier.padding(horizontal = ZolieSpacing.md)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.surfaceDefault)
-            .border(1.dp, colors.borderSubtle, shape)
-            .padding(ZolieSpacing.md)
+            .padding(vertical = ZolieSpacing.md)
     ) {
-        if (post.isPinned && showPinned) PinnedBadge()
-        PostHeader(post, callbacks)
+        if (post.isPinned && showPinned) Box(inset) { PinnedBadge() }
+        Column(inset) { PostHeader(post, callbacks) }
         val media = post.media.filter { !it.url.isNullOrBlank() }
         val caption = post.caption.orEmpty().trim()
         if (media.isNotEmpty()) {
@@ -151,19 +155,33 @@ fun PostCard(
         }
         if (caption.isNotEmpty()) {
             Spacer(Modifier.height(ZolieSpacing.md))
-            if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
-            else Caption(caption, expanded, callbacks.onOpen)
+            Box(inset) {
+                if (post.isPoster) PosterText(caption, post.textBackground, post.textStyle, callbacks.onOpen)
+                else Caption(caption, expanded, callbacks.onOpen)
+            }
         }
         post.sound?.takeIf { !it.audioUrl.isNullOrBlank() && media.isEmpty() }?.let {
             Spacer(Modifier.height(ZolieSpacing.md))
-            SoundRow(it)
+            Box(inset) { SoundRow(it) }
         }
         post.poll?.takeIf { it.options.isNotEmpty() }?.let {
             Spacer(Modifier.height(ZolieSpacing.md))
-            PollBlock(it, callbacks.onVote)
+            Box(inset) { PollBlock(it, callbacks.onVote) }
         }
         Spacer(Modifier.height(ZolieSpacing.sm))
-        PostActionRow(post, callbacks)
+        Box(inset) { PostActionRow(post, callbacks) }
+        if (post.commentCount > 0 && post.commentsEnabled) {
+            Text(
+                text = pluralStringResource(R.plurals.feed_view_all_comments, post.commentCount, post.commentCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .padding(horizontal = ZolieSpacing.md)
+                    .clip(RoundedCornerShape(ZolieRadius.sm))
+                    .clickable(role = Role.Button, onClick = callbacks.onComment)
+                    .padding(horizontal = ZolieSpacing.xs, vertical = 2.dp)
+            )
+        }
     }
 }
 
@@ -311,17 +329,16 @@ private fun PosterText(text: String, background: String?, style: String?, onOpen
 @Composable
 private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onDoubleClick: () -> Unit) {
     val first = media.first()
-    val ratio = remember(first.id) {
-        val width = first.width ?: 0
-        val height = first.height ?: 0
-        if (width > 0 && height > 0) (width.toFloat() / height).coerceIn(0.8f, 1.91f) else 4f / 3f
-    }
+    val declared = remember(first.id) { MediaFrame.rawRatio(first.width, first.height) }
+    var loaded by remember(first.id) { mutableStateOf<Float?>(null) }
+    val raw = loaded ?: declared
+    val target = MediaFrame.frameRatio(raw)
+    val ratio by animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "mediaRatio")
     val pager = rememberPagerState { media.size }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
-            .clip(RoundedCornerShape(18.dp))
             .background(ZolieTheme.colors.surfaceContainer)
     ) {
         HorizontalPager(state = pager, key = { media[it].id }, modifier = Modifier.fillMaxSize()) { page ->
@@ -329,10 +346,10 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
             if (item.kind == "video") {
                 PostVideo(item, active = pager.settledPage == page)
             } else {
-                AsyncImage(
-                    model = item.url,
-                    contentDescription = item.altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_a11y_photo),
-                    contentScale = ContentScale.Crop,
+                PostImage(
+                    item = item,
+                    letterbox = MediaFrame.needsLetterbox(if (page == 0) raw else MediaFrame.rawRatio(item.width, item.height)),
+                    onRatio = { if (page == 0) loaded = it },
                     modifier = Modifier
                         .fillMaxSize()
                         .combinedClickable(onClick = { onClick?.invoke() }, onDoubleClick = onDoubleClick)
@@ -609,5 +626,44 @@ fun HiddenPostCard(onUndo: () -> Unit, modifier: Modifier = Modifier) {
             Text(stringResource(R.string.feed_hidden_body), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
         }
         TextButton(onClick = onUndo) { Text(stringResource(R.string.feed_undo), color = colors.brandPrimary) }
+    }
+}
+
+@Composable
+private fun PostImage(item: MediaItemDto, letterbox: Boolean, onRatio: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val request = remember(item.url) {
+        ImageRequest.Builder(context)
+            .data(item.url)
+            .transformations(TrimBlackBarsTransformation())
+            .build()
+    }
+    val description = item.altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_a11y_photo)
+    Box(modifier) {
+        if (letterbox) {
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(28.dp)
+                    .graphicsLayer {
+                        scaleX = 1.15f
+                        scaleY = 1.15f
+                        alpha = 0.85f
+                    }
+            )
+        }
+        AsyncImage(
+            model = request,
+            contentDescription = description,
+            contentScale = if (letterbox) ContentScale.Fit else ContentScale.Crop,
+            onSuccess = { state ->
+                val drawable = state.result.drawable
+                MediaFrame.rawRatio(drawable.intrinsicWidth, drawable.intrinsicHeight)?.let(onRatio)
+            },
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }

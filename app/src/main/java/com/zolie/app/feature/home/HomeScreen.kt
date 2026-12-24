@@ -1,5 +1,15 @@
 package com.zolie.app.feature.home
 
+import com.zolie.app.core.ui.ZoliePullRefresh
+import com.zolie.app.core.preferences.LocaleController
+import com.zolie.app.core.preferences.AppLocale
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.Spring
@@ -52,7 +62,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,7 +128,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private const val POST_KEY = "post:"
-private const val EVENTS_AFTER_POST = 1
+private const val EVENTS_AFTER_POST = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -146,6 +155,9 @@ fun HomeScreen(
     val events = viewModel(key = "home_events_$account") { EventsViewModel(env.events) }
     val rings = if (me == null) null else viewModel(key = "home_rings_$account") {
         StoryRingsViewModel(env.stories, me.id, env.realtime)
+    }
+    val discover = viewModel(key = "home_discover_$account") {
+        HomeDiscoverViewModel(env.container.exploreApi, env.container.hashtagsApi, env.container.reelsApi, env.container.json, me != null)
     }
     val ui = rememberPostUi(env, vm.actions)
     val listStates = HomeTab.entries.associateWith { rememberLazyListState() }
@@ -181,9 +193,13 @@ fun HomeScreen(
             .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
             .statusBarsPadding()
     ) {
+        val collapsed by remember(listState) {
+            derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > HEADER_COLLAPSE_PX }
+        }
         if (me != null) {
             SignedInHomeHeader(
                 me = me,
+                collapsed = collapsed,
                 hasUnreadMessages = hasUnreadMessages,
                 hasUnreadActivity = hasUnreadActivity,
                 onAvatarClick = onProfileClick,
@@ -195,13 +211,15 @@ fun HomeScreen(
             GuestHomeHeader(onSearchClick = onOpenSearch, onLogInClick = onLogInClick)
         }
 
-        PullToRefreshBox(
+        ZoliePullRefresh(
             isRefreshing = isRefreshing,
+            failed = pager.refreshFailed,
             onRefresh = {
                 pulled = true
                 vm.refresh()
                 rings?.load()
                 events.pager.refresh()
+                discover.load()
             },
             modifier = Modifier.weight(1f)
         ) {
@@ -212,7 +230,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
             ) {
                 if (me != null && rings != null) {
-                    item(key = "stories") { StoryStrip(rings, me, env) }
+                    item(key = "stories") { StoryStrip(rings, me, env, onFindFriends = onOpenSearch) }
                 }
                 item(key = "tabs") {
                     HomeTabBar(vm.tab) { next -> if (next == HomeTab.FOR_YOU) vm.selectTab(next) else env.member { vm.selectTab(next) } }
@@ -227,7 +245,10 @@ fun HomeScreen(
                             else -> onCreatePost()
                         }
                     },
-                    eventsSection = { HomeEventsSection(events, env) }
+                    modules = discover.available(),
+                    moduleContent = { module -> HomeModuleView(module, discover, onSeeAllPeople = onOpenSearch) },
+                    onDiscover = onOpenSearch,
+                    eventsSection = { showEmpty -> HomeEventsSection(events, env, showEmpty = showEmpty) }
                 )
             }
             NewPostsPill(
@@ -249,24 +270,30 @@ private fun LazyListScope.homePosts(
     tab: HomeTab,
     ui: PostUi,
     onEmptyAction: () -> Unit,
-    eventsSection: @Composable () -> Unit
+    modules: List<HomeModule>,
+    moduleContent: @Composable (HomeModule) -> Unit,
+    onDiscover: () -> Unit,
+    eventsSection: @Composable (showEmpty: Boolean) -> Unit
 ) {
     when (val state = pager.state) {
         UiState.Loading -> items(3, key = { "skeleton:$it" }) { PostCardSkeleton(Modifier.animateItem()) }
         is UiState.Error -> item(key = "error") { HomeErrorState(state.error) { pager.refresh() } }
         UiState.Empty -> {
             item(key = "empty") { HomeEmptyState(tab, onEmptyAction) }
-            item(key = "events") { eventsSection() }
+            modules.forEach { module -> item(key = "module:$module", contentType = "module") { Box(Modifier.animateItem()) { moduleContent(module) } } }
+            item(key = "events") { eventsSection(true) }
         }
         is UiState.Content -> {
+            val placement = HomeModuleRules.placement(state.data.size, modules)
             itemsIndexed(state.data, key = { _, post -> POST_KEY + post.id }, contentType = { _, _ -> "post" }) { index, post ->
                 Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)) {
                     FeedPostCard(post, ui)
-                    if (index == minOf(EVENTS_AFTER_POST, state.data.lastIndex)) eventsSection()
+                    placement[index]?.forEach { module -> moduleContent(module) }
+                    if (index == minOf(EVENTS_AFTER_POST, state.data.lastIndex)) eventsSection(false)
                 }
             }
             item(key = "footer") {
-                ListFooter(pager.isLoadingMore, if (pager.endReached) stringResource(R.string.feed_end) else null)
+                if (pager.endReached) CaughtUpCard(onDiscover) else ListFooter(pager.isLoadingMore, null)
             }
         }
     }
@@ -344,6 +371,7 @@ private fun NewPostsPill(count: Int, loading: Boolean, onClick: () -> Unit, modi
 @Composable
 private fun SignedInHomeHeader(
     me: MeDto,
+    collapsed: Boolean,
     hasUnreadMessages: Boolean,
     hasUnreadActivity: Boolean,
     onAvatarClick: () -> Unit,
@@ -354,31 +382,46 @@ private fun SignedInHomeHeader(
     val colors = ZolieTheme.colors
     val firstName = me.displayName.trim().substringBefore(" ").ifEmpty { me.username }
 
+    val avatarScale by animateFloatAsState(if (collapsed) 0.8f else 1f, spring(stiffness = Spring.StiffnessMediumLow), label = "headerAvatar")
+    val nameSize by animateFloatAsState(if (collapsed) 20f else 24f, spring(stiffness = Spring.StiffnessMediumLow), label = "headerName")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.md),
+            .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        UserAvatarCircle(
-            avatarUrl = me.avatarUrl,
-            displayName = me.displayName,
-            size = 44.dp,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onAvatarClick)
-        )
+        Box(
+            Modifier
+                .graphicsLayer {
+                    scaleX = avatarScale
+                    scaleY = avatarScale
+                }
+                .border(2.dp, Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)), CircleShape)
+                .padding(3.dp)
+        ) {
+            UserAvatarCircle(
+                avatarUrl = me.avatarUrl,
+                displayName = me.displayName,
+                size = 42.dp,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onAvatarClick)
+            )
+        }
         Spacer(modifier = Modifier.width(ZolieSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = timeOfDayGreeting(),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                maxLines = 1
-            )
+            AnimatedVisibility(visible = !collapsed, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Text(
+                    text = greetingLine(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Text(
                 text = firstName,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = nameSize.sp, lineHeight = (nameSize + 6).sp),
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -611,6 +654,21 @@ fun HomePostCard(
 }
 
 @Composable
+private fun greetingLine(): String {
+    val greeting = timeOfDayGreeting()
+    if (LocaleController.current() == AppLocale.KHMER) return greeting
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val khmer = stringResource(
+        when (hour) {
+            in 5..11 -> R.string.home_greeting_morning_km
+            in 12..17 -> R.string.home_greeting_afternoon_km
+            else -> R.string.home_greeting_evening_km
+        }
+    )
+    return "$greeting · $khmer"
+}
+
+@Composable
 private fun timeOfDayGreeting(): String {
     var hour by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     LifecycleResumeEffect(Unit) {
@@ -625,3 +683,4 @@ private fun timeOfDayGreeting(): String {
 }
 
 private const val SCROLL_JUMP_ITEMS = 6
+private const val HEADER_COLLAPSE_PX = 60

@@ -1,5 +1,6 @@
 package com.zolie.app.feature.people
 
+import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +81,7 @@ fun UserPagerList(
         loading = { UserRowsSkeleton() },
         modifier = modifier.fillMaxSize()
     ) { users ->
-        PullToRefreshBox(isRefreshing = pager.isRefreshing, onRefresh = { pager.refresh() }) {
+        ZoliePullRefresh(isRefreshing = pager.isRefreshing, failed = pager.refreshFailed, onRefresh = { pager.refresh() }) {
             val listState = rememberLazyListState()
             LoadMoreEffect(listState, pager)
             LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
