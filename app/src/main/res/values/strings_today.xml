@@ -117,4 +117,5 @@
     <string name="today_intro_alerts_yes">Allow notifications</string>
     <string name="today_intro_ready_title">You\'re all set</string>
     <string name="today_intro_ready_body">Swipe right on Home anytime ✨</string>
+    <string name="today_rate_of">Rate of %1$s</string>
 </resources>

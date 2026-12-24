@@ -67,8 +67,15 @@ class TodaySettingsStore(context: Context) : TodayPreferences {
     }
 }
 
-/** The last answer for each province, so the panel opens at once and works offline. */
-class TodayCacheStore(context: Context, private val json: Json) : TodayCache {
+/**
+ * The last answer for each province, so the panel opens at once and works offline.
+ * Answers are kept apart by where they came from, so made-up sample data can never show in live mode.
+ */
+class TodayCacheStore(
+    context: Context,
+    private val json: Json,
+    private val source: String = TodayCacheRules.source(TodayFlags.useSampleData)
+) : TodayCache {
     private val store = context.applicationContext.todayCacheStore
 
     override suspend fun read(province: String?): CachedToday? {
@@ -84,6 +91,8 @@ class TodayCacheStore(context: Context, private val json: Json) : TodayCache {
         store.edit {
             it[data(province)] = raw
             it[savedAt(province)] = value.savedAt
+            it.remove(stringPreferencesKey(TodayCacheRules.legacyDataKey(province)))
+            it.remove(longPreferencesKey(TodayCacheRules.legacySavedAtKey(province)))
         }
     }
 
@@ -96,10 +105,24 @@ class TodayCacheStore(context: Context, private val json: Json) : TodayCache {
         store.edit { it[PROVINCES] = json.encodeToString(provinces) }
     }
 
-    private fun data(province: String?) = stringPreferencesKey("today_${province ?: "auto"}")
-    private fun savedAt(province: String?) = longPreferencesKey("saved_at_${province ?: "auto"}")
+    private fun data(province: String?) = stringPreferencesKey(TodayCacheRules.dataKey(source, province))
+    private fun savedAt(province: String?) = longPreferencesKey(TodayCacheRules.savedAtKey(source, province))
 
     private companion object {
         val PROVINCES = stringPreferencesKey("provinces")
     }
+}
+
+object TodayCacheRules {
+    const val LIVE = "live"
+    const val SAMPLE = "sample"
+
+    fun source(sample: Boolean): String = if (sample) SAMPLE else LIVE
+
+    fun dataKey(source: String, province: String?): String = "today_${source}_${province ?: "auto"}"
+    fun savedAtKey(source: String, province: String?): String = "saved_at_${source}_${province ?: "auto"}"
+
+    /** Keys from before answers were tagged; they may hold sample data, so they are never read. */
+    fun legacyDataKey(province: String?): String = "today_${province ?: "auto"}"
+    fun legacySavedAtKey(province: String?): String = "saved_at_${province ?: "auto"}"
 }

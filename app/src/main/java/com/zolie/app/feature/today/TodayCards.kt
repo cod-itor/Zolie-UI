@@ -482,6 +482,7 @@ private fun ExchangeCard(exchange: ExchangeDto, khmer: Boolean, openLink: (Strin
         usd?.khr?.let { khr ->
             Text(stringResource(R.string.today_one_unit, "USD"), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
             Text(riel(khr), style = MaterialTheme.typography.displayMedium, color = colors.textPrimary)
+            date?.let { Text(stringResource(R.string.today_rate_of, it), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary) }
         }
         val others = rates - setOfNotNull(usd)
         if (others.isNotEmpty()) {

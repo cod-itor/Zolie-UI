@@ -117,4 +117,5 @@
     <string name="today_intro_alerts_yes">អនុញ្ញាតការជូនដំណឹង</string>
     <string name="today_intro_ready_title">រួចរាល់ហើយ</string>
     <string name="today_intro_ready_body">អូសទៅស្ដាំនៅទំព័រដើមពេលណាក៏បាន ✨</string>
+    <string name="today_rate_of">អត្រាថ្ងៃទី %1$s</string>
 </resources>
