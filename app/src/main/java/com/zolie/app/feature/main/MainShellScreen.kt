@@ -689,7 +689,8 @@ private fun MainShellContent(
                                         onChangePassword = { overlay = MainOverlay.CHANGE_PASSWORD },
                                         onVerifyEmail = { overlay = MainOverlay.VERIFY_EMAIL },
                                         onDeleteAccount = { overlay = MainOverlay.DELETE_ACCOUNT },
-                                        onShowMessage = ::showMessage
+                                        onShowMessage = ::showMessage,
+                                        googleSignInHelper = container.googleSignInHelper
                                     )
                                 } else {
                                     LaunchedEffect(Unit) { overlay = MainOverlay.SETTINGS }

@@ -30,6 +30,7 @@ object AuthRoutes {
     const val SIGN_UP = "auth/signup"
     const val FORGOT_PASSWORD = "auth/forgot_password"
     const val EMAIL_CODE_LOGIN = "auth/email_code_login"
+    const val ACCOUNT_EXISTS = "auth/account_exists"
 }
 
 @Composable

@@ -232,6 +232,21 @@ class RecordingAuthGateway(var account: FirebaseAuthAccount? = null) : AuthGatew
         signOutCount++
         account = null
     }
+
+    var linkGoogleResult: ApiResult<FirebaseAuthAccount>? = null
+    var linkedGoogleToken: String? = null
+    var deleteCalls = 0
+    override suspend fun linkGoogle(idToken: String): ApiResult<FirebaseAuthAccount> {
+        linkedGoogleToken = idToken
+        val result = linkGoogleResult ?: ApiResult.Success((account ?: dummyAccount).copy(hasGoogleProvider = true))
+        if (result is ApiResult.Success) account = result.data
+        return result
+    }
+    override suspend fun deleteCurrentUser(): ApiResult<Unit> {
+        deleteCalls++
+        account = null
+        return ApiResult.Success(Unit)
+    }
 }
 
 class RecordingAuthApi(

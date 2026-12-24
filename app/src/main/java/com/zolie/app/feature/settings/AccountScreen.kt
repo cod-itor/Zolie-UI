@@ -1,6 +1,5 @@
 package com.zolie.app.feature.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -43,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +50,7 @@ import com.zolie.app.R
 import com.zolie.app.core.auth.AuthRepository
 import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.auth.FirebaseAuthAccount
+import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.DeletionPendingCard
 import com.zolie.app.core.designsystem.components.ZolieTopBar
@@ -77,7 +76,8 @@ fun AccountScreen(
     onVerifyEmail: () -> Unit,
     onDeleteAccount: () -> Unit,
     onShowMessage: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    googleSignInHelper: GoogleSignInHelper? = null
 ) {
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
@@ -265,24 +265,17 @@ fun AccountScreen(
                 )
             }
 
+            SignInMethodsSection(
+                account = account,
+                authRepository = authRepository,
+                sessionManager = sessionManager,
+                googleSignInHelper = googleSignInHelper,
+                onShowMessage = onShowMessage
+            )
+
             // Login & Devices
             SettingsSectionHeader(stringResource(R.string.account_login_section))
             SettingsCardGroup {
-                SettingsNavRow(
-                    title = stringResource(R.string.login_google),
-                    valueText = stringResource(
-                        if (account.hasGoogleProvider) R.string.account_connected else R.string.account_not_connected
-                    ),
-                    showChevron = false,
-                    leadingContent = {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_google_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                )
-                SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.Outlined.Shield,
                     title = stringResource(R.string.account_devices),

@@ -444,4 +444,24 @@
     <string name="home_greeting_morning_name">អរុណសួស្តី %1$s ☀️</string>
     <string name="home_greeting_afternoon_name">ទិវាសួស្តី %1$s 🌤️</string>
     <string name="home_greeting_evening_name">សាយ័ណ្ហសួស្តី %1$s 🌙</string>
+    <string name="account_exists_title">អ្នកមានគណនីរួចហើយ</string>
+    <string name="account_exists_body">អ្នកមានគណនី Zolie ជាមួយ %1$s រួចហើយ។ សូមចូលដើម្បីបន្ត។</string>
+    <string name="account_exists_body_no_email">អ៊ីមែលនេះមានគណនី Zolie រួចហើយ។ សូមចូលដើម្បីបន្ត។</string>
+    <string name="account_exists_google_after">ពេលអ្នកចូលរួច យើងនឹងភ្ជាប់ Google ដើម្បីប្រើបានលើកក្រោយ។</string>
+    <string name="account_exists_password">ចូលដោយពាក្យសម្ងាត់</string>
+    <string name="account_exists_email_code">ផ្ញើលេខកូដតាមអ៊ីមែល</string>
+    <string name="account_exists_google">បន្តជាមួយ Google</string>
+    <string name="notice_google_connected">Google ត្រូវបានភ្ជាប់ហើយ ✓</string>
+    <string name="notice_google_connect_failed">មិនអាចភ្ជាប់ Google បានទេ។ អ្នកអាចសាកម្តងទៀតនៅ ការកំណត់ → គណនី។</string>
+    <string name="sign_in_methods_title">វិធីចូលដែលបានភ្ជាប់</string>
+    <string name="sign_in_methods_password">អ៊ីមែល និងពាក្យសម្ងាត់</string>
+    <string name="sign_in_methods_connect">ភ្ជាប់</string>
+    <string name="sign_in_methods_disconnect">ផ្តាច់</string>
+    <string name="sign_in_methods_connected_toast">បានភ្ជាប់</string>
+    <string name="sign_in_methods_disconnected_toast">បានផ្តាច់</string>
+    <string name="sign_in_methods_last">នេះជាវិធីចូលតែមួយគត់របស់អ្នក ដូច្នេះមិនអាចដកចេញបានទេ។</string>
+    <string name="sign_in_methods_disconnect_title">ផ្តាច់វិធីចូលនេះ?</string>
+    <string name="sign_in_methods_disconnect_body">អ្នកនឹងមិនអាចចូលតាមវិធីនេះបានទេ រហូតដល់អ្នកភ្ជាប់វាម្តងទៀត។</string>
+    <string name="sign_in_methods_set_password">កំណត់ពាក្យសម្ងាត់</string>
+    <string name="sign_in_methods_new_password">ពាក្យសម្ងាត់ថ្មី (៨ តួអក្សរឡើងទៅ)</string>
 </resources>

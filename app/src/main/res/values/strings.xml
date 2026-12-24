@@ -446,4 +446,24 @@
     <string name="home_greeting_morning_name">Good morning, %1$s ☀️</string>
     <string name="home_greeting_afternoon_name">Good afternoon, %1$s 🌤️</string>
     <string name="home_greeting_evening_name">Good evening, %1$s 🌙</string>
+    <string name="account_exists_title">You already have an account</string>
+    <string name="account_exists_body">You already have a Zolie account with %1$s. Log in to continue.</string>
+    <string name="account_exists_body_no_email">This email already has a Zolie account. Log in to continue.</string>
+    <string name="account_exists_google_after">After you log in, we\'ll connect Google so it works next time.</string>
+    <string name="account_exists_password">Log in with password</string>
+    <string name="account_exists_email_code">Send me an email code</string>
+    <string name="account_exists_google">Continue with Google</string>
+    <string name="notice_google_connected">Google is now connected ✓</string>
+    <string name="notice_google_connect_failed">Couldn\'t connect Google. You can try again in Settings → Account.</string>
+    <string name="sign_in_methods_title">Connected sign-in methods</string>
+    <string name="sign_in_methods_password">Email and password</string>
+    <string name="sign_in_methods_connect">Connect</string>
+    <string name="sign_in_methods_disconnect">Disconnect</string>
+    <string name="sign_in_methods_connected_toast">Connected</string>
+    <string name="sign_in_methods_disconnected_toast">Disconnected</string>
+    <string name="sign_in_methods_last">This is your only way to sign in, so it can\'t be removed.</string>
+    <string name="sign_in_methods_disconnect_title">Disconnect this sign-in method?</string>
+    <string name="sign_in_methods_disconnect_body">You won\'t be able to log in this way until you connect it again.</string>
+    <string name="sign_in_methods_set_password">Set a password</string>
+    <string name="sign_in_methods_new_password">New password (8+ characters)</string>
 </resources>
