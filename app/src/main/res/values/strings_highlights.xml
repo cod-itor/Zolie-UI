@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="highlight_new">New</string>
+    <string name="highlight_untitled">Highlight</string>
+    <string name="highlight_new_title">New highlight</string>
+    <string name="highlight_title_hint">Highlight name</string>
+    <string name="highlight_pick_stories">Choose stories from your archive</string>
+    <string name="highlight_create">Add highlight</string>
+    <string name="highlight_rename">Rename</string>
+    <string name="highlight_delete">Delete highlight</string>
+    <string name="highlight_delete_title">Delete this highlight?</string>
+    <string name="highlight_delete_body">The stories stay in your archive.</string>
+    <string name="highlight_save">Save</string>
+    <string name="highlight_cancel">Cancel</string>
+</resources>

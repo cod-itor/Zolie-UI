@@ -1,6 +1,9 @@
 package com.zolie.app.core.push
 
 import android.content.Intent
+import com.zolie.app.core.navigation.ZolieRoute
+import com.zolie.app.core.network.dto.NotificationTargetValues
+import com.zolie.app.core.network.dto.NotificationTypeValues
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,7 +13,8 @@ sealed interface PushDestination {
     data class Activity(
         val notificationId: String?,
         val targetType: String?,
-        val targetId: String?
+        val targetId: String?,
+        val type: String? = null
     ) : PushDestination
     data class Reel(val reelId: String) : PushDestination
     data object Home : PushDestination
@@ -19,8 +23,50 @@ sealed interface PushDestination {
         fun from(payload: PushPayload): PushDestination = when (payload.kind) {
             PushKind.MESSAGE -> payload.conversationId?.let(::Conversation) ?: Home
             PushKind.REEL -> payload.reelId?.let(::Reel) ?: Home
-            PushKind.ACTIVITY -> Activity(payload.notificationId, payload.targetType, payload.targetId)
+            PushKind.ACTIVITY -> Activity(
+                notificationId = payload.notificationId,
+                targetType = payload.targetType,
+                targetId = payload.targetId,
+                type = payload.type
+            )
         }
+    }
+}
+
+fun PushDestination.toRoute(): ZolieRoute = when (this) {
+    is PushDestination.Conversation -> ZolieRoute.Conversation(conversationId)
+    is PushDestination.Activity -> notificationRoute(type = type, targetType = targetType, targetId = targetId)
+    is PushDestination.Reel -> ZolieRoute.Clip(reelId)
+    PushDestination.Home -> ZolieRoute.Home
+}
+
+fun notificationRoute(
+    type: String?,
+    targetType: String?,
+    targetId: String?,
+    actorId: String? = null,
+    actorUsername: String? = null
+): ZolieRoute {
+    val id = targetId?.trim()?.takeIf { it.isNotEmpty() }
+    val route = when (targetType) {
+        NotificationTargetValues.CONVERSATION -> id?.let { ZolieRoute.Conversation(it) } ?: ZolieRoute.Inbox
+        NotificationTargetValues.POST -> id?.let { ZolieRoute.PostDetail(it) }
+        NotificationTargetValues.REEL -> id?.let { ZolieRoute.Clip(it) }
+        NotificationTargetValues.STORY -> id?.let { ZolieRoute.Story(it) }
+        NotificationTargetValues.EVENT -> id?.let { ZolieRoute.Event(it) }
+        NotificationTargetValues.MATCH -> ZolieRoute.Sneh
+        NotificationTargetValues.USER -> id?.let { userId ->
+            ZolieRoute.Profile(userId = userId, username = actorUsername.takeIf { userId == actorId })
+        }
+        else -> null
+    }
+    return when {
+        route is ZolieRoute.Conversation -> route
+        type == NotificationTypeValues.MATCH || type == NotificationTypeValues.DATING_INTRO -> ZolieRoute.Sneh
+        route != null -> route
+        type == NotificationTypeValues.MESSAGE -> ZolieRoute.Inbox
+        actorId != null -> ZolieRoute.Profile(userId = actorId, username = actorUsername)
+        else -> ZolieRoute.Notifications
     }
 }
 

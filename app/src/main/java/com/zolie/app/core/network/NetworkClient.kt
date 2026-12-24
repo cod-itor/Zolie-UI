@@ -155,6 +155,7 @@ object NetworkClient {
     fun createJson(): Json = Json {
         ignoreUnknownKeys = true
         explicitNulls = false
+        coerceInputValues = true
         isLenient = true
     }
 

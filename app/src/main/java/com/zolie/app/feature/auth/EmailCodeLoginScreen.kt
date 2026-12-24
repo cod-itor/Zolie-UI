@@ -67,6 +67,7 @@ fun EmailCodeLoginScreen(
     var identifier by rememberSaveable { mutableStateOf(initialIdentifier.orEmpty()) }
     val code = viewModel.code
     val resendSeconds = viewModel.countdown.seconds
+    val sendWaitSeconds = if (resendSeconds > 0) viewModel.sendBlockedSeconds(identifier) else 0
     val isSending = viewModel.isSending
     val isVerifying = viewModel.isVerifying
     val waitingForCode = viewModel.waitingForCode
@@ -138,7 +139,7 @@ fun EmailCodeLoginScreen(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = { if (!waitingForCode && identifier.isNotBlank()) sendCode() }
+                    onDone = { if (!waitingForCode && identifier.isNotBlank() && sendWaitSeconds == 0) sendCode() }
                 )
             )
 
@@ -175,7 +176,7 @@ fun EmailCodeLoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ZolieButton(
-                text = stringResource(if (waitingForCode) R.string.login_cta else R.string.phone_send_code),
+                text = if (waitingForCode) stringResource(R.string.login_cta) else sendCodeLabel(sendWaitSeconds),
                 onClick = { if (waitingForCode) verifyCode() else sendCode() },
                 modifier = Modifier.fillMaxWidth(),
                 style = ZolieButtonStyle.Primary,
@@ -184,7 +185,7 @@ fun EmailCodeLoginScreen(
                 enabled = if (waitingForCode) {
                     code.length == AuthValidator.EMAIL_CODE_LENGTH && !isSending
                 } else {
-                    identifier.isNotBlank()
+                    identifier.isNotBlank() && sendWaitSeconds == 0
                 }
             )
         }

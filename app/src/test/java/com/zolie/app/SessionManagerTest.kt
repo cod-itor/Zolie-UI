@@ -141,8 +141,11 @@ class SessionManagerTest {
         val afterSync = manager.onProfileSynced(me, showInterests = true)
         assertEquals(SessionState.NeedsInterests(account, me), afterSync)
 
+        assertNull(manager.notice.value)
+
         manager.finishInterestsOnboarding()
         assertEquals(SessionState.Authenticated(account, me), manager.state.value)
+        assertEquals(R.string.notice_welcome, manager.notice.value)
     }
 
     @Test

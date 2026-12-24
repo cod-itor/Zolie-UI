@@ -7,7 +7,10 @@ data class UserSummaryDto(
     val id: String,
     val username: String,
     val displayName: String,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    val verified: Boolean = false,
+    val followStatus: String? = null,
+    val isMe: Boolean? = null
 )
 
 @Serializable
@@ -17,7 +20,8 @@ data class MediaItemDto(
     val url: String? = null,
     val width: Int? = null,
     val height: Int? = null,
-    val durationMs: Int? = null
+    val durationMs: Int? = null,
+    val altText: String? = null
 )
 
 @Serializable
@@ -116,7 +120,8 @@ data class EligibilityDto(
 data class PollRequestDto(
     val options: List<String>,
     val allowMultiple: Boolean = false,
-    val showResultsBeforeVoting: Boolean = false
+    val showResultsBeforeVoting: Boolean = false,
+    val endsAt: String? = null
 )
 
 @Serializable
@@ -126,7 +131,13 @@ data class CreatePostRequestDto(
     val mediaIds: List<String>? = null,
     val poll: PollRequestDto? = null,
     val visibility: String = "public",
-    val placeId: String? = null
+    val placeId: String? = null,
+    val taggedUserIds: List<String>? = null,
+    val soundId: String? = null,
+    val textBackground: String? = null,
+    val textStyle: String? = null,
+    val commentsEnabled: Boolean? = null,
+    val altTexts: Map<String, String>? = null
 )
 
 @Serializable
@@ -157,7 +168,11 @@ data class CommentDto(
     val likedByMe: Boolean = false,
     val isMine: Boolean = false,
     val isAuthor: Boolean = false,
-    val createdAt: String
+    val createdAt: String,
+    val edited: Boolean = false,
+    val editedAt: String? = null,
+    val isPinned: Boolean = false,
+    val reviewStatus: String? = null
 )
 
 @Serializable
@@ -175,5 +190,6 @@ data class PollVoteRequestDto(
 data class SavedItemDto(
     val type: String,
     val post: PostDto? = null,
-    val addedAt: String? = null
+    val addedAt: String? = null,
+    val reel: ReelDto? = null
 )

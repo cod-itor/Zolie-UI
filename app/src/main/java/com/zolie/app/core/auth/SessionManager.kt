@@ -138,6 +138,7 @@ class SessionManager(
         val current = _state.value
         if (current is SessionState.NeedsInterests) {
             _state.value = SessionState.Authenticated(account = current.account, me = current.me)
+            _notice.value = R.string.notice_welcome
         }
         appScope.launch { preferences.setPendingInterestsUserId(null) }
     }

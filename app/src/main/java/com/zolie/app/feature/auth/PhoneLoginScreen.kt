@@ -1,6 +1,13 @@
 package com.zolie.app.feature.auth
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -264,13 +271,12 @@ fun PhoneLoginScreen(
 
                     Spacer(modifier = Modifier.height(ZolieSpacing.md))
 
-                    OtpSixBoxField(
+                    AnimatedCodeField(
                         code = otpCode,
-                        onCodeChange = { updated ->
-                            viewModel.updateCode(AuthValidator.asciiDigits(updated).take(6))
-                        },
+                        onCodeChange = viewModel::updateCode,
                         enabled = !isVerifying,
-                        onDone = { if (otpCode.length == 6) verifyCode() }
+                        isError = errorMessage != null,
+                        onComplete = ::verifyCode
                     )
 
                     if (!sentPhoneE164.isNullOrBlank()) {
@@ -328,7 +334,9 @@ internal fun OtpSixBoxField(
     onCodeChange: (String) -> Unit,
     enabled: Boolean,
     onDone: () -> Unit = {},
-    isError: Boolean = false
+    isError: Boolean = false,
+    isSuccess: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
 
@@ -336,6 +344,7 @@ internal fun OtpSixBoxField(
         value = code,
         onValueChange = onCodeChange,
         enabled = enabled,
+        modifier = modifier.semantics { contentType = ContentType.SmsOtpCode },
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.NumberPassword,
             imeAction = ImeAction.Done
@@ -348,18 +357,33 @@ internal fun OtpSixBoxField(
             ) {
                 for (index in 0 until 6) {
                     val digit = code.getOrNull(index)?.toString().orEmpty()
-                    val isFocused = index == code.length
+                    val isFocused = enabled && index == code.length
                     val isFilled = digit.isNotEmpty()
-                    val boxColor = when {
-                        isFilled -> colors.brandPrimaryContainer
-                        isFocused -> colors.surfaceDefault
-                        else -> colors.surfaceContainer
-                    }
-                    val borderColor = when {
-                        isError -> colors.statusError
-                        isFocused -> colors.brandPrimary
-                        else -> boxColor
-                    }
+                    val boxColor by animateColorAsState(
+                        targetValue = when {
+                            isSuccess -> colors.statusSuccess.copy(alpha = 0.14f)
+                            isFilled -> colors.brandPrimaryContainer
+                            isFocused -> colors.surfaceDefault
+                            else -> colors.surfaceContainer
+                        },
+                        animationSpec = tween(ZolieMotion.FAST_MS),
+                        label = "otpBox$index"
+                    )
+                    val borderColor by animateColorAsState(
+                        targetValue = when {
+                            isSuccess -> colors.statusSuccess
+                            isError -> colors.statusError
+                            isFocused -> colors.brandPrimary
+                            else -> boxColor
+                        },
+                        animationSpec = tween(ZolieMotion.FAST_MS),
+                        label = "otpBorder$index"
+                    )
+                    val digitScale by animateFloatAsState(
+                        targetValue = if (isFilled) 1f else 0.6f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                        label = "otpDigit$index"
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -372,7 +396,11 @@ internal fun OtpSixBoxField(
                         Text(
                             text = digit,
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = colors.brandPrimary
+                            color = if (isSuccess) colors.statusSuccess else colors.brandPrimary,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = digitScale
+                                scaleY = digitScale
+                            }
                         )
                     }
                 }

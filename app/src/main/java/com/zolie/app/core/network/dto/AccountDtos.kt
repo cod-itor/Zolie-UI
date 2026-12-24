@@ -13,7 +13,7 @@ data class PlaceDto(
     val id: String,
     val type: String,
     val nameEn: String,
-    val nameKm: String,
+    val nameKm: String = "",
     val popular: Boolean = false
 )
 
@@ -113,7 +113,7 @@ data class DeviceDto(
 data class InterestDto(
     val id: Int,
     val nameEn: String,
-    val nameKm: String
+    val nameKm: String = ""
 )
 
 @Serializable

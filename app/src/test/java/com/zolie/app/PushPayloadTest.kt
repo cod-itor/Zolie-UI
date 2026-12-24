@@ -87,10 +87,13 @@ class PushPayloadTest {
     @Test
     fun activityDestinationCarriesTargets() {
         assertEquals(
-            PushDestination.Activity("n1", "post", "p1"),
+            PushDestination.Activity("n1", "post", "p1", "post_like"),
             PushDestination.from(PushPayload("post_like", notificationId = "n1", targetType = "post", targetId = "p1"))
         )
-        assertEquals(PushDestination.Activity(null, null, null), PushDestination.from(PushPayload("follow")))
+        assertEquals(
+            PushDestination.Activity(null, null, null, "follow"),
+            PushDestination.from(PushPayload("follow"))
+        )
     }
 
     @Test

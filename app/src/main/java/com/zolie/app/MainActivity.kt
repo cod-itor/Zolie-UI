@@ -31,6 +31,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as ZolieApp).container.realtime.setForeground(true)
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) {
+            (application as ZolieApp).container.realtime.setForeground(false)
+        }
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

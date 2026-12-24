@@ -252,7 +252,7 @@ fun SignUpScreen(
                 }
             }
             Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-            OnboardingStepBar(currentStep = 1)
+            OnboardingStepBar(currentStep = 1, totalSteps = 3)
         }
 
         // Form Fields
@@ -408,6 +408,13 @@ fun SignUpScreen(
                         imeAction = ImeAction.Next
                     )
                 )
+
+                if (!hasUnsyncedFirebaseAccount) {
+                    PasswordStrengthMeter(
+                        password = password,
+                        modifier = Modifier.padding(top = ZolieSpacing.sm)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(ZolieSpacing.lg))
 

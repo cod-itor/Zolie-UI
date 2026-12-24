@@ -68,13 +68,17 @@ sealed interface AppError {
         val isInvalidCode: Boolean get() = code == ApiErrorCode.INVALID_CODE
         val isCodeExpired: Boolean get() = code == ApiErrorCode.CODE_EXPIRED
         val isTooManyAttempts: Boolean get() = code == ApiErrorCode.TOO_MANY_ATTEMPTS
-        val requiresNewCode: Boolean get() = isCodeExpired || isTooManyAttempts
+        val isCodeGone: Boolean get() = isInvalidCode && userMessage.contains(CODE_GONE_MARKER, ignoreCase = true)
+        val requiresNewCode: Boolean get() = isCodeExpired || isTooManyAttempts || isCodeGone
+        val triesLeft: Int?
+            get() = if (isInvalidCode) TRIES_LEFT_REGEX.find(userMessage)?.groupValues?.get(1)?.toIntOrNull() else null
 
         override val messageResId: Int?
             get() = when {
                 isUsernameTaken -> R.string.signup_username_taken
                 isEmailTaken -> R.string.error_auth_email_taken
                 isUnder13 -> R.string.signup_error_under_13
+                isCodeGone -> R.string.error_code_gone
                 isInvalidCode -> R.string.error_code_invalid
                 isCodeExpired -> R.string.error_code_expired
                 isTooManyAttempts -> R.string.error_code_too_many_attempts
@@ -113,8 +117,22 @@ sealed interface AppError {
     ) : AppError
 }
 
-fun AppError.resolveMessage(context: Context): String =
-    messageResId?.let { context.getString(it) } ?: userMessage
+fun AppError.resolveMessage(context: Context): String {
+    if (this is AppError.Api) {
+        triesLeft?.let { tries ->
+            return context.resources.getQuantityString(R.plurals.error_code_invalid_tries, tries, tries)
+        }
+        if (isRateLimited && !isTooManyAttempts) {
+            retryAfterSeconds?.takeIf { it > 0 }?.let { seconds ->
+                return context.getString(R.string.error_rate_limited_wait, seconds / 60, seconds % 60)
+            }
+        }
+    }
+    return messageResId?.let { context.getString(it) } ?: userMessage
+}
+
+private const val CODE_GONE_MARKER = "Ask for a new one"
+private val TRIES_LEFT_REGEX = Regex("""(\d+)\s+tr(?:y|ies)\s+left""", RegexOption.IGNORE_CASE)
 
 sealed interface ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>

@@ -19,6 +19,10 @@ class EmailCodeLoginViewModel(
     private val sessionManager: SessionManager
 ) : ViewModel() {
     val countdown = ResendCountdown(viewModelScope)
+    private var lastRequestedIdentifier: String? = null
+
+    fun sendBlockedSeconds(identifier: String): Int =
+        if (lastRequestedIdentifier == normalizeTypedIdentifier(identifier)) countdown.seconds else 0
 
     var sentIdentifier by mutableStateOf<String?>(null)
         private set
@@ -56,6 +60,7 @@ class EmailCodeLoginViewModel(
 
     fun sendCode(identifier: String) {
         if (isSending || isVerifying) return
+        val requested = normalizeTypedIdentifier(identifier)
         identifierError = null
         codeError = null
         isSending = true
@@ -66,11 +71,15 @@ class EmailCodeLoginViewModel(
                     sentIdentifier = ticket.identifier
                     displayEmail = ticket.displayEmail
                     expiresMinutes = ticket.expiresInMinutes()
+                    lastRequestedIdentifier = requested
                     countdown.start(ticket.resendAfterSeconds)
                     code = ""
                 }
                 is ApiResult.Failure -> {
-                    result.error.resendWaitSeconds()?.let { countdown.start(it) }
+                    result.error.resendWaitSeconds()?.let {
+                        lastRequestedIdentifier = requested
+                        countdown.start(it)
+                    }
                     if (sentIdentifier == null) identifierError = result.error else codeError = result.error
                 }
             }

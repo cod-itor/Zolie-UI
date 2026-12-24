@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sneh_header_subtitle">18+ only · your dating profile stays separate</string>
+    <string name="sneh_nav_picks">Picks</string>
+    <string name="sneh_nav_likes">Likes you</string>
+    <string name="sneh_nav_matches">Matches</string>
+
+    <string name="sneh_gate_guest_title">Log in to use Sneh</string>
+    <string name="sneh_gate_guest_body">Sneh is Zolie\'s dating space for adults. Log in or create an account to meet people.</string>
+    <string name="sneh_gate_guest_action">Log in or sign up</string>
+    <string name="sneh_gate_age_title">Sneh is for adults only</string>
+    <string name="sneh_gate_age_body">Your account shows you\'re under 18, so Sneh stays off. Everything else on Zolie works as usual.</string>
+    <string name="sneh_gate_age_help">Think your birth date is wrong? Contact support and we\'ll check it with you.</string>
+    <string name="sneh_gate_unavailable_title">Sneh isn\'t available right now</string>
+    <string name="sneh_gate_unavailable_body">Your account can\'t use Sneh at the moment. Try again later.</string>
+    <string name="sneh_gate_paused_title">Sneh is paused</string>
+    <string name="sneh_gate_paused_body">You\'re hidden from new picks. Your matches and chats are still here.</string>
+    <string name="sneh_gate_off_title">Sneh is off</string>
+    <string name="sneh_gate_off_body">Your dating profile, likes and matches are hidden.</string>
+    <string name="sneh_gate_turn_on">Turn Sneh on</string>
+    <string name="sneh_gate_open_profile">Dating profile and settings</string>
+
+    <string name="sneh_welcome_title">Sneh is for people 18+</string>
+    <string name="sneh_welcome_body">Before you start, please read these rules:</string>
+    <string name="sneh_welcome_rule_adults">Adults only. We remove anyone under 18.</string>
+    <string name="sneh_welcome_rule_hide">Your dating profile is separate from your Zolie profile. You can pause it or turn it off at any time.</string>
+    <string name="sneh_welcome_rule_kind">Be kind. Five people a day, no spam.</string>
+    <string name="sneh_welcome_rule_report">Report anything that feels wrong. We review every report.</string>
+    <string name="sneh_welcome_agree">I\'m 18 or older and I agree to the Sneh rules</string>
+    <string name="sneh_welcome_start">Set up my dating profile</string>
+
+    <string name="sneh_location_title">Share your area to see picks</string>
+    <string name="sneh_location_point_rounded">We round it to about 1 km and never show it on a map.</string>
+    <string name="sneh_location_point_range">Other people only see a range, like “within 5 km”.</string>
+    <string name="sneh_location_share">Share location</string>
+    <string name="sneh_location_open_settings">Open settings</string>
+    <string name="sneh_location_denied">Location is blocked. Allow it for Zolie in your phone settings, then try again.</string>
+    <string name="sneh_location_turned_off">Location is turned off on this phone. Turn it on, then try again.</string>
+    <string name="sneh_location_not_found">We couldn\'t find your location. Try again in a moment.</string>
+
+    <string name="sneh_deck_picks_left">%1$d of %2$d left today</string>
+    <string name="sneh_deck_pass">Pass</string>
+    <string name="sneh_deck_intro">Intro</string>
+    <string name="sneh_deck_like">Like</string>
+    <string name="sneh_deck_stamp_like">LIKE</string>
+    <string name="sneh_deck_stamp_pass">PASS</string>
+    <string name="sneh_deck_nearby_empty_title">No one new nearby yet</string>
+    <string name="sneh_deck_nearby_empty_body">Try a wider distance or age range, or come back tomorrow.</string>
+    <string name="sneh_deck_adjust_preferences">Change preferences</string>
+    <string name="sneh_deck_check_again">Check again</string>
+    <string name="sneh_deck_limit_title">You\'re done for today</string>
+    <string name="sneh_deck_limit_body">You\'ve used all %1$d daily picks. New picks arrive in:</string>
+    <string name="sneh_deck_unit_hours">hours</string>
+    <string name="sneh_deck_unit_minutes">minutes</string>
+    <string name="sneh_deck_unit_seconds">seconds</string>
+    <string name="sneh_deck_see_likes">See who likes you</string>
+    <string name="sneh_deck_see_likes_count">See who likes you (%1$d)</string>
+    <string name="sneh_deck_see_matches">See your matches</string>
+
+    <string name="sneh_card_next_photo">Next photo</string>
+    <string name="sneh_card_previous_photo">Previous photo</string>
+    <string name="sneh_card_no_photo">%1$s has no photos yet</string>
+    <string name="sneh_card_photo">%1$s, photo %2$d of %3$d</string>
+    <string name="sneh_card_distance">Within %1$d km</string>
+    <string name="sneh_card_looking_for">Looking for: %1$s</string>
+    <string name="sneh_card_reply">Reply to this</string>
+    <string name="sneh_card_shared">You both like</string>
+    <string name="sneh_card_interests">Interests</string>
+
+    <string name="sneh_introsheet_title">Send an intro to %1$s</string>
+    <string name="sneh_introsheet_body">They\'ll see your message before they decide.</string>
+    <string name="sneh_introsheet_reply_to">Reply to</string>
+    <string name="sneh_introsheet_just_message">Just a message</string>
+    <string name="sneh_introsheet_placeholder">Say something about what they shared…</string>
+    <string name="sneh_introsheet_note">You can send one intro to each person.</string>
+    <string name="sneh_introsheet_send">Send intro</string>
+    <string name="sneh_field_counter">%1$d / %2$d</string>
+
+    <string name="sneh_matched_title">It\'s a match!</string>
+    <string name="sneh_matched_body">You and %1$s both said yes.</string>
+    <string name="sneh_matched_chat">Say hi to %1$s</string>
+    <string name="sneh_matched_keep_looking">Keep browsing</string>
+
+    <string name="sneh_received_tab_likes">Likes</string>
+    <string name="sneh_received_tab_intros">Intros</string>
+    <string name="sneh_received_likes_empty_title">No likes yet</string>
+    <string name="sneh_received_likes_empty_body">When someone likes you, they\'ll show up here.</string>
+    <string name="sneh_received_intros_empty_title">No intros yet</string>
+    <string name="sneh_received_intros_empty_body">When someone sends you a message, you can accept or decline it here.</string>
+    <string name="sneh_received_like_back">Like back</string>
+    <string name="sneh_received_accept">Accept</string>
+    <string name="sneh_received_decline">Decline</string>
+    <string name="sneh_received_count_failed">Couldn\'t load the like count.</string>
+    <string name="sneh_received_open_profile">Open profile</string>
+    <string name="sneh_received_intro_badge">Intro</string>
+    <string name="sneh_received_replied_to">Replied to: %1$s</string>
+
+    <string name="sneh_matches_none_title">No matches yet</string>
+    <string name="sneh_matches_none_body">When you and someone both say yes, they\'ll show up here.</string>
+    <string name="sneh_matches_see_picks">See today\'s picks</string>
+    <string name="sneh_matches_matched">Matched %1$s</string>
+    <string name="sneh_matches_chat_with">Chat with %1$s</string>
+    <string name="sneh_matches_more">More options for %1$s</string>
+    <string name="sneh_matches_unmatch">Unmatch</string>
+    <string name="sneh_matches_unmatch_title">Unmatch %1$s?</string>
+    <string name="sneh_matches_unmatch_body">You won\'t see each other in Sneh again, and your chat will close.</string>
+    <string name="sneh_matches_keep">Keep match</string>
+    <string name="sneh_matches_safety">Meeting someone? Pick a busy café, tell a friend, and get home on your own.</string>
+
+    <string name="sneh_profile_title">Dating profile</string>
+    <string name="sneh_profile_status">Sneh status</string>
+    <string name="sneh_profile_edit">Edit profile</string>
+    <string name="sneh_profile_about">About me and interests</string>
+    <string name="sneh_profile_photos">Photos (%1$d/%2$d)</string>
+    <string name="sneh_profile_prompts">Prompts (%1$d/%2$d)</string>
+    <string name="sneh_profile_preferences">Who I\'d like to meet</string>
+    <string name="sneh_profile_location_add">Share your area</string>
+    <string name="sneh_profile_location_update">Update your area</string>
+    <string name="sneh_profile_add">Add</string>
+    <string name="sneh_profile_preview">How others see you</string>
+
+    <string name="sneh_status_on">On</string>
+    <string name="sneh_status_on_body">You show up in picks and can match.</string>
+    <string name="sneh_status_paused">Paused</string>
+    <string name="sneh_status_paused_body">Hidden from new picks. Matches and chats stay.</string>
+    <string name="sneh_status_off">Off</string>
+    <string name="sneh_status_off_body">Your profile, likes and matches are hidden. You can turn it back on later.</string>
+
+    <string name="sneh_setup_step">Step %1$d of %2$d</string>
+    <string name="sneh_setup_later">Do this later</string>
+    <string name="sneh_setup_about_title">About you</string>
+    <string name="sneh_setup_photos_title">Your photos</string>
+    <string name="sneh_setup_prompts_title">Your prompts</string>
+    <string name="sneh_setup_preferences_title">Who do you want to meet?</string>
+    <string name="sneh_setup_location_title">Your area</string>
+    <string name="sneh_setup_gender">I am</string>
+    <string name="sneh_setup_gender_required">Choose “I am” to continue.</string>
+    <string name="sneh_setup_goal">Looking for</string>
+    <string name="sneh_setup_bio">Bio</string>
+    <string name="sneh_setup_bio_hint">One or two lines about you</string>
+    <string name="sneh_setup_work">Work</string>
+    <string name="sneh_setup_education">Education</string>
+    <string name="sneh_setup_city">City</string>
+    <string name="sneh_setup_interests">Interests (%1$d)</string>
+    <string name="sneh_setup_interests_empty">There are no interests to choose from right now.</string>
+    <string name="sneh_setup_show_title">Show on my card</string>
+    <string name="sneh_setup_show_age">My age</string>
+    <string name="sneh_setup_show_distance">Distance range</string>
+    <string name="sneh_setup_show_city">City</string>
+    <string name="sneh_setup_show_work">Work</string>
+    <string name="sneh_setup_show_education">Education</string>
+    <string name="sneh_setup_photos_body">Add up to %1$d photos. The first one is what people see first.</string>
+    <string name="sneh_setup_photos_hint">Tap a photo to change its order. Tap Save when you\'re done.</string>
+    <string name="sneh_setup_photo_add">Add photo</string>
+    <string name="sneh_setup_photo_main">Main</string>
+    <string name="sneh_setup_photo_position">Photo %1$d of %2$d</string>
+    <string name="sneh_setup_photo_options">Photo options</string>
+    <string name="sneh_setup_photo_remove">Remove photo %1$d</string>
+    <string name="sneh_setup_photo_make_main">Make main photo</string>
+    <string name="sneh_setup_photo_earlier">Move earlier</string>
+    <string name="sneh_setup_photo_later">Move later</string>
+    <string name="sneh_setup_photo_delete">Remove</string>
+    <string name="sneh_setup_prompts_body">Prompts give people something to talk about. Answer up to %1$d, in Khmer or English.</string>
+    <string name="sneh_setup_prompts_empty">There are no prompts to answer right now.</string>
+    <string name="sneh_setup_prompts_incomplete">Write an answer for each prompt, or remove the ones you don\'t want.</string>
+    <string name="sneh_setup_prompt_add">Choose a prompt</string>
+    <string name="sneh_setup_prompt_hint">Your answer…</string>
+    <string name="sneh_setup_prompt_remove">Remove this prompt</string>
+    <string name="sneh_setup_show_me">Show me</string>
+    <string name="sneh_setup_show_me_required">Choose at least one to continue.</string>
+    <string name="sneh_setup_age_range">Age range: %1$d–%2$d</string>
+    <string name="sneh_setup_distance">Distance: up to %1$d km</string>
+
+    <string name="sneh_gender_woman">Woman</string>
+    <string name="sneh_gender_man">Man</string>
+    <string name="sneh_gender_nonbinary">Non-binary</string>
+    <string name="sneh_gender_other">Other</string>
+    <string name="sneh_gender_group_women">Women</string>
+    <string name="sneh_gender_group_men">Men</string>
+    <string name="sneh_gender_group_nonbinary">Non-binary people</string>
+    <string name="sneh_gender_group_other">Others</string>
+    <string name="sneh_goal_relationship">A relationship</string>
+    <string name="sneh_goal_casual">Something casual</string>
+    <string name="sneh_goal_friends">New friends</string>
+    <string name="sneh_goal_not_sure">Not sure yet</string>
+
+    <string name="sneh_notice_saved">Saved</string>
+    <string name="sneh_notice_turned_on">Sneh is back on 💜</string>
+    <string name="sneh_notice_intro_sent">Intro sent to %1$s. If they like you back, it\'s a match.</string>
+    <string name="sneh_notice_intro_already">You already sent %1$s an intro</string>
+    <string name="sneh_notice_already_decided">You already decided on %1$s</string>
+    <string name="sneh_notice_gone">%1$s is no longer available on Sneh</string>
+    <string name="sneh_notice_liked">You liked %1$s</string>
+    <string name="sneh_notice_unmatched">You unmatched %1$s</string>
+    <string name="sneh_notice_chat_unavailable">This chat isn\'t ready yet. Try again from Matches in a moment.</string>
+    <string name="sneh_notice_interest_limit">You can choose up to %1$d interests</string>
+    <string name="sneh_notice_photo_limit">You can add up to %1$d photos</string>
+
+    <string name="sneh_error_daily_picks">You\'ve used today\'s picks. Come back tomorrow for more.</string>
+    <string name="sneh_error_already_decided">You already decided on this person.</string>
+    <string name="sneh_error_intro_sent">You already sent this person an intro.</string>
+    <string name="sneh_error_profile_required">You need an active dating profile for this.</string>
+    <string name="sneh_error_under_18">Sneh is only for people 18 and older.</string>
+    <string name="sneh_error_check_input">Something here isn\'t right. Check it and try again.</string>
+
+    <plurals name="sneh_received_week_count">
+        <item quantity="one">%1$d person liked you this week</item>
+        <item quantity="other">%1$d people liked you this week</item>
+    </plurals>
+</resources>

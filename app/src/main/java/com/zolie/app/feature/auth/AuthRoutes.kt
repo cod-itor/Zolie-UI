@@ -3,6 +3,9 @@ package com.zolie.app.feature.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 
@@ -39,12 +45,28 @@ fun OnboardingStepBar(
     ) {
         for (step in 1..totalSteps) {
             val active = step <= currentStep
-            val segmentModifier = Modifier
-                .weight(1f)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(if (active) colors.brandPrimary else colors.surfaceContainer)
-            Box(modifier = segmentModifier)
+            val fill = remember { Animatable(if (step < currentStep) 1f else 0f) }
+            LaunchedEffect(active) {
+                fill.animateTo(
+                    targetValue = if (active) 1f else 0f,
+                    animationSpec = tween(ZolieMotion.EMPHASIZED_MS, delayMillis = 120, easing = FastOutSlowInEasing)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainer)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fill.value)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(colors.brandPrimary)
+                )
+            }
         }
     }
 }
