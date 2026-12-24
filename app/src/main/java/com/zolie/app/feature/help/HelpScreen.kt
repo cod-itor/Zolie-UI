@@ -144,7 +144,7 @@ object HelpRules {
     }
 }
 
-const val SUPPORT_EMAIL = "support@zolie.app"
+const val SUPPORT_EMAIL = "rectordita@gmail.com"
 
 private val TOPICS = listOf(
     null to R.string.help_topic_popular,
