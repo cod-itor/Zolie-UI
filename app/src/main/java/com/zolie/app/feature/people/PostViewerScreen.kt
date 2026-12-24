@@ -1,0 +1,222 @@
+package com.zolie.app.feature.people
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.theme.ZolieRadius
+import com.zolie.app.core.designsystem.theme.ZolieSpacing
+import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.ui.OptimisticToggles
+import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZolieStateContent
+import com.zolie.app.core.ui.dataOrNull
+import com.zolie.app.feature.home.FeedRepository
+import com.zolie.app.feature.home.HomePostCard
+import kotlinx.coroutines.launch
+
+class PostViewerViewModel(
+    private val id: String,
+    private val content: ProfileContentRepository,
+    private val feed: FeedRepository
+) : PeopleViewModel() {
+    var state by mutableStateOf<UiState<PostDto>>(UiState.Loading)
+        private set
+    var deleted by mutableStateOf(false)
+        private set
+
+    private val toggles = OptimisticToggles<String>(viewModelScope)
+
+    init {
+        load()
+    }
+
+    fun load() {
+        state = UiState.Loading
+        viewModelScope.launch {
+            state = when (val result = content.post(id)) {
+                is ApiResult.Success -> UiState.Content(result.data)
+                is ApiResult.Failure -> UiState.Error(result.error)
+            }
+        }
+    }
+
+    /** A null emoji, or the one already chosen, takes the reaction back. */
+    fun react(emoji: String?) {
+        val post = state.dataOrNull() ?: return
+        val next = emoji?.takeUnless { post.likedByMe && post.myReaction == it }
+        val delta = (if (next != null) 1 else 0) - (if (post.likedByMe) 1 else 0)
+        toggles.toggle(
+            key = "like", current = post,
+            optimistic = post.copy(
+                likedByMe = next != null, myReaction = next, likeCount = (post.likeCount + delta).coerceAtLeast(0)
+            ),
+            apply = { value ->
+                update { it.copy(likedByMe = value.likedByMe, myReaction = value.myReaction, likeCount = value.likeCount) }
+            },
+            request = {
+                val result = if (next != null) feed.reactToPost(id, next) else feed.unlikePost(id)
+                result.alsoSuccess { res ->
+                    update { it.copy(likedByMe = res.liked, myReaction = res.reaction, likeCount = res.likeCount) }
+                }
+            },
+            onError = ::showError
+        )
+    }
+
+    fun toggleSave() {
+        val post = state.dataOrNull() ?: return
+        toggles.toggle(
+            key = "save", current = post.savedByMe, optimistic = !post.savedByMe,
+            apply = { value -> update { it.copy(savedByMe = value) } },
+            request = {
+                feed.toggleSave(id, post.savedByMe).alsoSuccess {
+                    showText(if (post.savedByMe) R.string.post_unsaved_toast else R.string.post_saved_toast)
+                }
+            },
+            onError = ::showError
+        )
+    }
+
+    fun vote(optionId: String) {
+        viewModelScope.launch {
+            when (val result = feed.votePoll(id, optionId)) {
+                is ApiResult.Success -> update { it.copy(poll = result.data) }
+                is ApiResult.Failure -> showError(result.error)
+            }
+        }
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            when (val result = feed.deletePost(id)) {
+                is ApiResult.Success -> {
+                    showText(R.string.post_deleted_toast)
+                    deleted = true
+                }
+                is ApiResult.Failure -> showError(result.error)
+            }
+        }
+    }
+
+    fun changeCommentCount(delta: Int) = update { it.copy(commentCount = (it.commentCount + delta).coerceAtLeast(0)) }
+
+    private fun update(transform: (PostDto) -> PostDto) {
+        state.dataOrNull()?.let { state = UiState.Content(transform(it)) }
+    }
+}
+
+/** One post, opened from a grid. The only place in this area that uses the feed's post card. */
+@Composable
+fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
+    val host = LocalPeopleHost.current
+    val context = LocalContext.current
+    val viewModel = viewModel { PostViewerViewModel(id, container.profileContentRepository(), container.feedRepository) }
+    MessageEffect(viewModel)
+    var showComments by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(viewModel.deleted) {
+        if (viewModel.deleted) {
+            host.markDeleted(id)
+            host.me?.let { container.sessionManager.updateCachedMe(it.copy(postCount = (it.postCount - 1).coerceAtLeast(0))) }
+            onBack()
+        }
+    }
+
+    PeopleScaffold(title = stringResource(R.string.people_post_title), onBack = onBack) {
+        ZolieStateContent(state = viewModel.state, onRetry = viewModel::load, loading = { PostSkeleton() }) { post ->
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(ZolieSpacing.lg)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable { host.openProfile(post.author.username) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    UserAvatarCircle(post.author.avatarUrl, post.author.displayName, size = 40.dp)
+                    Spacer(Modifier.width(ZolieSpacing.md))
+                    Text(
+                        post.author.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ZolieTheme.colors.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (post.author.followStatus != null) FollowButton(post.author)
+                }
+                Spacer(Modifier.height(ZolieSpacing.sm))
+                HomePostCard(
+                    post = post,
+                    isKhmer = isKhmerLocale(),
+                    onLikeClick = { host.ifSignedIn { viewModel.react(if (post.likedByMe) post.myReaction else "💜") } },
+                    onSelectReaction = { host.ifSignedIn { viewModel.react(it) } },
+                    onCommentClick = { showComments = true },
+                    onShareClick = {
+                        context.shareText(
+                            context.getString(R.string.post_share_text, post.author.username, post.caption.orEmpty())
+                        )
+                    },
+                    onBookmarkClick = { host.ifSignedIn(viewModel::toggleSave) },
+                    onVotePollOption = { host.ifSignedIn { viewModel.vote(it) } },
+                    onDeleteClick = if (post.isMine) ({ confirmDelete = true }) else null
+                )
+            }
+        }
+    }
+
+    val post = viewModel.state.dataOrNull()
+    if (showComments && post != null) {
+        ContentCommentsSheet(
+            targetId = id, isClip = false, commentsEnabled = post.commentsEnabled, container = container,
+            onCountChange = viewModel::changeCommentCount, onDismiss = { showComments = false }
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.people_delete_post_title),
+            body = stringResource(R.string.people_delete_body),
+            confirmLabel = stringResource(R.string.people_delete),
+            onConfirm = viewModel::delete,
+            onDismiss = { confirmDelete = false }
+        )
+    }
+}
+
+@Composable
+private fun PostSkeleton() {
+    Column(Modifier.padding(ZolieSpacing.lg)) {
+        Box(Modifier.width(160.dp).height(20.dp).skeleton())
+        Spacer(Modifier.height(ZolieSpacing.lg))
+        Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).skeleton(RoundedCornerShape(ZolieRadius.xl)))
+    }
+}

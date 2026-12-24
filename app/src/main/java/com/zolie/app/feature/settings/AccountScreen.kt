@@ -20,8 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
@@ -56,6 +59,8 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.profile.ProfileRepository
 import kotlinx.coroutines.launch
 
@@ -74,6 +79,7 @@ fun AccountScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
+    val people = LocalPeopleHost.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -286,12 +292,31 @@ fun AccountScreen(
                     },
                     showChevron = false
                 )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.History,
+                    title = stringResource(R.string.people_login_activity),
+                    subtitle = stringResource(R.string.people_login_activity_sub),
+                    onClick = { people.openSetting(PeopleRoutes.LOGIN_ACTIVITY) }
+                )
             }
 
             Spacer(modifier = Modifier.height(ZolieSpacing.xl))
 
-            // Delete Account
+            // Data, Deactivate and Delete Account
             SettingsCardGroup {
+                SettingsNavRow(
+                    icon = Icons.Outlined.Download,
+                    title = stringResource(R.string.people_export_title),
+                    onClick = { people.openSetting(PeopleRoutes.DATA_EXPORT) }
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Outlined.PauseCircle,
+                    title = stringResource(R.string.people_deactivate),
+                    onClick = { people.openSetting(PeopleRoutes.DEACTIVATE) }
+                )
+                SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.Outlined.DeleteOutline,
                     title = stringResource(R.string.account_delete),

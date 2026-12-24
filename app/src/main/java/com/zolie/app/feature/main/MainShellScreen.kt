@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.zIndex
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.R
@@ -43,7 +46,10 @@ import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
+import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
+import com.zolie.app.core.network.resolveMessage
+import com.zolie.app.core.network.safeApiCall
 import com.zolie.app.core.preferences.ThemeMode
 import com.zolie.app.core.navigation.ZolieRoute
 import com.zolie.app.core.push.PushDestination
@@ -54,17 +60,22 @@ import com.zolie.app.feature.auth.EmailVerificationScreen
 import com.zolie.app.feature.auth.GuestPromptSheet
 import com.zolie.app.feature.chat.ChatScreen
 import com.zolie.app.feature.chat.rememberChatUnreadCount
-import com.zolie.app.feature.notifications.NotificationBadge
-import com.zolie.app.feature.notifications.NotificationsScreen
-import com.zolie.app.feature.clips.ClipsPlaceholderScreen
+import com.zolie.app.feature.clips.ClipsScreen
+import com.zolie.app.feature.explore.SearchScreen
 import com.zolie.app.feature.feed.CollectMessages
 import com.zolie.app.feature.feed.FeedEnv
+import com.zolie.app.feature.feed.FeedRoute
 import com.zolie.app.feature.feed.FeedRoutesHost
 import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.feature.feed.rememberFeedNavigator
 import com.zolie.app.feature.home.CreatePostScreen
 import com.zolie.app.feature.home.HomeScreen
-import com.zolie.app.feature.home.SearchScreen
+import com.zolie.app.feature.notifications.NotificationBadge
+import com.zolie.app.feature.notifications.NotificationsScreen
+import com.zolie.app.feature.people.LocalPeopleHost
+import com.zolie.app.feature.people.PeopleNavHost
+import com.zolie.app.feature.people.ProvidePeopleHost
+import com.zolie.app.feature.people.isCoveringShell
 import com.zolie.app.feature.profile.EditProfileScreen
 import com.zolie.app.feature.profile.ProfileScreen
 import com.zolie.app.feature.settings.AccountScreen
@@ -95,6 +106,7 @@ private enum class MainOverlay(val depth: Int, val allowGuest: Boolean = false) 
     VERIFY_EMAIL(3)
 }
 
+// PEOPLE ROUTES: every screen in the shell can call LocalPeopleHost.current (open a profile, clip, hashtag…)
 @Composable
 fun MainShellScreen(
     container: AppContainer,
@@ -104,7 +116,22 @@ fun MainShellScreen(
     onNavigateToAuth: (String) -> Unit,
     onLogOut: (rememberLogin: Boolean) -> Unit,
     modifier: Modifier = Modifier
+) = ProvidePeopleHost(container, me) {
+    MainShellContent(container, account, me, themeMode, onNavigateToAuth, onLogOut, modifier)
+}
+// END PEOPLE ROUTES
+
+@Composable
+private fun MainShellContent(
+    container: AppContainer,
+    account: FirebaseAuthAccount?,
+    me: MeDto?,
+    themeMode: ThemeMode,
+    onNavigateToAuth: (String) -> Unit,
+    onLogOut: (rememberLogin: Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val peopleHost = LocalPeopleHost.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val tabStateHolder = rememberSaveableStateHolder()
@@ -129,7 +156,7 @@ fun MainShellScreen(
 
     // FEED ROUTES
     val feedNavigator = rememberFeedNavigator()
-    val feedEnv = remember(container, me, feedNavigator) {
+    val feedEnv = remember(container, me, feedNavigator, peopleHost) {
         FeedEnv(
             container = container,
             me = me,
@@ -138,9 +165,11 @@ fun MainShellScreen(
             onRequireAuth = { showGuestPrompt = true },
             onOpenOwnProfile = {
                 feedNavigator.clear()
+                peopleHost.closeAll()
                 overlay = MainOverlay.NONE
                 selectedTab = MainTab.ME
-            }
+            },
+            onOpenProfile = { user -> peopleHost.openProfile(user.username) }
         )
     }
     CollectMessages(FeedSync.shared.messages, ::showMessage)
@@ -176,7 +205,28 @@ fun MainShellScreen(
         initialChatId = conversationId
         initialChatUserId = if (conversationId == null) userId else null
         chatLaunchKey += 1
+        peopleHost.closeAll()
+        feedNavigator.clear()
         overlay = MainOverlay.MESSAGES
+    }
+
+    fun openTab(tab: MainTab) {
+        feedNavigator.clear()
+        peopleHost.closeAll()
+        overlay = MainOverlay.NONE
+        selectedTab = tab
+    }
+
+    fun openStory(storyId: String) {
+        scope.launch {
+            when (val result = safeApiCall(container.json) { container.storiesApi.getStory(storyId) }) {
+                is ApiResult.Success -> {
+                    val authorId = result.data.author.id
+                    feedEnv.open(FeedRoute.Stories(listOf(authorId), authorId, storyId))
+                }
+                is ApiResult.Failure -> showMessage(result.error.resolveMessage(context))
+            }
+        }
     }
 
     fun openRoute(route: ZolieRoute) {
@@ -185,23 +235,24 @@ fun MainShellScreen(
             is ZolieRoute.DirectMessage -> openChat(userId = route.userId)
             ZolieRoute.Inbox -> openChat()
             ZolieRoute.Notifications -> overlay = MainOverlay.ACTIVITY
-            ZolieRoute.Sneh -> {
-                overlay = MainOverlay.NONE
-                selectedTab = MainTab.SNEH
+            ZolieRoute.Sneh -> openTab(MainTab.SNEH)
+            ZolieRoute.Home -> openTab(MainTab.HOME)
+            is ZolieRoute.Profile -> when {
+                route.userId != null && route.userId == me?.id -> openTab(MainTab.ME)
+                route.username != null && route.username == me?.username -> openTab(MainTab.ME)
+                route.username != null -> peopleHost.openProfile(route.username)
+                else -> showMessage(context.getString(R.string.chat_profile_unavailable))
             }
-            is ZolieRoute.Profile -> {
-                overlay = MainOverlay.NONE
-                selectedTab = if (route.userId != null && route.userId == me?.id) MainTab.ME else MainTab.HOME
-            }
-            is ZolieRoute.Clip -> {
-                overlay = MainOverlay.NONE
-                selectedTab = MainTab.CLIPS
-            }
-            is ZolieRoute.PostDetail, is ZolieRoute.Story, is ZolieRoute.Event, ZolieRoute.Home -> {
-                overlay = MainOverlay.NONE
-                selectedTab = MainTab.HOME
-            }
+            is ZolieRoute.Clip -> peopleHost.openClip(route.reelId)
+            is ZolieRoute.PostDetail -> feedEnv.open(FeedRoute.Post(route.postId, focusComments = route.commentId != null))
+            is ZolieRoute.Story -> openStory(route.storyId)
+            is ZolieRoute.Event -> feedEnv.open(FeedRoute.Event(route.eventId))
         }
+    }
+
+    SideEffect {
+        peopleHost.openChatAction = { profile -> openChat(userId = profile.id) }
+        peopleHost.openPlaceAction = { place -> feedEnv.open(FeedRoute.Place(place.id)) }
     }
 
     fun openPushDestination(destination: PushDestination) {
@@ -318,14 +369,7 @@ fun MainShellScreen(
                                 }
 
                                 MainTab.CLIPS -> {
-                                    ClipsPlaceholderScreen(
-                                        me = me,
-                                        feedRepository = container.feedRepository,
-                                        demoStore = container.demoStore,
-                                        onRequireAuth = { showGuestPrompt = true },
-                                        onOpenSearch = { overlay = MainOverlay.SEARCH },
-                                        onShowMessage = ::showMessage
-                                    )
+                                    ClipsScreen(container = container, onOpenSearch = { overlay = MainOverlay.SEARCH })
                                 }
 
                                 MainTab.SNEH -> {
@@ -341,15 +385,11 @@ fun MainShellScreen(
                                 MainTab.ME -> {
                                     ProfileScreen(
                                         me = me,
-                                        authRepository = container.authRepository,
-                                        feedRepository = container.feedRepository,
-                                        demoStore = container.demoStore,
-                                        sessionManager = container.sessionManager,
+                                        container = container,
                                         postsRefreshKey = postsRefreshKey,
                                         onRequireAuth = { showGuestPrompt = true },
                                         onEditProfile = { overlay = MainOverlay.EDIT_PROFILE },
-                                        onOpenSettings = { overlay = MainOverlay.SETTINGS },
-                                        onShowMessage = ::showMessage
+                                        onOpenSettings = { overlay = MainOverlay.SETTINGS }
                                     )
                                 }
                             }
@@ -381,14 +421,7 @@ fun MainShellScreen(
                     ScopedViewModelOwner {
                         when (currentOverlay) {
                             MainOverlay.SEARCH -> {
-                                SearchScreen(
-                                    feedRepository = container.feedRepository,
-                                    profileRepository = container.profileRepository,
-                                    demoStore = container.demoStore,
-                                    isGuest = me == null,
-                                    onRequireAuth = { showGuestPrompt = true },
-                                    onBack = { overlay = MainOverlay.NONE }
-                                )
+                                SearchScreen(container = container, onBack = { overlay = MainOverlay.NONE })
                             }
 
                             MainOverlay.MESSAGES -> {
@@ -558,9 +591,38 @@ fun MainShellScreen(
             }
         }
 
-        // FEED ROUTES
-        FeedRoutesHost(feedEnv)
-        // END FEED ROUTES
+        // PEOPLE ROUTES + FEED ROUTES: both draw above the shell; whichever area opened a screen last stays on top
+        val peopleCovering = peopleHost.isCoveringShell()
+        val peopleEntry by peopleHost.navController.currentBackStackEntryAsState()
+        var peopleOnTop by remember { mutableStateOf(false) }
+        LaunchedEffect(peopleEntry?.id) { if (peopleCovering) peopleOnTop = true }
+        var feedDepth by remember { mutableIntStateOf(feedNavigator.stack.size) }
+        LaunchedEffect(feedNavigator.stack.size) {
+            if (feedNavigator.stack.size > feedDepth) peopleOnTop = false
+            feedDepth = feedNavigator.stack.size
+        }
+        Box(Modifier.fillMaxSize().zIndex(if (peopleOnTop) 1f else 2f)) {
+            FeedRoutesHost(feedEnv)
+        }
+        Box(Modifier.fillMaxSize().zIndex(if (peopleOnTop) 2f else 1f)) {
+            PeopleNavHost(
+                container = container,
+                snackbarHostState = snackbarHostState,
+                onRequireAuth = { showGuestPrompt = true },
+                onShowMessage = ::showMessage,
+                onEditProfile = {
+                    peopleHost.closeAll()
+                    feedNavigator.clear()
+                    overlay = MainOverlay.EDIT_PROFILE
+                },
+                onLogOut = onLogOut,
+                onLogOutToLogin = { onNavigateToAuth(AuthRoutes.LOGIN) }
+            )
+        }
+        BackHandler(enabled = peopleCovering && feedNavigator.current != null) {
+            if (peopleOnTop) peopleHost.back() else feedNavigator.back()
+        }
+        // END PEOPLE ROUTES + FEED ROUTES
     }
 
     if (showGuestPrompt) {

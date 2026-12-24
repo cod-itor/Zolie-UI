@@ -68,7 +68,8 @@ private enum class InterestsBodyState { LOADING, ERROR, READY }
 fun InterestsScreen(
     authRepository: AuthRepository,
     onDone: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    peopleStep: (@Composable () -> Unit)? = null
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -83,7 +84,11 @@ fun InterestsScreen(
     val saveError = viewModel.saveError?.resolveMessage(context)
 
     LaunchedEffect(viewModel.saved) {
-        if (viewModel.saved) onDone()
+        if (viewModel.saved && peopleStep == null) onDone()
+    }
+    if (viewModel.saved && peopleStep != null) {
+        peopleStep()
+        return
     }
 
     fun loadInterests() {
@@ -120,7 +125,7 @@ fun InterestsScreen(
                 )
             }
             Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-            OnboardingStepBar(currentStep = 2)
+            OnboardingStepBar(currentStep = 2, totalSteps = if (peopleStep == null) 2 else 3)
         }
 
         val bodyState = when {

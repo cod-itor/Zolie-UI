@@ -252,7 +252,7 @@ fun SignUpScreen(
                 }
             }
             Spacer(modifier = Modifier.height(ZolieSpacing.lg))
-            OnboardingStepBar(currentStep = 1)
+            OnboardingStepBar(currentStep = 1, totalSteps = 3)
         }
 
         // Form Fields

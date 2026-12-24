@@ -34,7 +34,8 @@ class FeedEnv(
     val navigator: FeedNavigator,
     val snackbar: SnackbarHostState,
     val onRequireAuth: () -> Unit,
-    private val onOpenOwnProfile: () -> Unit
+    private val onOpenOwnProfile: () -> Unit,
+    private val onOpenProfile: ((UserSummaryDto) -> Unit)? = null
 ) {
     val isGuest: Boolean get() = me == null
     val feed: FeedRepository get() = container.feedRepository
@@ -52,9 +53,11 @@ class FeedEnv(
         if (route.needsAccount && me == null) onRequireAuth() else navigator.open(route)
     }
 
-    /** Null while there is no page to open: other people's profiles belong to the People area. */
-    fun profileClick(user: UserSummaryDto): (() -> Unit)? =
-        if (me != null && user.id == me.id) onOpenOwnProfile else null
+    fun profileClick(user: UserSummaryDto): (() -> Unit)? = when {
+        me != null && user.id == me.id -> onOpenOwnProfile
+        onOpenProfile != null -> ({ onOpenProfile.invoke(user) })
+        else -> null
+    }
 }
 
 /** Bottom sheet that also shows messages, which would otherwise be hidden behind it. */

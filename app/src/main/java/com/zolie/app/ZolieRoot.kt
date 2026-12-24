@@ -49,6 +49,8 @@ import com.zolie.app.feature.auth.SignUpScreen
 import com.zolie.app.feature.auth.SplashScreen
 import com.zolie.app.feature.home.RelativeTimeFormatter
 import com.zolie.app.feature.main.MainShellScreen
+import com.zolie.app.feature.people.OnboardingPeopleStep
+import com.zolie.app.feature.people.peopleRepository
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -169,7 +171,17 @@ fun ZolieRoot(container: AppContainer) {
                     ScopedViewModelOwner {
                         InterestsScreen(
                             authRepository = container.authRepository,
-                            onDone = { container.sessionManager.finishInterestsOnboarding() }
+                            onDone = { container.sessionManager.finishInterestsOnboarding() },
+                            peopleStep = {
+                                OnboardingPeopleStep(
+                                    repository = remember { container.peopleRepository() },
+                                    onDone = { followed ->
+                                        val me = state.me
+                                        container.sessionManager.updateCachedMe(me.copy(followingCount = me.followingCount + followed))
+                                        container.sessionManager.finishInterestsOnboarding()
+                                    }
+                                )
+                            }
                         )
                     }
                 }
