@@ -9,6 +9,7 @@ import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.AuthApi
 import com.zolie.app.core.network.api.InterestsApi
 import com.zolie.app.core.network.dto.AvailabilityResponseDto
+import com.zolie.app.core.network.dto.CommentDto
 import com.zolie.app.core.network.dto.CustomTokenResponseDto
 import com.zolie.app.core.network.dto.DatingSummaryDto
 import com.zolie.app.core.network.dto.DeletionRequestDto
@@ -19,22 +20,45 @@ import com.zolie.app.core.network.dto.EmailCodeLoginRequestDto
 import com.zolie.app.core.network.dto.EmailCodeRequestDto
 import com.zolie.app.core.network.dto.EmailCodeSentDto
 import com.zolie.app.core.network.dto.EmailVerificationConfirmRequestDto
+import com.zolie.app.core.network.dto.EventDto
 import com.zolie.app.core.network.dto.InterestDto
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PasswordLoginRequestDto
 import com.zolie.app.core.network.dto.PasswordResetRequestDto
+import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.dto.SettingsDto
+import com.zolie.app.core.network.dto.StoryDto
 import com.zolie.app.core.network.dto.SyncRequestDto
 import com.zolie.app.core.network.dto.UpdateInterestsRequestDto
 import com.zolie.app.core.network.dto.UpdateProfileRequestDto
 import com.zolie.app.core.network.dto.UpdateSettingsRequestDto
+import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.PreferencesRepository
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.core.realtime.RealtimeEvent
+import com.zolie.app.feature.feed.FeedMessage
+import com.zolie.app.feature.feed.FeedRealtime
+import com.zolie.app.feature.feed.FeedSync
+import com.zolie.app.feature.feed.MediaUploader
+import java.lang.reflect.Proxy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Before
 import retrofit2.HttpException
 import retrofit2.Response
 
@@ -323,3 +347,101 @@ class StubInterestsApi : InterestsApi {
     override suspend fun listMine(): List<InterestDto> = emptyList()
     override suspend fun replaceMine(body: UpdateInterestsRequestDto): List<InterestDto> = emptyList()
 }
+
+/** An API whose every call fails the test, so a fake only overrides what it expects to be used. */
+inline fun <reified T : Any> unimplemented(): T =
+    Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
+        throw AssertionError("Unexpected call: ${T::class.java.simpleName}.${method.name}")
+    } as T
+
+/** Main and the FeedSync scope run on one test dispatcher, so runCurrent() drives both. */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class MainDispatcherTest {
+    protected val dispatcher = StandardTestDispatcher()
+    protected val sync by lazy { FeedSync(CoroutineScope(dispatcher)) }
+
+    @Before
+    fun setMainDispatcher() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    protected fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    protected fun TestScope.collectMessages(): List<FeedMessage> {
+        val messages = mutableListOf<FeedMessage>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { sync.messages.collect { messages += it } }
+        return messages
+    }
+}
+
+class FakeFeedRealtime : FeedRealtime {
+    private val eventFlow = MutableSharedFlow<RealtimeEvent>(extraBufferCapacity = 16)
+    override val events: Flow<RealtimeEvent> = eventFlow
+    override val connected: Flow<Boolean> = MutableStateFlow(false)
+    val watched = mutableListOf<List<String>>()
+
+    override fun watchPosts(ids: List<String>): Boolean {
+        watched += ids
+        return true
+    }
+
+    fun emit(event: RealtimeEvent) {
+        check(eventFlow.tryEmit(event))
+    }
+}
+
+class FakeUploader : MediaUploader {
+    val uploaded = mutableListOf<String>()
+    var handler: suspend (String) -> ApiResult<String> = { ApiResult.Success("media-$it") }
+
+    override suspend fun uploadImage(uri: String, purpose: String, onProgress: (Float) -> Unit): ApiResult<String> {
+        uploaded += uri
+        return handler(uri)
+    }
+}
+
+fun testUser(id: String = "u1") = UserSummaryDto(id = id, username = "user.$id", displayName = "User $id")
+
+fun testPost(id: String, isMine: Boolean = false) = PostDto(
+    id = id,
+    type = "text",
+    caption = "Post $id",
+    visibility = "public",
+    author = testUser(),
+    isMine = isMine,
+    createdAt = "2026-12-01T00:00:00Z"
+)
+
+fun testComment(id: String, parentId: String? = null) = CommentDto(
+    id = id,
+    author = testUser(),
+    text = "Comment $id",
+    parentId = parentId,
+    createdAt = "2026-12-01T00:00:00Z"
+)
+
+fun testStory(id: String, seen: Boolean = false, isMine: Boolean = false) = StoryDto(
+    id = id,
+    author = testUser(),
+    text = "Story $id",
+    audience = "everyone",
+    seen = seen,
+    isMine = isMine,
+    createdAt = "2026-12-24T00:00:00Z",
+    expiresAt = "2026-12-25T00:00:00Z"
+)
+
+fun testEvent(id: String = "e1", myRsvp: String? = null, going: Int = 0, interested: Int = 0) = EventDto(
+    id = id,
+    title = "Water Festival",
+    startsAt = "2026-12-30T10:00:00Z",
+    host = testUser(),
+    myRsvp = myRsvp,
+    goingCount = going,
+    interestedCount = interested
+)
