@@ -261,4 +261,11 @@
     <string name="feed_share_send_failed">មិនអាចផ្ញើទៅគ្រប់ការជជែកបានទេ</string>
     <string name="feed_viewer_close">បិទ</string>
     <string name="feed_share_in_chat">ផ្ញើក្នុងការជជែក</string>
+    <string name="post_liked_by_one">%1$s បានចូលចិត្ត</string>
+    <plurals name="post_liked_by_others">
+        <item quantity="other">%1$s និង %2$d នាក់ទៀតបានចូលចិត្ត</item>
+    </plurals>
+    <string name="comments_hint_for">បញ្ចេញមតិជូន %1$s…</string>
+    <string name="comments_title_count">មតិ · %1$d</string>
+    <string name="post_more_from">ច្រើនទៀតពី @%1$s</string>
 </resources>

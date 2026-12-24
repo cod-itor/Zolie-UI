@@ -27,7 +27,7 @@ object ChatBubbles {
     private const val ICON_PX = 192
 
     fun bubblesAllowedBySystem(context: Context): Boolean {
-        if (!BubbleRules.supported(Build.VERSION.SDK_INT)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !BubbleRules.supported(Build.VERSION.SDK_INT)) return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.bubblePreference != NotificationManager.BUBBLE_PREFERENCE_NONE

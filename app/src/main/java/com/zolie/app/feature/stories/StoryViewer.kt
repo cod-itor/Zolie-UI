@@ -1,7 +1,5 @@
 package com.zolie.app.feature.stories
 
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
@@ -35,14 +33,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,6 +64,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -124,6 +124,7 @@ import com.zolie.app.feature.feed.SheetTitle
 import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.rememberSimplePlayer
 import com.zolie.app.feature.home.RelativeTimeFormatter
+import com.zolie.app.feature.media.previewUrl
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -374,6 +375,11 @@ private fun StoryMedia(
             LaunchedEffect(player.progress) { onProgress(player.progress) }
             LaunchedEffect(player.completions) { if (player.completions > 0) onFinished() }
             LaunchedEffect(player.hasFailed) { if (player.hasFailed) onFailed() }
+            if (!player.isReady) {
+                media.previewUrl?.let { poster ->
+                    AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
+            }
             PlayerSurface(player, fit = true)
             if (!player.isReady && !player.hasFailed) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }

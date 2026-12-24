@@ -268,4 +268,12 @@
     <string name="feed_share_send_failed">Couldn\'t send to every chat</string>
     <string name="feed_viewer_close">Close</string>
     <string name="feed_share_in_chat">Send in chat</string>
+    <string name="post_liked_by_one">Liked by %1$s</string>
+    <plurals name="post_liked_by_others">
+        <item quantity="one">Liked by %1$s and %2$d other</item>
+        <item quantity="other">Liked by %1$s and %2$d others</item>
+    </plurals>
+    <string name="comments_hint_for">Comment for %1$s…</string>
+    <string name="comments_title_count">Comments · %1$d</string>
+    <string name="post_more_from">More from @%1$s</string>
 </resources>

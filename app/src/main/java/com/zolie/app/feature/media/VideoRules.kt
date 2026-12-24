@@ -8,6 +8,14 @@ const val CLIP_SOURCE_MAX_MS = 600_000
 const val CLIP_MIN_MS = 1_000
 private val VIDEO_MIME_TYPES = setOf("video/mp4", "video/webm")
 
+/** The still frame to show before a video plays: the photo itself, or a video's poster. */
+val com.zolie.app.core.network.dto.MediaItemDto.previewUrl: String?
+    get() = if (kind == "video") posterUrl?.takeIf { it.isNotBlank() } else url
+
+/** 0:07, 1:30, or null when the length is unknown. */
+fun videoLength(ms: Int?): String? =
+    ms?.takeIf { it > 0 }?.let { "%d:%02d".format(java.util.Locale.ROOT, it / 60_000, it / 1_000 % 60) }
+
 /** What a video is for. The server applies different limits to each. */
 enum class VideoPurpose(val value: String) { CLIP("reel"), POST("post"), STORY("story") }
 

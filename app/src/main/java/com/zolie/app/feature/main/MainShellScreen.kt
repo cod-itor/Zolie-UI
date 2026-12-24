@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.zIndex
@@ -79,6 +80,8 @@ import com.zolie.app.feature.auth.GuestPromptSheet
 import com.zolie.app.feature.chat.ChatScreen
 import com.zolie.app.feature.chat.rememberChatUnreadCount
 import com.zolie.app.feature.clips.ClipsScreen
+import com.zolie.app.feature.clips.ClipsViewRules
+import com.zolie.app.feature.clips.ClipsViewStore
 import com.zolie.app.feature.explore.SearchScreen
 import com.zolie.app.feature.feed.CollectMessages
 import com.zolie.app.feature.feed.FeedEnv
@@ -183,7 +186,18 @@ private fun MainShellContent(
     val imeVisible = WindowInsets.isImeVisible
     val dockProgress = remember { Animatable(0f) }
     LaunchedEffect(selectedTab) { dockAutoHide.enabled = selectedTab != MainTab.CLIPS }
-    val dockShouldHide = dockAutoHide.hidden && !imeVisible
+    val appContext = LocalContext.current.applicationContext
+    val clipsViewStore = remember(appContext) { ClipsViewStore(appContext) }
+    var clipsImmersive by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selectedTab) {
+        clipsImmersive = selectedTab == MainTab.CLIPS && clipsViewStore.current()
+    }
+    val clipsHideDock = ClipsViewRules.hidesDock(
+        onClipsTab = selectedTab == MainTab.CLIPS && overlay == MainOverlay.NONE,
+        immersive = clipsImmersive,
+        covered = peopleHost.isCoveringShell()
+    )
+    val dockShouldHide = (dockAutoHide.hidden || clipsHideDock) && !imeVisible
     LaunchedEffect(dockShouldHide, animationsOff) {
         val target = if (dockShouldHide) 1f else 0f
         if (animationsOff) dockProgress.snapTo(target)
@@ -225,6 +239,7 @@ private fun MainShellContent(
     // END FEED ROUTES
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pendingPush by container.pushRouter.pending.collectAsStateWithLifecycle()
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -294,7 +309,7 @@ private fun MainShellContent(
             }
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
-                val result = snackbarHostState.showSnackbar(context.getString(posted), viewLabel, duration = SnackbarDuration.Long)
+                val result = snackbarHostState.showSnackbar(resources.getString(posted), viewLabel, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) {
                     when (published.kind) {
                         PublishKind.CLIP -> peopleHost.openClip(published.contentId)
@@ -322,8 +337,8 @@ private fun MainShellContent(
                 route.userId != null -> peopleHost.openProfile(route.userId)
                 else -> Unit
             }
-            is ZolieRoute.Clip -> peopleHost.openClip(route.reelId)
-            is ZolieRoute.PostDetail -> feedEnv.open(FeedRoute.Post(route.postId, focusComments = route.commentId != null))
+            is ZolieRoute.Clip -> peopleHost.openClip(route.reelId, route.commentId)
+            is ZolieRoute.PostDetail -> feedEnv.open(FeedRoute.Post(route.postId, focusComments = route.commentId != null, commentId = route.commentId))
             is ZolieRoute.Story -> openStory(route.storyId)
             is ZolieRoute.Event -> feedEnv.open(FeedRoute.Event(route.eventId))
         }
@@ -332,6 +347,7 @@ private fun MainShellContent(
     SideEffect {
         peopleHost.openChatAction = { profile -> openChat(userId = profile.id) }
         peopleHost.openPlaceAction = { place -> feedEnv.open(FeedRoute.Place(place.id)) }
+        peopleHost.openPostAction = { id -> feedEnv.open(FeedRoute.Post(id)) }
         peopleHost.highlightsContent = { userId, isMe ->
             HighlightsRow(
                 container = container,
@@ -471,7 +487,15 @@ private fun MainShellContent(
                                     }
 
                                     MainTab.CLIPS -> {
-                                        ClipsScreen(container = container, onOpenSearch = { overlay = MainOverlay.SEARCH })
+                                        ClipsScreen(
+                                            container = container,
+                                            onOpenSearch = { overlay = MainOverlay.SEARCH },
+                                            immersive = clipsImmersive,
+                                            onImmersiveChange = { on ->
+                                                clipsImmersive = on
+                                                scope.launch { clipsViewStore.setImmersive(on) }
+                                            }
+                                        )
                                     }
 
                                     MainTab.SNEH -> {

@@ -21,7 +21,8 @@ data class MediaItemDto(
     val width: Int? = null,
     val height: Int? = null,
     val durationMs: Int? = null,
-    val altText: String? = null
+    val altText: String? = null,
+    val posterUrl: String? = null
 )
 
 @Serializable

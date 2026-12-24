@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -84,6 +85,7 @@ internal fun SnehProfileEditor(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val showMessage by rememberUpdatedState(onShowMessage)
     val isSetup = entry == SnehEditorEntry.SETUP
     var step by rememberSaveable {
@@ -132,7 +134,7 @@ internal fun SnehProfileEditor(
     LaunchedEffect(viewModel) { viewModel.notices.collect { showMessage(it.resolve(context)) } }
     LaunchedEffect(viewModel) {
         viewModel.saved.collect { savedStep ->
-            if (!isSetup) showMessage(context.getString(R.string.sneh_notice_saved))
+            if (!isSetup) showMessage(resources.getString(R.string.sneh_notice_saved))
             advance(savedStep)
         }
     }

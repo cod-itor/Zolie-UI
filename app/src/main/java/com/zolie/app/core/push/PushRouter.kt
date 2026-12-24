@@ -67,7 +67,7 @@ fun notificationRoute(
         NotificationTargetValues.EVENT -> id?.let { ZolieRoute.Event(it) }
         NotificationTargetValues.COMMENT -> when {
             parentPost != null -> ZolieRoute.PostDetail(parentPost, commentId = id)
-            parentReel != null -> ZolieRoute.Clip(parentReel)
+            parentReel != null -> ZolieRoute.Clip(parentReel, commentId = id)
             else -> null
         }
         NotificationTargetValues.STORY_STICKER -> parentStory?.let { ZolieRoute.Story(it) }

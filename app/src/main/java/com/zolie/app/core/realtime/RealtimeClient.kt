@@ -49,7 +49,7 @@ class RealtimeClient(
 ) {
     private val mapper = RealtimeEventMapper(json)
     private val client = baseClient.newBuilder()
-        .pingInterval(0, TimeUnit.SECONDS)
+        .pingInterval(PING_INTERVAL_S, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.SECONDS)
         .build()
 
@@ -114,6 +114,15 @@ class RealtimeClient(
 
     fun watch(posts: List<String>, reels: List<String>): Boolean =
         send(RealtimeDestinations.WATCH, json.encodeToString(WatchRequest.serializer(), WatchRequest(posts, reels)))
+
+    /** Drops the current socket and connects again at once, after a network switch. */
+    fun reconnectNow() {
+        scope.launch {
+            if (connectionJob?.isActive != true) return@launch
+            stop()
+            start()
+        }
+    }
 
     private fun start() {
         if (connectionJob?.isActive == true) return
@@ -241,6 +250,7 @@ class RealtimeClient(
     }
 
     companion object {
+        private const val PING_INTERVAL_S = 25L
         private const val NORMAL_CLOSURE = 1000
         private const val HEARTBEAT_MS = 20_000L
         private const val TOKEN_TIMEOUT_MS = 10_000L

@@ -271,4 +271,6 @@
     <plurals name="people_tag_posts">
         <item quantity="other">%1$s ការបង្ហោះ</item>
     </plurals>
+    <string name="clips_a11y_full_screen">ពេញអេក្រង់</string>
+    <string name="clips_a11y_exit_full_screen">ចាកចេញពីពេញអេក្រង់</string>
 </resources>

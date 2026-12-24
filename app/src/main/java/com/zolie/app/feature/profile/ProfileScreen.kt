@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -470,6 +471,7 @@ private fun DeletionBanner(me: MeDto, container: AppContainer) {
     if (me.deleteAfter.isNullOrBlank()) return
     val host = LocalPeopleHost.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var cancelling by remember { mutableStateOf(false) }
     Spacer(Modifier.height(ZolieSpacing.lg))
@@ -483,7 +485,7 @@ private fun DeletionBanner(me: MeDto, container: AppContainer) {
                 when (val result = container.authRepository.cancelAccountDeletion()) {
                     is ApiResult.Success -> {
                         container.sessionManager.refreshSession()
-                        host.showMessage(context.getString(R.string.profile_deletion_cancelled))
+                        host.showMessage(resources.getString(R.string.profile_deletion_cancelled))
                     }
                     is ApiResult.Failure -> host.showMessage(result.error.resolveMessage(context))
                 }

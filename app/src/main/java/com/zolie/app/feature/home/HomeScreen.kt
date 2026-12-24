@@ -1,29 +1,18 @@
 package com.zolie.app.feature.home
 
-import com.zolie.app.core.ui.rememberPopScale
-import com.zolie.app.core.designsystem.components.CountBadge
-import com.zolie.app.core.designsystem.components.ChatIcon
-import com.zolie.app.core.ui.ZoliePullRefresh
-import com.zolie.app.core.preferences.LocaleController
-import com.zolie.app.core.preferences.AppLocale
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -31,6 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -67,6 +58,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +71,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -87,11 +81,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ChatIcon
+import com.zolie.app.core.designsystem.components.CountBadge
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
@@ -106,8 +104,15 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.preferences.AppLocale
+import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.ui.CursorPager
+import com.zolie.app.core.ui.RetryWhenOnline
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
+import com.zolie.app.core.ui.callingName
+import com.zolie.app.core.ui.rememberAnimationsOff
+import com.zolie.app.core.ui.rememberPopScale
 import com.zolie.app.feature.events.EventsViewModel
 import com.zolie.app.feature.events.HomeEventsSection
 import com.zolie.app.feature.feed.ConfirmDialog
@@ -211,7 +216,6 @@ fun HomeScreen(
                 collapsed = collapsed,
                 unreadMessages = if (unreadMessages > 0) unreadMessages else if (hasUnreadMessages) 1 else 0,
                 hasUnreadActivity = hasUnreadActivity,
-                onAvatarClick = onProfileClick,
                 onSearchClick = onOpenSearch,
                 onInboxClick = onOpenMessages,
                 onActivityClick = onOpenActivity
@@ -330,6 +334,7 @@ private fun HomeEmptyState(tab: HomeTab, onAction: () -> Unit) {
 @Composable
 private fun HomeErrorState(error: AppError, onRetry: () -> Unit) {
     val offline = error is AppError.Network
+    if (offline) RetryWhenOnline(onRetry)
     Box(Modifier.fillMaxWidth().height(340.dp)) {
         ZolieEmptyState(
             icon = Icons.Outlined.CloudOff,
@@ -384,73 +389,66 @@ private fun SignedInHomeHeader(
     collapsed: Boolean,
     unreadMessages: Long,
     hasUnreadActivity: Boolean,
-    onAvatarClick: () -> Unit,
     onSearchClick: () -> Unit,
     onInboxClick: () -> Unit,
     onActivityClick: () -> Unit
 ) {
     val colors = ZolieTheme.colors
-    val firstName = me.displayName.trim().substringBefore(" ").ifEmpty { me.username }
-
-    val avatarScale by animateFloatAsState(if (collapsed) 0.8f else 1f, spring(stiffness = Spring.StiffnessMediumLow), label = "headerAvatar")
-    val nameSize by animateFloatAsState(if (collapsed) 20f else 24f, spring(stiffness = Spring.StiffnessMediumLow), label = "headerName")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .graphicsLayer {
-                    scaleX = avatarScale
-                    scaleY = avatarScale
-                }
-                .border(2.dp, Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)), CircleShape)
-                .padding(3.dp)
-        ) {
-            UserAvatarCircle(
-                avatarUrl = me.avatarUrl,
-                displayName = me.displayName,
-                size = 42.dp,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(onClick = onAvatarClick)
-            )
-        }
-        Spacer(modifier = Modifier.width(ZolieSpacing.md))
-        Column(modifier = Modifier.weight(1f)) {
-            AnimatedVisibility(visible = !collapsed, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                Text(
-                    text = greetingLine(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+    val name = callingName(me.displayName).ifEmpty { me.username }
+    val animationsOff = rememberAnimationsOff()
+    Column(Modifier.fillMaxWidth().padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ZolieLogo(size = 30.dp)
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
             Text(
-                text = firstName,
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = nameSize.sp, lineHeight = (nameSize + 6).sp),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    brush = Brush.linearGradient(listOf(colors.brandPrimary, colors.brandAccent))
+                ),
+                modifier = Modifier.weight(1f)
+            )
+            ZolieHeaderIconButton(
+                icon = Icons.Outlined.Search,
+                onClick = onSearchClick,
+                contentDescription = stringResource(R.string.a11y_search)
+            )
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
+            MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
+            Spacer(modifier = Modifier.width(ZolieSpacing.sm))
+            BadgedHeaderIcon(
+                icon = Icons.Outlined.NotificationsNone,
+                contentDescription = stringResource(R.string.a11y_activity),
+                showDot = hasUnreadActivity,
+                onClick = onActivityClick
             )
         }
-        ZolieHeaderIconButton(
-            icon = Icons.Outlined.Search,
-            onClick = onSearchClick,
-            contentDescription = stringResource(R.string.a11y_search)
-        )
-        Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        MessagesHeaderButton(count = unreadMessages, onClick = onInboxClick)
-        Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        BadgedHeaderIcon(
-            icon = Icons.Outlined.NotificationsNone,
-            contentDescription = stringResource(R.string.a11y_activity),
-            showDot = hasUnreadActivity,
-            onClick = onActivityClick
-        )
+        AnimatedVisibility(
+            visible = !collapsed,
+            enter = if (animationsOff) EnterTransition.None else expandVertically() + fadeIn(),
+            exit = if (animationsOff) ExitTransition.None else shrinkVertically() + fadeOut()
+        ) {
+            Row(Modifier.padding(top = ZolieSpacing.sm), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = greeting(name),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                khmerTouch()?.let { touch ->
+                    Spacer(Modifier.width(ZolieSpacing.sm))
+                    Text(
+                        text = touch,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textTertiary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -694,32 +692,37 @@ fun HomePostCard(
 }
 
 @Composable
-private fun greetingLine(): String {
-    val greeting = timeOfDayGreeting()
-    if (LocaleController.current() == AppLocale.KHMER) return greeting
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val khmer = stringResource(
+private fun greeting(name: String): String = stringResource(
+    when (currentHour()) {
+        in 5..11 -> R.string.home_greeting_morning_name
+        in 12..17 -> R.string.home_greeting_afternoon_name
+        else -> R.string.home_greeting_evening_name
+    },
+    name
+)
+
+/** The Khmer greeting beside the English one; nothing when the app is already in Khmer. */
+@Composable
+private fun khmerTouch(): String? {
+    val hour = currentHour()
+    if (LocaleController.current() == AppLocale.KHMER) return null
+    return stringResource(
         when (hour) {
             in 5..11 -> R.string.home_greeting_morning_km
             in 12..17 -> R.string.home_greeting_afternoon_km
             else -> R.string.home_greeting_evening_km
         }
     )
-    return "$greeting · $khmer"
 }
 
 @Composable
-private fun timeOfDayGreeting(): String {
+private fun currentHour(): Int {
     var hour by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     LifecycleResumeEffect(Unit) {
         hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         onPauseOrDispose {}
     }
-    return when (hour) {
-        in 5..11 -> stringResource(R.string.home_greeting_morning)
-        in 12..17 -> stringResource(R.string.home_greeting_afternoon)
-        else -> stringResource(R.string.home_greeting_evening)
-    }
+    return hour
 }
 
 private const val SCROLL_JUMP_ITEMS = 6

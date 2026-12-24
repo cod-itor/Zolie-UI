@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -94,6 +95,7 @@ fun SettingsScreen(
     val colors = ZolieTheme.colors
     val people = LocalPeopleHost.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val currentLocale = LocaleController.current()
 
@@ -318,7 +320,7 @@ fun SettingsScreen(
                     preferences.setThemeMode(chosen)
                     when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(theme = chosen.apiValue))) {
                         is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
-                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                        is ApiResult.Failure -> onShowMessage(resources.getString(R.string.settings_sync_local_only))
                     }
                 }
             },
@@ -334,7 +336,7 @@ fun SettingsScreen(
                     preferences.setLocale(chosen)
                     when (val result = profileRepository.updateSettings(UpdateSettingsRequestDto(locale = chosen.tag))) {
                         is ApiResult.Success -> sessionManager.updateCachedMe(me.copy(settings = result.data))
-                        is ApiResult.Failure -> onShowMessage(context.getString(R.string.settings_sync_local_only))
+                        is ApiResult.Failure -> onShowMessage(resources.getString(R.string.settings_sync_local_only))
                     }
                 }
                 if (chosen != currentLocale) {

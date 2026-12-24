@@ -3,7 +3,6 @@ package com.zolie.app.feature.people
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -14,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,6 +78,7 @@ class PeopleHost(
 
     /** Set by the areas that own these screens; a null action hides its button. */
     var openPlaceAction by mutableStateOf<((PlaceDto) -> Unit)?>(null)
+    var openPostAction by mutableStateOf<((String) -> Unit)?>(null)
     var openChatAction by mutableStateOf<((ProfileDto) -> Unit)?>(null)
     var highlightsContent by mutableStateOf<(@Composable (userId: String, isMe: Boolean) -> Unit)?>(null)
 
@@ -101,8 +102,8 @@ class PeopleHost(
         ifSignedIn { open(PeopleRoutes.follows(userId, username, following)) }
     fun openFollowRequests() = open(PeopleRoutes.REQUESTS)
     fun openSuggested() = ifSignedIn { open(PeopleRoutes.SUGGESTED) }
-    fun openPost(id: String) = open(PeopleRoutes.post(id))
-    fun openClip(id: String) = open(PeopleRoutes.clip(id))
+    fun openPost(id: String) = openPostAction?.invoke(id) ?: open(PeopleRoutes.post(id))
+    fun openClip(id: String, commentId: String? = null) = open(PeopleRoutes.clip(id, commentId))
     fun openSound(id: String) = ifSignedIn { open(PeopleRoutes.sound(id)) }
     fun openClipUpload(soundId: String? = null) = ifSignedIn { open(PeopleRoutes.upload(soundId)) }
     fun openHashtag(tag: String) = open(PeopleRoutes.hashtag(tag))
@@ -158,7 +159,7 @@ fun Context.openWebLink(raw: String): Boolean {
     val trimmed = raw.trim()
     val hasScheme = trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)
     return try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(if (hasScheme) trimmed else "https://$trimmed")))
+        startActivity(Intent(Intent.ACTION_VIEW, (if (hasScheme) trimmed else "https://$trimmed").toUri()))
         true
     } catch (_: ActivityNotFoundException) {
         false

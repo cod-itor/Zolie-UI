@@ -1,8 +1,5 @@
 package com.zolie.app.feature.people
 
-import androidx.compose.runtime.remember
-import com.zolie.app.core.ui.TrimBlackBarsTransformation
-import coil.request.ImageRequest
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -36,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieErrorState
@@ -67,9 +66,12 @@ import com.zolie.app.core.network.dto.SavedItemDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.TrimBlackBarsTransformation
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.feature.clips.ClipState
 import com.zolie.app.feature.clips.state
+import com.zolie.app.feature.media.previewUrl
+import com.zolie.app.feature.media.videoLength
 
 /** One square (post) or tall (clip) tile. */
 data class MediaTile(
@@ -79,6 +81,7 @@ data class MediaTile(
     val text: String,
     val author: String,
     val badge: TileBadge? = null,
+    val videoLength: Int? = null,
     val pinned: Boolean = false,
     val views: Long? = null,
     val clipState: ClipState = ClipState.READY
@@ -95,7 +98,8 @@ fun PostDto.toTile(): MediaTile {
     return MediaTile(
         id = id,
         isClip = false,
-        imageUrl = first?.takeIf { it.kind == "image" }?.url,
+        imageUrl = first?.previewUrl,
+        videoLength = first?.takeIf { it.kind == "video" && media.size == 1 }?.durationMs,
         text = caption.orEmpty(),
         author = author.username,
         badge = when {
@@ -191,6 +195,19 @@ fun MediaTileView(
                     .background(Color.Black.copy(alpha = 0.45f))
                     .padding(3.dp)
                     .size(14.dp)
+            )
+        }
+        videoLength(tile.videoLength)?.let { length ->
+            Text(
+                text = length,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(ZolieRadius.xs))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }
         if (tile.clipState != ClipState.READY) {

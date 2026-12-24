@@ -7,6 +7,7 @@ import com.zolie.app.core.auth.FirebaseAuthGateway
 import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.network.NetworkClient
+import com.zolie.app.core.network.NetworkMonitor
 import com.zolie.app.core.network.SessionEventBus
 import com.zolie.app.core.network.api.AccountApi
 import com.zolie.app.core.network.api.AccountExtrasApi
@@ -95,6 +96,9 @@ class AppContainer(context: Context) {
         tokenProvider = authGateway,
         json = json
     )
+
+    val networkMonitor: NetworkMonitor = NetworkMonitor(appContext, listOf(apiClient, uploadClient)) { realtime.reconnectNow() }
+        .also { it.start() }
 
     val authRepository: AuthRepository = AuthRepository(
         authGateway = authGateway,

@@ -1,8 +1,7 @@
 package com.zolie.app.feature.people
 
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -33,9 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
@@ -57,6 +57,7 @@ import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PlaceDto
 import com.zolie.app.core.network.dto.ProfileDto
 import com.zolie.app.core.network.dto.UserSummaryDto
+import com.zolie.app.core.ui.callingName
 
 /** What the header shows, for my own profile and for other people. */
 data class ProfileHeaderData(
@@ -278,7 +279,7 @@ fun ProfileHeader(
 @Composable
 private fun MutualLine(mutuals: List<UserSummaryDto>, count: Long) {
     val colors = ZolieTheme.colors
-    val names = mutuals.take(2).joinToString(", ") { firstName(it.displayName) }
+    val names = mutuals.take(2).joinToString(", ") { callingName(it.displayName) }
     val others = (count - mutuals.take(2).size).coerceAtLeast(0)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {

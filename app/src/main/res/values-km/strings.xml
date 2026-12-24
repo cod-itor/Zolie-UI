@@ -164,9 +164,6 @@
     <string name="notice_password_changed_login_again">ពាក្យសម្ងាត់របស់អ្នកត្រូវបានប្តូរ។ សូមចូលគណនីម្តងទៀតដោយប្រើពាក្យសម្ងាត់ថ្មី។</string>
 
     <!-- Home & Main Shell -->
-    <string name="home_greeting_morning">អរុណសួស្តី ☀️</string>
-    <string name="home_greeting_afternoon">ទិវាសួស្តី 🌤️</string>
-    <string name="home_greeting_evening">សាយ័ណ្ហសួស្តី 🌙</string>
     <string name="home_tab_for_you">សម្រាប់អ្នក</string>
     <string name="home_tab_nearby">ជិតអ្នក</string>
     <string name="home_empty_title">មិនទាន់មានប្រកាសទេ</string>
@@ -444,4 +441,7 @@
     <string name="home_events_title">ព្រឹត្តិការណ៍នៅជិតអ្នក</string>
     <string name="home_event_interested">ចាប់អារម្មណ៍</string>
     <string name="home_event_going">នឹងទៅ ✓</string>
+    <string name="home_greeting_morning_name">អរុណសួស្តី %1$s ☀️</string>
+    <string name="home_greeting_afternoon_name">ទិវាសួស្តី %1$s 🌤️</string>
+    <string name="home_greeting_evening_name">សាយ័ណ្ហសួស្តី %1$s 🌙</string>
 </resources>

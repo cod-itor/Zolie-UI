@@ -13,11 +13,12 @@ import com.zolie.app.core.network.dto.ProfileDto
 import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.realtime.RealtimeEvent
 import com.zolie.app.core.ui.CursorPager
-import com.zolie.app.feature.feed.FeedChange
-import com.zolie.app.feature.feed.FeedSync
 import com.zolie.app.core.ui.OptimisticToggles
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.dataOrNull
+import com.zolie.app.feature.feed.FeedChange
+import com.zolie.app.feature.feed.FeedSync
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -91,7 +92,7 @@ class UserProfileViewModel(
             apply = { value -> update { it.copy(isCloseFriend = value) } },
             request = { people.setCloseFriend(profile.id, next).alsoSuccess {
                 showText(
-                    if (next) R.string.people_close_added else R.string.people_close_removed, firstName(profile.displayName)
+                    if (next) R.string.people_close_added else R.string.people_close_removed, callingName(profile.displayName)
                 )
             } },
             onError = ::showError
@@ -107,7 +108,7 @@ class UserProfileViewModel(
             request = { people.setRestricted(profile.id, !current).alsoSuccess {
                 showText(
                     if (current) R.string.people_unrestricted_done else R.string.people_restricted_done,
-                    firstName(profile.displayName)
+                    callingName(profile.displayName)
                 )
             } },
             onError = ::showError
@@ -124,7 +125,7 @@ class UserProfileViewModel(
             request = {
                 val result: ApiResult<*> = if (any) people.mute(profile.id, next) else people.unmute(profile.id)
                 result.alsoSuccess {
-                    showText(if (any) R.string.people_muted_done else R.string.people_unmuted_done, firstName(profile.displayName))
+                    showText(if (any) R.string.people_muted_done else R.string.people_unmuted_done, callingName(profile.displayName))
                 }
             },
             onError = ::showError
@@ -139,7 +140,7 @@ class UserProfileViewModel(
             request = { people.setBlocked(profile.id, blocked).alsoSuccess {
                 // Blocking ends the follow in both directions, so read the real state back.
                 if (blocked) follows.absorb(profile.id, FollowStatusValues.NONE)
-                showText(if (blocked) R.string.people_blocked_done else R.string.people_unblocked_done, firstName(profile.displayName))
+                showText(if (blocked) R.string.people_blocked_done else R.string.people_unblocked_done, callingName(profile.displayName))
                 load()
             } },
             onError = ::showError

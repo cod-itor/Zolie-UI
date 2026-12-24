@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -165,6 +166,7 @@ fun HelpScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val khmer = LocaleController.current() == AppLocale.KHMER
     val vm = viewModel { HelpViewModel(container.helpApi, container.reportsApi, container.json, signedIn) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -175,12 +177,12 @@ fun HelpScreen(
 
     fun reportProblem() {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL")).apply {
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.help_report_subject))
+            putExtra(Intent.EXTRA_SUBJECT, resources.getString(R.string.help_report_subject))
         }
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            onShowMessage(context.getString(R.string.help_no_mail_app, SUPPORT_EMAIL))
+            onShowMessage(resources.getString(R.string.help_no_mail_app, SUPPORT_EMAIL))
         }
     }
 

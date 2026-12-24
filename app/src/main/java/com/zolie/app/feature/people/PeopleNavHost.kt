@@ -51,7 +51,8 @@ object PeopleRoutes {
     fun follows(userId: String, username: String, following: Boolean) =
         "people/follows/${Uri.encode(userId)}/${Uri.encode(username)}/$following"
     fun post(id: String) = "people/post/${Uri.encode(id)}"
-    fun clip(id: String) = "people/clip/${Uri.encode(id)}"
+    fun clip(id: String, commentId: String? = null) =
+        "people/clip/${Uri.encode(id)}" + (commentId?.let { "?comment=${Uri.encode(it)}" } ?: "")
     fun sound(id: String) = "people/sound/${Uri.encode(id)}"
     fun upload(soundId: String?) = if (soundId == null) "people/upload" else "people/upload?sound=${Uri.encode(soundId)}"
     fun hashtag(tag: String) = "people/tag/${Uri.encode(tag.removePrefix("#"))}"
@@ -108,7 +109,9 @@ fun PeopleNavHost(
                 CollectionScreen(it.arg("id"), it.arg("name"), container, onBack = host::back)
             }
 
-            screen("people/clip/{id}") { ClipsScreen(container, firstClipId = it.arg("id"), onBack = host::back) }
+            screen("people/clip/{id}?comment={comment}") {
+                ClipsScreen(container, firstClipId = it.arg("id"), focusCommentId = it.arg("comment").ifBlank { null }, onBack = host::back)
+            }
             screen("people/sound/{id}") { SoundScreen(it.arg("id"), container, onBack = host::back) }
             screen("people/upload?sound={sound}") {
                 ClipUploadScreen(it.arguments?.getString("sound"), container, onBack = host::back)

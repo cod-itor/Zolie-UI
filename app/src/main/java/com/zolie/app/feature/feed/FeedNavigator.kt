@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 sealed interface FeedRoute {
     @Serializable
-    data class Post(val postId: String, val focusComments: Boolean = false) : FeedRoute
+    data class Post(val postId: String, val focusComments: Boolean = false, val commentId: String? = null) : FeedRoute
 
     @Serializable
     data class Place(val placeId: String) : FeedRoute

@@ -108,6 +108,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
@@ -163,6 +164,7 @@ internal fun ChatThreadScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     val haptic = LocalHapticFeedback.current
@@ -192,8 +194,8 @@ internal fun ChatThreadScreen(
     }
     LaunchedEffect(viewModel.info) {
         when (viewModel.info) {
-            ChatInfo.FORWARDED -> onShowMessage(context.getString(R.string.chat_forward_done))
-            ChatInfo.REQUEST_ACCEPTED -> onShowMessage(context.getString(R.string.chat_request_accepted))
+            ChatInfo.FORWARDED -> onShowMessage(resources.getString(R.string.chat_forward_done))
+            ChatInfo.REQUEST_ACCEPTED -> onShowMessage(resources.getString(R.string.chat_request_accepted))
             null -> return@LaunchedEffect
         }
         viewModel.consumeInfo()
@@ -456,7 +458,7 @@ internal fun ChatThreadScreen(
                     SheetAction(Icons.Outlined.ContentCopy, stringResource(R.string.chat_action_copy)) {
                         menuFor = null
                         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.dto.text.orEmpty()))) }
-                        onShowMessage(context.getString(R.string.chat_copied))
+                        onShowMessage(resources.getString(R.string.chat_copied))
                     }
                 }
                 if (ChatRules.canForward(message)) {
@@ -624,6 +626,7 @@ private fun MessageBubble(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptic = LocalHapticFeedback.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val swipe = remember { Animatable(0f) }
@@ -885,7 +888,7 @@ private fun MessageBubble(
                 item.tick?.let { tick ->
                     Spacer(Modifier.width(4.dp))
                     if (tick == Tick.SEEN && seenAvatar != null) {
-                        UserAvatarCircle(avatarUrl = seenAvatar.avatarUrl, displayName = seenAvatar.displayName, size = 14.dp, modifier = Modifier.semantics { contentDescription = context.getString(R.string.chat_tick_seen) })
+                        UserAvatarCircle(avatarUrl = seenAvatar.avatarUrl, displayName = seenAvatar.displayName, size = 14.dp, modifier = Modifier.semantics { contentDescription = resources.getString(R.string.chat_tick_seen) })
                     } else {
                         TickIcon(tick)
                     }

@@ -28,8 +28,8 @@ class NotificationParentRouteTest {
     }
 
     @Test
-    fun commentOnAClipOpensTheClip() {
-        assertEquals(ZolieRoute.Clip("r1"), routeOf("comment_like", "comment", "c1", reelId = "r1"))
+    fun commentOnAClipOpensTheClipAtThatComment() {
+        assertEquals(ZolieRoute.Clip("r1", commentId = "c1"), routeOf("comment_like", "comment", "c1", reelId = "r1"))
     }
 
     @Test
@@ -71,7 +71,7 @@ class NotificationParentRouteTest {
                 postId = postId, reelId = reelId, storyId = storyId, createdAt = "2026-12-24T00:00:00Z"
             )
         assertEquals(ZolieRoute.PostDetail("p1", commentId = "c1"), dto("comment", "c1", postId = "p1").route())
-        assertEquals(ZolieRoute.Clip("r1"), dto("comment", "c1", reelId = "r1").route())
+        assertEquals(ZolieRoute.Clip("r1", commentId = "c1"), dto("comment", "c1", reelId = "r1").route())
         assertEquals(ZolieRoute.Story("s1"), dto("story_sticker", "st1", storyId = "s1").route())
         assertEquals(ZolieRoute.Profile("actor", "user.actor"), dto("comment", "c1").route())
     }

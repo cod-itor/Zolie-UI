@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -132,7 +133,6 @@ fun formatDateTime(isoInstant: String?): String {
     return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(millis))
 }
 
-fun firstName(displayName: String): String = displayName.trim().substringBefore(' ')
 
 /** Pulses in the draw phase only, so skeletons never recompose. Still when animations are off. */
 fun Modifier.skeleton(shape: Shape = RoundedCornerShape(ZolieRadius.sm)): Modifier = composed {
@@ -189,6 +189,7 @@ fun FollowButton(
     val host = LocalPeopleHost.current
     if (user.isMe == true || user.id == host.me?.id) return
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptics = LocalHapticFeedback.current
     val colors = ZolieTheme.colors
     val status = host.follows.status(user.id, user.followStatus)
@@ -220,7 +221,7 @@ fun FollowButton(
                     fallback = user.followStatus,
                     isPrivate = isPrivate,
                     onRequested = {
-                        host.showMessage(context.getString(R.string.people_request_sent, user.displayName))
+                        host.showMessage(resources.getString(R.string.people_request_sent, user.displayName))
                     },
                     onError = { host.showMessage(PeopleMessage.Error(it).resolve(context)) }
                 )

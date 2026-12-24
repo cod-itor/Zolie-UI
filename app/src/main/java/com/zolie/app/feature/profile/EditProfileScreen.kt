@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,6 +97,7 @@ fun EditProfileScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isKhmer = LocaleController.current() == AppLocale.KHMER
     val viewModel = viewModel { EditProfileViewModel(profileRepository, sessionManager) }
 
@@ -152,15 +154,15 @@ fun EditProfileScreen(
         if (isSaving) return
         val normalizedUsername = AuthValidator.normalizeUsername(username)
         if (!AuthValidator.isValidDisplayName(displayName)) {
-            localError = context.getString(R.string.error_edit_profile_name)
+            localError = resources.getString(R.string.error_edit_profile_name)
             return
         }
         if (!AuthValidator.isValidUsername(normalizedUsername)) {
-            localError = context.getString(R.string.error_edit_profile_username)
+            localError = resources.getString(R.string.error_edit_profile_username)
             return
         }
         if (!AuthValidator.isValidWebsiteUrl(websiteUrl)) {
-            localError = context.getString(R.string.error_edit_profile_website)
+            localError = resources.getString(R.string.error_edit_profile_website)
             return
         }
         clearErrors()

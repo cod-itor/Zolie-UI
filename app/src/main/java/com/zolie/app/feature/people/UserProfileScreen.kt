@@ -1,8 +1,5 @@
 package com.zolie.app.feature.people
 
-import androidx.compose.foundation.layout.size
-import com.zolie.app.core.designsystem.components.ChatIcon
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -51,11 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ChatIcon
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
@@ -74,7 +74,9 @@ import com.zolie.app.core.network.dto.ReportTargetTypeValues
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
+import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.dataOrNull
 import kotlinx.coroutines.launch
 
@@ -189,7 +191,7 @@ private fun ProfileContent(profile: ProfileDto, viewModel: UserProfileViewModel,
                 InlineEmpty(
                     EmptySpec(
                         icon = Icons.Outlined.Block,
-                        title = stringResource(R.string.people_you_blocked, firstName(profile.displayName)),
+                        title = stringResource(R.string.people_you_blocked, callingName(profile.displayName)),
                         subtitle = stringResource(R.string.people_you_blocked_body),
                         actionLabel = stringResource(R.string.people_unblock),
                         onAction = { viewModel.setBlocked(false) }
@@ -238,7 +240,8 @@ private fun ProfileDialogs(
 ) {
     val host = LocalPeopleHost.current
     val context = LocalContext.current
-    val name = firstName(profile.displayName)
+    val resources = LocalResources.current
+    val name = callingName(profile.displayName)
     val muted = profile.isMutedByMe == true
     val restricted = profile.isRestrictedByMe == true
     val close = { onChange(null) }
@@ -256,7 +259,7 @@ private fun ProfileDialogs(
         ProfileDialog.MENU -> PeopleSheet(onDismiss = close) {
             SheetAction(Icons.Outlined.Share, stringResource(R.string.profile_share)) {
                 close()
-                context.shareText(context.getString(R.string.profile_share_text, profile.username))
+                context.shareText(resources.getString(R.string.profile_share_text, profile.username))
             }
             if (!profile.isBlockedByMe) {
                 SheetAction(
@@ -383,6 +386,7 @@ private val REPORT_REASONS = listOf(
 fun ReportSheet(targetType: String, targetId: String, repository: PeopleRepository, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     val host = LocalPeopleHost.current
     val scope = rememberCoroutineScope()
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
@@ -433,7 +437,7 @@ fun ReportSheet(targetType: String, targetId: String, repository: PeopleReposito
                         error = null
                         when (val result = repository.report(targetType, targetId, chosen, details)) {
                             is ApiResult.Success -> {
-                                host.showMessage(context.getString(R.string.people_report_sent))
+                                host.showMessage(resources.getString(R.string.people_report_sent))
                                 onDismiss()
                             }
                             is ApiResult.Failure -> error = result.error

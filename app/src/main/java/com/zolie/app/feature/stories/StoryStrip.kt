@@ -1,6 +1,5 @@
 package com.zolie.app.feature.stories
 
-import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -45,6 +48,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.StoryRingDto
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.dataOrNull
 import com.zolie.app.feature.feed.FeedEnv
 import com.zolie.app.feature.feed.FeedRoute
@@ -87,7 +91,7 @@ fun StoryStrip(viewModel: StoryRingsViewModel, me: MeDto, env: FeedEnv, onFindFr
                 )
                 RingItem(
                     ring = ring,
-                    label = ring.user.displayName.substringBefore(' '),
+                    label = callingName(ring.user.displayName),
                     description = status,
                     modifier = Modifier.animateItem(),
                     onClick = { play(ring.user.id) }
@@ -207,12 +211,16 @@ private fun FindFriendsBubble(onClick: () -> Unit, modifier: Modifier = Modifier
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(68.dp)
-                .border(1.5.dp, colors.borderDefault, CircleShape)
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(colors.brandPrimaryContainer)
+                .drawBehind {
+                    val stroke = 1.5.dp.toPx()
+                    drawCircle(
+                        color = colors.brandPrimary.copy(alpha = 0.55f),
+                        radius = size.minDimension / 2 - stroke,
+                        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+                    )
+                }
         ) {
-            Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, tint = colors.brandPrimary)
+            Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(

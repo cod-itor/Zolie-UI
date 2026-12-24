@@ -9,7 +9,7 @@ sealed interface ZolieRoute {
     data object Sneh : ZolieRoute
     data class PostDetail(val postId: String, val commentId: String? = null) : ZolieRoute
     data class Profile(val userId: String? = null, val username: String? = null) : ZolieRoute
-    data class Clip(val reelId: String) : ZolieRoute
+    data class Clip(val reelId: String, val commentId: String? = null) : ZolieRoute
     data class Story(val storyId: String) : ZolieRoute
     data class Event(val eventId: String) : ZolieRoute
     data object Home : ZolieRoute

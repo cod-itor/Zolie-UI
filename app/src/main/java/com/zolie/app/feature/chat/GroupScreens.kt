@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -228,6 +229,7 @@ internal fun GroupInfoScreen(
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
+    val resources = LocalResources.current
     var renaming by rememberSaveable { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var memberActions by remember { mutableStateOf<GroupMemberDto?>(null) }
@@ -243,7 +245,7 @@ internal fun GroupInfoScreen(
     }
     LaunchedEffect(viewModel.updated) {
         if (viewModel.updated) {
-            onShowMessage(context.getString(R.string.chat_group_updated))
+            onShowMessage(resources.getString(R.string.chat_group_updated))
             viewModel.consumeUpdated()
         }
     }

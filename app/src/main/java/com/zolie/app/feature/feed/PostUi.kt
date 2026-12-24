@@ -111,6 +111,8 @@ class PostUi(
         onQuickReact = { env.member { actions.react(post.id) } },
         onReact = { emoji -> env.member { actions.react(post.id, emoji) } },
         onComment = onComment ?: { show(PostSheetKind.COMMENTS, post.id) },
+        onViewAllComments = if (canOpen) ({ env.open(FeedRoute.Post(post.id, focusComments = true)) })
+        else (onComment ?: { show(PostSheetKind.COMMENTS, post.id) }),
         onShare = { show(PostSheetKind.SHARE, post.id) },
         onSave = { env.member { actions.toggleSave(post.id) } },
         onVote = { option -> env.member { actions.vote(post.id, option) } },

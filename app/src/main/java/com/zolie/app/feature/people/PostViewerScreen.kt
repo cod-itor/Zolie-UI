@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -150,6 +151,7 @@ class PostViewerViewModel(
 fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
     val host = LocalPeopleHost.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val viewModel = viewModel { PostViewerViewModel(id, container.profileContentRepository(), container.feedRepository) }
     MessageEffect(viewModel)
     var showComments by rememberSaveable { mutableStateOf(false) }
@@ -188,7 +190,7 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
                     onCommentClick = { showComments = true },
                     onShareClick = {
                         context.shareText(
-                            context.getString(R.string.post_share_text, post.author.username, post.caption.orEmpty())
+                            resources.getString(R.string.post_share_text, post.author.username, post.caption.orEmpty())
                         )
                     },
                     onBookmarkClick = { host.ifSignedIn(viewModel::toggleSave) },
@@ -210,7 +212,7 @@ fun PostViewerScreen(id: String, container: AppContainer, onBack: () -> Unit) {
         PeopleSheet(onDismiss = { menuOpen = false }) {
             SheetAction(Icons.Outlined.Share, stringResource(R.string.a11y_share)) {
                 menuOpen = false
-                context.shareText(context.getString(R.string.post_share_text, loaded.author.username, loaded.caption.orEmpty()))
+                context.shareText(resources.getString(R.string.post_share_text, loaded.author.username, loaded.caption.orEmpty()))
             }
             if (loaded.isMine) {
                 SheetAction(Icons.Outlined.DeleteOutline, stringResource(R.string.people_delete), destructive = true) {

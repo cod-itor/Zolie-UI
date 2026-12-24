@@ -166,10 +166,11 @@ object NetworkClient {
     ): OkHttpClient {
         val tokens = TokenFetcher(tokenProvider, sessionEvents)
         val builder = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(25, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .addInterceptor(SessionEventInterceptor(sessionEvents, json))
             .addInterceptor(AuthInterceptor(tokens))
             .authenticator(TokenRefreshAuthenticator(tokens))
@@ -186,9 +187,10 @@ object NetworkClient {
 
     // Separate bare OkHttp client for direct presigned PUT uploads to Cloudflare R2 (never attach Firebase Bearer token!)
     fun createUploadClient(): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(120, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 
     fun resolveApiBaseUrl(

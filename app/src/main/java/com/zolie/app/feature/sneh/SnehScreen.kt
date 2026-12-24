@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -96,6 +97,7 @@ private fun SnehMember(
     onShowMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val showMessage by rememberUpdatedState(onShowMessage)
     val repository = remember(container) {
         SnehRepository(container.datingApi, container.interestsApi, container.json)
@@ -124,7 +126,7 @@ private fun SnehMember(
     fun openChat(conversationId: String?) {
         if (conversationId == null) {
             section = SnehSection.MATCHES
-            onShowMessage(context.getString(R.string.sneh_notice_chat_unavailable))
+            onShowMessage(resources.getString(R.string.sneh_notice_chat_unavailable))
         } else {
             onOpenChat(conversationId)
         }
