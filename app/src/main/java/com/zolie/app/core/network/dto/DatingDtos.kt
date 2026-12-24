@@ -83,7 +83,7 @@ data class DatingPhotosRequestDto(
 data class DatingPromptDto(
     val id: Int,
     val textEn: String,
-    val textKm: String
+    val textKm: String = ""
 )
 
 @Serializable
