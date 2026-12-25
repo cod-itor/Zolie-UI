@@ -69,6 +69,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -84,6 +85,9 @@ import com.zolie.app.feature.feed.FieldLabel
 import com.zolie.app.feature.feed.ImageUploader
 import com.zolie.app.feature.feed.MAX_CAPTION
 import com.zolie.app.feature.feed.SwitchRow
+import com.zolie.app.feature.feed.TextPostRules
+import com.zolie.app.feature.feed.TextPostSize
+import com.zolie.app.feature.feed.TextPostText
 import com.zolie.app.feature.feed.VisibilityPicker
 import com.zolie.app.feature.feed.feedMessage
 import com.zolie.app.feature.feed.localName
@@ -222,7 +226,7 @@ private fun TypeSelector(selected: ComposerType, enabled: Boolean, onSelect: (Co
         horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.xs)
     ) {
         TypePill(Icons.Outlined.TextFields, R.string.composer_type_text, selected == ComposerType.TEXT, enabled, Modifier.weight(1f)) { onSelect(ComposerType.TEXT) }
-        TypePill(Icons.Outlined.Image, R.string.composer_type_photo, selected == ComposerType.PHOTO, enabled, Modifier.weight(1f)) { onSelect(ComposerType.PHOTO) }
+        TypePill(ZolieIcons.Image, R.string.composer_type_photo, selected == ComposerType.PHOTO, enabled, Modifier.weight(1f)) { onSelect(ComposerType.PHOTO) }
         TypePill(Icons.Outlined.Poll, R.string.composer_type_poll, selected == ComposerType.POLL, enabled, Modifier.weight(1f)) { onSelect(ComposerType.POLL) }
     }
 }
@@ -256,7 +260,13 @@ private fun CaptionField(draft: ComposerDraft, enabled: Boolean, onChange: (Stri
     val colors = ZolieTheme.colors
     val hint = stringResource(if (draft.type == ComposerType.POLL) R.string.feed_poll_question_hint else R.string.composer_caption_hint)
     if (draft.canUseBackground && draft.textBackground != null) {
-        val style = posterStyle("bold", MaterialTheme.typography.headlineSmall).copy(color = Color.White, textAlign = TextAlign.Center)
+        val base = when (TextPostRules.size(draft.caption)) {
+            TextPostSize.EMOJI -> MaterialTheme.typography.displayMedium
+            TextPostSize.HUGE -> MaterialTheme.typography.headlineLarge
+            TextPostSize.LARGE -> MaterialTheme.typography.headlineSmall
+            TextPostSize.BODY -> MaterialTheme.typography.titleLarge
+        }
+        val style = posterStyle("bold", base).copy(color = Color.White, textAlign = TextAlign.Center)
         BasicTextField(
             value = draft.caption,
             onValueChange = onChange,
@@ -297,6 +307,22 @@ private fun CaptionField(draft: ComposerDraft, enabled: Boolean, onChange: (Stri
                 color = colors.textSecondary,
                 modifier = Modifier.align(Alignment.End)
             )
+        }
+        if (draft.type == ComposerType.TEXT && draft.photos.isEmpty() && draft.caption.isNotBlank()) {
+            Text(
+                stringResource(R.string.composer_preview),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(top = ZolieSpacing.lg, bottom = ZolieSpacing.sm)
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(ZolieRadius.xl))
+                    .background(colors.surfaceDefault)
+                    .border(1.dp, colors.borderSubtle, RoundedCornerShape(ZolieRadius.xl))
+                    .padding(ZolieSpacing.lg)
+            ) { TextPostText(draft.caption) }
         }
     }
 }
@@ -384,7 +410,7 @@ private fun PhotoRow(photo: ComposerPhoto, vm: CreatePostViewModel, enabled: Boo
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { vm.removePhoto(photo.key) }, enabled = enabled) {
-                Icon(Icons.Outlined.Close, stringResource(if (photo.isVideo) R.string.video_remove else R.string.feed_remove_photo), tint = colors.iconInactive)
+                Icon(ZolieIcons.Close, stringResource(if (photo.isVideo) R.string.video_remove else R.string.feed_remove_photo), tint = colors.iconInactive)
             }
         }
         if (error != null) {
@@ -417,7 +443,7 @@ private fun PollSection(draft: ComposerDraft, enabled: Boolean, edit: ((Composer
                         IconButton(
                             onClick = { edit { d -> d.copy(pollOptions = d.pollOptions.filterIndexed { i, _ -> i != index }) } },
                             enabled = enabled
-                        ) { Icon(Icons.Outlined.Close, stringResource(R.string.feed_remove_option), tint = colors.iconInactive) }
+                        ) { Icon(ZolieIcons.Close, stringResource(R.string.feed_remove_option), tint = colors.iconInactive) }
                     }
                 } else null
             )
@@ -431,7 +457,7 @@ private fun PollSection(draft: ComposerDraft, enabled: Boolean, edit: ((Composer
                     .padding(horizontal = ZolieSpacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(18.dp))
+                Icon(ZolieIcons.Add, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.composer_poll_add_option), style = MaterialTheme.typography.labelLarge, color = colors.brandPrimary)
             }
@@ -466,7 +492,7 @@ fun PlaceRow(name: String?, enabled: Boolean, onPick: () -> Unit, onClear: (() -
             .padding(start = ZolieSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
+        Icon(ZolieIcons.LocationOn, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(ZolieSpacing.sm))
         Text(
             text = name ?: stringResource(R.string.composer_place_label),
@@ -476,7 +502,7 @@ fun PlaceRow(name: String?, enabled: Boolean, onPick: () -> Unit, onClear: (() -
         )
         if (name != null && onClear != null) {
             IconButton(onClick = onClear, enabled = enabled) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.feed_remove_place), tint = colors.iconInactive)
+                Icon(ZolieIcons.Close, stringResource(R.string.feed_remove_place), tint = colors.iconInactive)
             }
         }
     }

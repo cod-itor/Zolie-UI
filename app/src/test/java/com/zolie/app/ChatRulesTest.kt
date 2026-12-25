@@ -203,4 +203,13 @@ class ChatRulesTest {
         )
         assertEquals(listOf("pinnedOld", "new", "old"), ChatRules.sortInbox(list).map { it.id })
     }
+
+    @org.junit.Test
+    fun leavingAChatClearsItsRowAsWellAsTheOneOpened() {
+        assertEquals(listOf("b", "a"), ChatRules.rowsToClear(previous = "a", current = "b"))
+        assertEquals(listOf("a"), ChatRules.rowsToClear(previous = "a", current = null))
+        assertEquals(listOf("a"), ChatRules.rowsToClear(previous = null, current = "a"))
+        assertEquals(listOf("a"), ChatRules.rowsToClear(previous = "a", current = "a"))
+        assertEquals(emptyList<String>(), ChatRules.rowsToClear(previous = null, current = null))
+    }
 }

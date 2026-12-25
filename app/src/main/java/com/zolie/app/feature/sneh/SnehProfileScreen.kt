@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Pause
@@ -62,6 +61,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -224,7 +224,7 @@ private fun SnehProfileOverview(
                 onClick = { onEdit(SnehEditStep.PHOTOS) }
             )
             EditRow(
-                icon = Icons.Outlined.Edit,
+                icon = ZolieIcons.Edit,
                 label = stringResource(R.string.sneh_profile_about),
                 needsAttention = false,
                 onClick = { onEdit(SnehEditStep.ABOUT) }
@@ -242,7 +242,7 @@ private fun SnehProfileOverview(
                 onClick = { onEdit(SnehEditStep.PREFERENCES) }
             )
             EditRow(
-                icon = Icons.Outlined.LocationOn,
+                icon = ZolieIcons.LocationOn,
                 label = stringResource(
                     if (profile.hasLocation) R.string.sneh_profile_location_update else R.string.sneh_profile_location_add
                 ),
@@ -324,7 +324,7 @@ private fun StatusPanel(selected: SnehStatus?, enabled: Boolean, onSelect: (Sneh
         Spacer(modifier = Modifier.height(ZolieSpacing.sm))
         Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
             StatusRow(
-                icon = Icons.Outlined.FavoriteBorder,
+                icon = ZolieIcons.Favorite,
                 title = stringResource(R.string.sneh_status_on),
                 body = stringResource(R.string.sneh_status_on_body),
                 selected = selected == SnehStatus.ON,

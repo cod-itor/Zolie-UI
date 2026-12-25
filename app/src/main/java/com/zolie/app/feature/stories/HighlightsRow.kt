@@ -28,11 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,21 +55,23 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
 import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.AppError
+import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.core.network.dto.HighlightDto
 import com.zolie.app.core.network.dto.StoryDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZolieStateContent
-import androidx.compose.runtime.rememberCoroutineScope
-import com.zolie.app.core.network.dto.CursorPageDto
 import com.zolie.app.feature.feed.FeedChange
 import com.zolie.app.feature.feed.FeedSync
 import kotlinx.coroutines.launch
@@ -220,7 +221,7 @@ fun HighlightsRow(
                     vm.loadArchive()
                     creating = true
                 }) {
-                    Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.iconDefault)
+                    Icon(ZolieIcons.Add, contentDescription = null, tint = colors.iconDefault)
                 }
             }
         }
@@ -245,7 +246,7 @@ fun HighlightsRow(
     }
 
     editing?.let { highlight ->
-        ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = colors.surfaceDefault) {
+        ZolieModalBottomSheet(onDismissRequest = { editing = null }, containerColor = colors.surfaceDefault) {
             Column(Modifier.navigationBarsPadding().padding(bottom = ZolieSpacing.lg)) {
                 TextButton(onClick = {
                     editing = null
@@ -307,7 +308,7 @@ fun HighlightsRow(
 
     renaming?.let { highlight ->
         var title by rememberSaveable { mutableStateOf(highlight.title.orEmpty()) }
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text(stringResource(R.string.highlight_rename)) },
             text = { ZolieTextField(value = title, onValueChange = { title = it.take(TITLE_MAX) }, placeholder = stringResource(R.string.highlight_title_hint)) },
@@ -321,7 +322,7 @@ fun HighlightsRow(
     }
 
     confirmDelete?.let { highlight ->
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(stringResource(R.string.highlight_delete_title)) },
             text = { Text(stringResource(R.string.highlight_delete_body)) },
@@ -370,7 +371,7 @@ private fun CreateHighlightSheet(vm: HighlightsViewModel, onDismiss: () -> Unit)
     val colors = ZolieTheme.colors
     var title by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<List<String>>(emptyList()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = ZolieSpacing.lg)) {
             Text(stringResource(R.string.highlight_new_title), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
             Spacer(Modifier.height(ZolieSpacing.sm))
@@ -410,7 +411,7 @@ fun StoryPickerSheet(
 ) {
     val colors = ZolieTheme.colors
     var selected by remember { mutableStateOf<List<String>>(emptyList()) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = ZolieSpacing.lg)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
             Spacer(Modifier.height(ZolieSpacing.sm))
@@ -518,7 +519,7 @@ fun AddToHighlightSheet(
             is ApiResult.Failure -> UiState.Error(result.error)
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = ZolieSpacing.lg)) {
             Text(stringResource(R.string.highlight_add_to), style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
             Spacer(Modifier.height(ZolieSpacing.sm))

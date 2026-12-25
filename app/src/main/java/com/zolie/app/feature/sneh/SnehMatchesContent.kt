@@ -1,6 +1,5 @@
 package com.zolie.app.feature.sneh
 
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,14 +19,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.HeartBroken
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,11 +43,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.components.ZolieDropdownMenu
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.DatingMatchDto
 import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
 import com.zolie.app.feature.home.RelativeTimeFormatter
 
@@ -76,7 +75,7 @@ internal fun SnehMatchesContent(
         onRetry = { pager.refresh() },
         modifier = modifier,
         empty = EmptySpec(
-            icon = Icons.Outlined.FavoriteBorder,
+            icon = ZolieIcons.Favorite,
             title = stringResource(R.string.sneh_matches_none_title),
             subtitle = stringResource(R.string.sneh_matches_none_body),
             actionLabel = stringResource(R.string.sneh_matches_see_picks),
@@ -195,7 +194,7 @@ private fun MatchRow(
                     }
                 }
                 Icon(
-                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    imageVector = ZolieIcons.ChatBubble,
                     contentDescription = null,
                     tint = colors.brandPrimary,
                     modifier = Modifier.size(22.dp)
@@ -209,7 +208,7 @@ private fun MatchRow(
                         tint = colors.iconInactive
                     )
                 }
-                DropdownMenu(
+                ZolieDropdownMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
                     containerColor = colors.surfaceDefault
@@ -239,7 +238,7 @@ private fun MatchRow(
 @Composable
 private fun UnmatchDialog(name: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDefault,
         title = {

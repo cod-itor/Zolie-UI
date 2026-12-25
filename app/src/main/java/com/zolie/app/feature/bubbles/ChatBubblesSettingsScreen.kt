@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -92,7 +92,7 @@ fun ChatBubblesSettingsScreen(container: AppContainer, onBack: () -> Unit) {
             }
             SettingsCardGroup {
                 SettingsToggleRow(
-                    icon = Icons.Outlined.ChatBubbleOutline,
+                    icon = ZolieIcons.ChatBubble,
                     title = stringResource(R.string.bubbles_toggle),
                     subtitle = stringResource(R.string.bubbles_toggle_body),
                     checked = settings.enabled,
@@ -285,7 +285,7 @@ fun BubbleChatToggle(conversationId: String, modifier: Modifier = Modifier) {
             .clickable(role = Role.Switch) { scope.launch { store.update { BubbleRules.toggleChat(it, conversationId, !on) } } }
             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.sm)
     ) {
-        androidx.compose.material3.Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = ZolieTheme.colors.brandPrimary)
+        androidx.compose.material3.Icon(ZolieIcons.ChatBubble, contentDescription = null, tint = ZolieTheme.colors.brandPrimary)
         Spacer(Modifier.width(ZolieSpacing.md))
         Text(stringResource(R.string.bubbles_show_in_chat), style = MaterialTheme.typography.bodyLarge, color = ZolieTheme.colors.textPrimary, modifier = Modifier.weight(1f))
         androidx.compose.material3.Switch(checked = on, onCheckedChange = { next -> scope.launch { store.update { BubbleRules.toggleChat(it, conversationId, next) } } })

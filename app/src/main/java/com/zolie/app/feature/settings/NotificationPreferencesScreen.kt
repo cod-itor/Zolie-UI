@@ -1,8 +1,5 @@
 package com.zolie.app.feature.settings
 
-import com.zolie.app.feature.people.PeopleRoutes
-import com.zolie.app.feature.people.LocalPeopleHost
-import com.zolie.app.core.designsystem.components.ZolieIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -10,12 +7,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlternateEmail
 import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.VolunteerActivism
@@ -31,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -42,7 +36,9 @@ import com.zolie.app.core.ui.UiState
 import com.zolie.app.core.ui.ZolieStateContent
 import com.zolie.app.core.ui.dataOrNull
 import com.zolie.app.feature.home.RelativeTimeFormatter
+import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.MessageEffect
+import com.zolie.app.feature.people.PeopleRoutes
 import com.zolie.app.feature.people.PeopleScaffold
 import com.zolie.app.feature.people.PeopleSheet
 import com.zolie.app.feature.people.PeopleViewModel
@@ -64,15 +60,15 @@ enum class NotificationTopic(
     val change: (Boolean) -> UpdateNotificationPreferencesRequestDto
 ) {
     LIKES(
-        Icons.Outlined.FavoriteBorder, R.string.people_notify_likes,
+        ZolieIcons.Favorite, R.string.people_notify_likes,
         { it.likes }, { p, on -> p.copy(likes = on) }, { UpdateNotificationPreferencesRequestDto(likes = it) }
     ),
     COMMENTS(
-        Icons.Outlined.ChatBubbleOutline, R.string.people_notify_comments,
+        ZolieIcons.ChatBubble, R.string.people_notify_comments,
         { it.comments }, { p, on -> p.copy(comments = on) }, { UpdateNotificationPreferencesRequestDto(comments = it) }
     ),
     FOLLOWS(
-        Icons.Outlined.PersonAddAlt, R.string.people_notify_follows,
+        ZolieIcons.PersonAdd, R.string.people_notify_follows,
         { it.follows }, { p, on -> p.copy(follows = on) }, { UpdateNotificationPreferencesRequestDto(follows = it) }
     ),
     MENTIONS(
@@ -84,7 +80,7 @@ enum class NotificationTopic(
         { it.messages }, { p, on -> p.copy(messages = on) }, { UpdateNotificationPreferencesRequestDto(messages = it) }
     ),
     STORIES(
-        Icons.Outlined.AutoStories, R.string.people_notify_stories,
+        ZolieIcons.AutoStories, R.string.people_notify_stories,
         { it.storyInteractions }, { p, on -> p.copy(storyInteractions = on) },
         { UpdateNotificationPreferencesRequestDto(storyInteractions = it) }
     ),
@@ -93,7 +89,7 @@ enum class NotificationTopic(
         { it.matches }, { p, on -> p.copy(matches = on) }, { UpdateNotificationPreferencesRequestDto(matches = it) }
     ),
     EVENTS(
-        Icons.Outlined.Event, R.string.people_notify_events,
+        ZolieIcons.Event, R.string.people_notify_events,
         { it.events }, { p, on -> p.copy(events = on) }, { UpdateNotificationPreferencesRequestDto(events = it) }
     )
 }
@@ -216,7 +212,7 @@ fun NotificationPreferencesScreen(container: AppContainer, onBack: () -> Unit) {
                 SettingsSectionHeader(stringResource(R.string.people_notify_phone_section))
                 SettingsCardGroup {
                     SettingsNavRow(
-                        icon = Icons.Outlined.PhoneAndroid,
+                        icon = ZolieIcons.PhoneAndroid,
                         title = stringResource(R.string.people_notify_phone),
                         subtitle = stringResource(R.string.people_notify_phone_sub),
                         onClick = { openNotificationSettings(context) }

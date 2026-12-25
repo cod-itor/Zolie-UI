@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lite_mode">របៀបស្រាល</string>
+    <string name="settings_lite_mode_sub">បែបផែនតិច រូបភាពស្រាល និងមិនផ្ទុកវីដេអូទុកមុន។ រលូនជាងលើទូរសព្ទចាស់ៗ។</string>
+    <string name="settings_lite_mode_auto">បើកដោយស្វ័យប្រវត្តិលើទូរសព្ទនេះ</string>
+</resources>

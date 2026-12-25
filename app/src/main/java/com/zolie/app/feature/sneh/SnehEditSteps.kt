@@ -35,14 +35,11 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +64,11 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.components.ZolieDropdownMenu
+import com.zolie.app.core.designsystem.components.ZolieSlider
+import com.zolie.app.core.designsystem.components.ZolieSwitch
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -321,7 +322,7 @@ private fun VisibilityRow(label: String, checked: Boolean, onChange: (Boolean) -
             color = ZolieTheme.colors.textPrimary,
             modifier = Modifier.weight(1f)
         )
-        Switch(checked = checked, onCheckedChange = null)
+        ZolieSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -475,7 +476,7 @@ private fun PhotoTile(
         }
         IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(
-                imageVector = Icons.Outlined.Close,
+                imageVector = ZolieIcons.Close,
                 contentDescription = stringResource(R.string.sneh_setup_photo_remove, index + 1),
                 tint = Color.White,
                 modifier = Modifier
@@ -532,7 +533,7 @@ private fun PhotoMenu(
         )
     }
 
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
+    ZolieDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = colors.surfaceDefault) {
         if (index > 0) {
             entry(R.string.sneh_setup_photo_make_main) { onMove(0) }
             entry(R.string.sneh_setup_photo_earlier) { onMove(index - 1) }
@@ -607,7 +608,7 @@ private fun PromptEditor(label: String, draft: SnehPromptDraft, onChange: (Strin
             )
             IconButton(onClick = onRemove) {
                 Icon(
-                    imageVector = Icons.Outlined.Close,
+                    imageVector = ZolieIcons.Close,
                     contentDescription = stringResource(R.string.sneh_setup_prompt_remove),
                     tint = colors.iconInactive
                 )
@@ -634,9 +635,9 @@ private fun AddPromptButton(prompts: List<DatingPromptDto>, isKhmer: Boolean, on
             onClick = { open = true },
             modifier = Modifier.fillMaxWidth(),
             style = ZolieButtonStyle.Outline,
-            leadingIcon = { ButtonIcon(Icons.Outlined.Add) }
+            leadingIcon = { ButtonIcon(ZolieIcons.Add) }
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surfaceDefault) {
+        ZolieDropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surfaceDefault) {
             prompts.forEach { prompt ->
                 DropdownMenuItem(
                     text = { Text(text = prompt.label(isKhmer), color = colors.textPrimary) },
@@ -713,7 +714,7 @@ private fun ColumnScope.PreferencesStep(viewModel: SnehProfileViewModel, isSetup
             val distanceLabel = stringResource(R.string.sneh_setup_distance, form.maxDistanceKm)
             Column {
                 FieldLabel(distanceLabel)
-                Slider(
+                ZolieSlider(
                     value = form.maxDistanceKm.toFloat(),
                     onValueChange = { value -> viewModel.updatePreferences { it.copy(maxDistanceKm = value.roundToInt()) } },
                     valueRange = SnehLimits.MIN_DISTANCE_KM.toFloat()..SnehLimits.MAX_DISTANCE_KM.toFloat(),

@@ -15,7 +15,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PeopleOutline
-import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +33,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -174,7 +174,7 @@ fun FollowsScreen(
                             if (isMine) {
                                 IconButton(onClick = { removing = user }) {
                                     Icon(
-                                        Icons.Outlined.Close,
+                                        ZolieIcons.Close,
                                         contentDescription = stringResource(R.string.people_a11y_remove_follower, user.displayName),
                                         tint = ZolieTheme.colors.textTertiary
                                     )
@@ -253,7 +253,7 @@ fun FollowRequestsScreen(container: AppContainer, onBack: () -> Unit) {
     PeopleScaffold(title = stringResource(R.string.people_requests_title), onBack = onBack) {
         UserPagerList(
             viewModel.requests,
-            emptySpec(Icons.Outlined.PersonAddAlt, R.string.people_requests_empty_title, R.string.people_requests_empty_body)
+            emptySpec(ZolieIcons.PersonAdd, R.string.people_requests_empty_title, R.string.people_requests_empty_body)
         ) { user ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.xs)) {
                 ZolieButton(
@@ -263,7 +263,7 @@ fun FollowRequestsScreen(container: AppContainer, onBack: () -> Unit) {
                 )
                 IconButton(onClick = { viewModel.answer(user, accept = false) }) {
                     Icon(
-                        Icons.Outlined.Close,
+                        ZolieIcons.Close,
                         contentDescription = stringResource(R.string.people_a11y_decline, user.displayName),
                         tint = ZolieTheme.colors.textSecondary
                     )

@@ -46,6 +46,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.network.dto.MediaItemDto
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -99,7 +100,7 @@ fun MediaViewer(media: List<MediaItemDto>, startIndex: Int, onDismiss: () -> Uni
             }
             Row(Modifier.statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.feed_viewer_close), tint = Color.White)
+                    Icon(ZolieIcons.Close, contentDescription = stringResource(R.string.feed_viewer_close), tint = Color.White)
                 }
                 if (media.size > 1) {
                     Text(

@@ -1,6 +1,5 @@
 package com.zolie.app
 
-import com.zolie.app.core.ui.RetryWhenOnline
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.togetherWith
@@ -36,6 +35,7 @@ import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieEmptyState
 import com.zolie.app.core.designsystem.components.ZolieErrorState
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -43,6 +43,7 @@ import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.preferences.ThemeMode
+import com.zolie.app.core.ui.RetryWhenOnline
 import com.zolie.app.core.ui.ScopedViewModelOwner
 import com.zolie.app.feature.auth.AuthNavHost
 import com.zolie.app.feature.auth.AuthRoutes
@@ -200,7 +201,7 @@ fun ZolieRoot(container: AppContainer) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         ZolieEmptyState(
-                            icon = Icons.Outlined.Block,
+                            icon = ZolieIcons.Block,
                             title = stringResource(R.string.suspended_title),
                             subtitle = if (suspendedUntil != null) {
                                 stringResource(R.string.suspended_body_until, suspendedUntil)

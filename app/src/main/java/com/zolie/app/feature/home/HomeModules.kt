@@ -1,10 +1,10 @@
 package com.zolie.app.feature.home
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
@@ -56,6 +55,7 @@ import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -182,7 +182,7 @@ private fun SuggestedPeopleModule(people: List<SuggestionItemDto>, onSeeAll: () 
     val colors = ZolieTheme.colors
     val host = LocalPeopleHost.current
     Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
-        ModuleHeader(Icons.Outlined.PersonAddAlt, stringResource(R.string.home_module_people), stringResource(R.string.home_moments_see_all), onSeeAll)
+        ModuleHeader(ZolieIcons.PersonAdd, stringResource(R.string.home_module_people), stringResource(R.string.home_moments_see_all), onSeeAll)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
             items(people, key = { it.user.id }) { item ->
                 val source = remember { MutableInteractionSource() }
@@ -259,7 +259,7 @@ private fun ClipsPreviewModule(clips: List<ReelDto>) {
     val colors = ZolieTheme.colors
     val host = LocalPeopleHost.current
     Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
-        ModuleHeader(Icons.Rounded.PlayArrow, stringResource(R.string.home_module_clips))
+        ModuleHeader(ZolieIcons.PlayArrow, stringResource(R.string.home_module_clips))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm), contentPadding = PaddingValues(end = ZolieSpacing.sm)) {
             items(clips, key = { it.id }) { clip ->
                 val source = remember { MutableInteractionSource() }

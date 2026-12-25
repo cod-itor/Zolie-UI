@@ -51,6 +51,14 @@ data class PushPayload(
     }
 
     companion object {
+        /**
+         * Whether a push becomes a phone notification. While Zolie is on screen (foreground importance, 100 or
+         * lower) the in-app banner shows it instead.
+         */
+        fun showWhileImportance(importance: Int): Boolean = importance > FOREGROUND_IMPORTANCE
+
+        private const val FOREGROUND_IMPORTANCE = 100
+
         const val TYPE_NEW_MESSAGE = "new_message"
         const val TYPE_MESSAGE_REQUEST = "message_request"
         const val TYPE_MESSAGES_SUMMARY = "zolie_messages_summary"

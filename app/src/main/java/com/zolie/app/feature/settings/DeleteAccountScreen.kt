@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,8 @@ import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieTextField
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.components.rememberZolieBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -135,15 +138,18 @@ fun DeleteAccountScreen(
         }
     }
 
+    val bar = rememberZolieBar()
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(bar.nestedScrollConnection)
             .background(colors.surfaceBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
     ) {
         ZolieTopBar(
+            scrollBehavior = bar,
             title = stringResource(R.string.delete_title),
             onBack = onBack
         )
@@ -229,7 +235,7 @@ fun DeleteAccountScreen(
                         isPassword = true,
                         enabled = !isSubmitting,
                         leadingIcon = {
-                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                            Icon(ZolieIcons.Lock, contentDescription = null, tint = colors.textTertiary)
                         },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,

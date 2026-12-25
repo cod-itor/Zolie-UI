@@ -32,12 +32,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +64,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.components.ZolieSwitch
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -166,7 +167,7 @@ fun BackgroundSwatch(
             contentAlignment = Alignment.Center
         ) {
             if (value == null) {
-                Icon(Icons.Outlined.Close, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+                Icon(ZolieIcons.Close, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -248,7 +249,7 @@ fun FeedTopBar(
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                imageVector = if (closeIcon) Icons.Outlined.Close else Icons.AutoMirrored.Rounded.ArrowBack,
+                imageVector = if (closeIcon) ZolieIcons.Close else ZolieIcons.ArrowBack,
                 contentDescription = stringResource(if (closeIcon) R.string.action_close else R.string.action_back),
                 tint = colors.iconDefault
             )
@@ -389,7 +390,7 @@ fun SwitchRow(
             Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
             if (helper != null) Text(helper, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        ZolieSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -444,7 +445,7 @@ fun ConfirmDialog(
     onDismiss: () -> Unit
 ) {
     val colors = ZolieTheme.colors
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDefault,
         title = { Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary) },

@@ -32,16 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,20 +55,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.CountBadge
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
+import com.zolie.app.core.perf.rememberLiteMode
 
 enum class MainTab(
     @param:StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME(R.string.tab_home, Icons.Filled.Home, Icons.Outlined.Home),
-    CLIPS(R.string.tab_clips, Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
-    SNEH(R.string.tab_sneh, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
-    ME(R.string.tab_me, Icons.Filled.Person, Icons.Outlined.PersonOutline)
+    HOME(R.string.tab_home, ZolieIcons.HomeFilled, ZolieIcons.Home),
+    CLIPS(R.string.tab_clips, ZolieIcons.VideoLibraryFilled, ZolieIcons.VideoLibrary),
+    SNEH(R.string.tab_sneh, ZolieIcons.FavoriteFilled, ZolieIcons.Favorite),
+    ME(R.string.tab_me, ZolieIcons.PersonFilled, ZolieIcons.Person)
 }
+
+/** The + button's size; the create menu's toggle sits on this slot. */
+val CREATE_SIZE = 64.dp
 
 /** What a bar item shows on top of its icon: a number, or just a dot. */
 data class DockBadge(val count: Long = 0, val dot: Boolean = false)
@@ -108,10 +103,12 @@ fun ZolieDock(
     modifier: Modifier = Modifier,
     badges: Map<DockItem, DockBadge> = emptyMap(),
     applyInsets: Boolean = true,
-    compact: Boolean = false
+    compact: Boolean = false,
+    showCreate: Boolean = true
 ) {
     val colors = ZolieTheme.colors
     val many = items.size >= DockRules.MAX
+    val lite = rememberLiteMode()
 
     Row(
         modifier = modifier
@@ -124,7 +121,7 @@ fun ZolieDock(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .shadow(elevation = 10.dp, shape = CircleShape, clip = false)
+                .then(if (lite) Modifier else Modifier.shadow(elevation = 10.dp, shape = CircleShape, clip = false))
                 .clip(CircleShape)
                 .background(colors.surfaceDefault)
                 .border(1.dp, colors.borderSubtle, CircleShape)
@@ -140,7 +137,10 @@ fun ZolieDock(
             }
         }
 
-        // Create FAB
+        if (!showCreate) {
+            Spacer(Modifier.size(CREATE_SIZE))
+            return@Row
+        }
         val fabInteraction = remember { MutableInteractionSource() }
         val fabPressed by fabInteraction.collectIsPressedAsState()
         val fabScale by animateFloatAsState(
@@ -150,12 +150,12 @@ fun ZolieDock(
         )
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(CREATE_SIZE)
                 .graphicsLayer {
                     scaleX = fabScale
                     scaleY = fabScale
                 }
-                .shadow(elevation = 12.dp, shape = CircleShape, clip = false)
+                .then(if (lite) Modifier else Modifier.shadow(elevation = 12.dp, shape = CircleShape, clip = false))
                 .clip(CircleShape)
                 .background(colors.brandPrimary)
                 .clickable(
@@ -166,7 +166,7 @@ fun ZolieDock(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Rounded.Add,
+                imageVector = ZolieIcons.Add,
                 contentDescription = stringResource(R.string.composer_title),
                 tint = colors.brandOnPrimary,
                 modifier = Modifier.size(28.dp)

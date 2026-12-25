@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import com.zolie.app.core.network.ApiResult
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.resolveMessage
 import com.zolie.app.core.ui.ScopedViewModelOwner
+import com.zolie.app.feature.notifications.OpenChat
 import kotlinx.coroutines.launch
 
 private sealed interface ChatEntry {
@@ -96,7 +98,8 @@ fun chatRepository(container: AppContainer, contentResolver: android.content.Con
                 is ApiResult.Failure -> result
             }
         },
-        json = container.json
+        json = container.json,
+        media = container.chatMedia
     )
 
 @Composable
@@ -176,9 +179,21 @@ private fun ChatHostContent(
         }
     }
 
+    var lastThread by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(top) {
-        inbox.openConversationId = (top as? ChatEntry.Thread)?.conversationId
-        if (top is ChatEntry.Thread) inbox.markOpened(top.conversationId)
+        val open = (top as? ChatEntry.Thread)?.conversationId
+        inbox.openConversationId = open
+        // Clear the chat being opened and the one just left. A chat opened from a banner can be cleared before
+        // the list has loaded, and the list then arrives from the server still marked unread.
+        ChatRules.rowsToClear(previous = lastThread, current = open).forEach(inbox::markOpened)
+        lastThread = open
+    }
+
+    DisposableEffect(top) {
+        val open = (top as? ChatEntry.Thread)?.conversationId
+        OpenChat.conversationId = open
+        // A chat opened from a banner may already have taken over.
+        onDispose { if (OpenChat.conversationId == open) OpenChat.conversationId = null }
     }
 
     BackHandler { pop() }

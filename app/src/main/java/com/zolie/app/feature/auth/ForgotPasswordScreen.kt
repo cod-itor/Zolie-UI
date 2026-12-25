@@ -61,6 +61,7 @@ import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieCircleBackButton
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -156,7 +157,7 @@ fun ForgotPasswordScreen(
                 ) { current ->
                     Icon(
                         imageVector = when (current) {
-                            ForgotStep.IDENTIFIER, ForgotStep.NEW_PASSWORD -> Icons.Outlined.Lock
+                            ForgotStep.IDENTIFIER, ForgotStep.NEW_PASSWORD -> ZolieIcons.Lock
                             ForgotStep.CODE -> Icons.Outlined.MarkEmailRead
                             ForgotStep.DONE -> Icons.Outlined.CheckCircle
                         },
@@ -273,7 +274,7 @@ fun ForgotPasswordScreen(
                                 isPassword = true,
                                 enabled = !isResetting,
                                 leadingIcon = {
-                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                                    Icon(ZolieIcons.Lock, contentDescription = null, tint = colors.textTertiary)
                                 },
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Password,
@@ -297,7 +298,7 @@ fun ForgotPasswordScreen(
                                 isPassword = true,
                                 enabled = !isResetting,
                                 leadingIcon = {
-                                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary)
+                                    Icon(ZolieIcons.Lock, contentDescription = null, tint = colors.textTertiary)
                                 },
                                 trailingIcon = if (confirmMatches) {
                                     {

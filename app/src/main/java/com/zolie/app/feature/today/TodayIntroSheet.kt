@@ -41,11 +41,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -81,6 +79,8 @@ import androidx.core.content.ContextCompat
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -152,7 +152,7 @@ internal fun TodayIntroSheet(
         }
     }
 
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = ::dismiss,
         sheetState = sheet,
         shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),
@@ -183,7 +183,7 @@ internal fun TodayIntroSheet(
                         Actions { ZolieButton(stringResource(R.string.action_continue), { step = IntroStep.TURN_ON }, Modifier.fillMaxWidth()) }
                     }
                     IntroStep.TURN_ON -> {
-                        BigIcon(Icons.Outlined.WbSunny)
+                        BigIcon(ZolieIcons.LightMode)
                         IntroText(R.string.today_intro_on_title, R.string.today_intro_on_body)
                         Actions {
                             ZolieButton(
@@ -199,7 +199,7 @@ internal fun TodayIntroSheet(
                         }
                     }
                     IntroStep.LOCATION -> {
-                        BigIcon(Icons.Outlined.LocationOn)
+                        BigIcon(ZolieIcons.LocationOn)
                         IntroText(R.string.today_intro_location_title, R.string.today_intro_location_body)
                         Actions {
                             ZolieButton(

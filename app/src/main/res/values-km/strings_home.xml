@@ -42,4 +42,54 @@
     <string name="home_layout_mosaic_sub">ប្រអប់ធំ និងតូច</string>
     <string name="home_layout_focus">ផ្តោត</string>
     <string name="home_layout_focus_sub">ម្តងមួយប្រកាស</string>
+    <string name="home_layout_clean">ស្អាត</string>
+    <string name="home_layout_clean_sub">រូបភាពមុនគេ ទំព័រសាមញ្ញ</string>
+    <string name="home_layout_lively">រស់រវើក</string>
+    <string name="home_layout_lively_sub">មិត្តភក្តិ ប្រតិកម្ម ឆ្លើយតបរហ័ស</string>
+    <string name="home_layout_photo">រូបថត</string>
+    <string name="home_layout_photo_sub">រូបថតធំ ពេញអេក្រង់</string>
+    <string name="home_layout_mixed">ចម្រុះ</string>
+    <string name="home_layout_mixed_sub">ប្រកាស ជាមួយឃ្លីប ថ្ងៃនេះ និងមនុស្ស</string>
+    <string name="home_stories_title">ស្តូរី</string>
+    <string name="home_style_wordmark">zolie</string>
+    <string name="home_style_clips_for_you">ឃ្លីបសម្រាប់អ្នក</string>
+    <string name="home_style_a11y_clip">ឃ្លីបដោយ %1$s ការមើល %2$s</string>
+    <string name="home_style_a11y_open_story">បើកស្តូរីរបស់ %1$s</string>
+    <string name="home_style_a11y_open_profile">បើកប្រវត្តិរូបរបស់ %1$s</string>
+    <string name="home_styles_hint_title">រៀបចំទំព័រដើមតាមចិត្តអ្នក</string>
+    <string name="home_styles_hint_body">ជ្រើសរើសរបៀបដែលទំព័រដើមរបស់អ្នកបង្ហាញ។ អ្នកអាចប្តូរបានគ្រប់ពេលនៅក្នុងការកំណត់។</string>
+    <string name="home_styles_hint_choose">ជ្រើសរើសរចនាប័ទ្ម</string>
+    <string name="home_styles_hint_not_now">ពេលក្រោយ</string>
+    <plurals name="home_style_likes">
+        <item quantity="other">ចូលចិត្ត %1$d</item>
+    </plurals>
+    <string name="home_lively_one_reacted">%1$s បានបញ្ចេញអារម្មណ៍</string>
+    <string name="home_lively_two_reacted">%1$s និង %2$s បានបញ្ចេញអារម្មណ៍</string>
+    <string name="home_lively_love">ស្រឡាញ់</string>
+    <string name="home_lively_loved">បានស្រឡាញ់</string>
+    <string name="home_lively_add_comment">សរសេរមតិ…</string>
+    <string name="home_lively_a11y_quick">បញ្ចេញមតិ %1$s</string>
+    <string name="home_style_comment_sent">បានបង្ហោះមតិ</string>
+    <string name="home_photo_loved_by_one">ស្រឡាញ់ដោយ %1$s</string>
+    <string name="home_mixed_today">កម្ពុជាថ្ងៃនេះ</string>
+    <string name="home_mixed_open">បើក</string>
+    <string name="home_mixed_weather">អាកាសធាតុ</string>
+    <string name="home_mixed_usd_khr">USD → KHR</string>
+    <string name="home_mixed_gold">មាស / ជី</string>
+    <string name="home_mixed_weekend">ចុងសប្តាហ៍នេះ នៅជិតអ្នក</string>
+    <plurals name="home_photo_loved_by_others">
+        <item quantity="other">ស្រឡាញ់ដោយ %1$s និងអ្នកផ្សេងទៀត %2$d នាក់</item>
+    </plurals>
+    <plurals name="home_lively_comments">
+        <item quantity="other">%1$d មតិ</item>
+    </plurals>
+    <plurals name="home_lively_shares">
+        <item quantity="other">%1$d ការចែករំលែក</item>
+    </plurals>
+    <plurals name="home_lively_reactions">
+        <item quantity="other">%1$d ប្រតិកម្ម</item>
+    </plurals>
+    <plurals name="home_lively_name_and_others">
+        <item quantity="other">%1$s និងអ្នកផ្សេងទៀត %2$d នាក់</item>
+    </plurals>
 </resources>

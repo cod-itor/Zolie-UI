@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -122,7 +123,7 @@ private fun PostDetailTopBar(post: PostDto?, showAuthor: Boolean, onBack: () -> 
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.people_back), tint = colors.iconDefault)
+            Icon(ZolieIcons.ArrowBack, contentDescription = stringResource(R.string.people_back), tint = colors.iconDefault)
         }
         AnimatedContent(
             targetState = showAuthor,
@@ -164,7 +165,7 @@ private fun PostDetailTopBar(post: PostDto?, showAuthor: Boolean, onBack: () -> 
         }
         if (onMenu != null) {
             IconButton(onClick = onMenu) {
-                Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
+                Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
             }
         }
     }

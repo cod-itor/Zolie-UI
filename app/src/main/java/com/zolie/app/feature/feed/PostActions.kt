@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.zolie.app.R
 import com.zolie.app.core.network.ApiResult
+import com.zolie.app.core.network.dto.CommentPreviewDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.network.dto.UpdatePostRequestDto
 import com.zolie.app.core.realtime.RealtimeEvent
@@ -188,6 +189,30 @@ class PostActions(
             onError = { show(FeedMessage.Error(it)) }
         )
     }
+
+    /** A one-tap comment such as an emoji from the quick reply bar. One at a time per post. */
+    fun quickComment(postId: String, text: String) {
+        val key = "comment:$postId"
+        if (!quickComments.add(key)) return
+        sync.scope.launch {
+            when (val result = repository.addReply(postId, text, null)) {
+                is ApiResult.Success -> {
+                    val comment = result.data
+                    update(postId) {
+                        it.copy(
+                            commentCount = it.commentCount + 1,
+                            topComment = it.topComment ?: CommentPreviewDto(comment.id, comment.author, comment.text, comment.likeCount, comment.createdAt)
+                        )
+                    }
+                    show(FeedMessage.Text(R.string.home_style_comment_sent))
+                }
+                is ApiResult.Failure -> show(FeedMessage.Error(result.error))
+            }
+            quickComments.remove(key)
+        }
+    }
+
+    private val quickComments = mutableSetOf<String>()
 
     fun changeCommentCount(postId: String, delta: Int) {
         update(postId) { it.copy(commentCount = (it.commentCount + delta).coerceAtLeast(0)) }

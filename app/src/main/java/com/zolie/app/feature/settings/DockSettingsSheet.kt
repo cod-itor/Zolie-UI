@@ -24,8 +24,6 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,6 +51,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieSwitch
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -87,7 +88,7 @@ fun DockSettingsSheet(snehEligible: Boolean, onDismiss: () -> Unit) {
         scope.launch { store.save(next) }
     }
 
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetGesturesEnabled = false,
@@ -292,11 +293,11 @@ private fun DockRow(
         Spacer(Modifier.width(ZolieSpacing.md))
         Text(stringResource(item.labelRes), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary, modifier = Modifier.weight(1f))
         if (locked) {
-            Icon(Icons.Outlined.Lock, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
+            Icon(ZolieIcons.Lock, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
             Text(lockedLabel, style = MaterialTheme.typography.labelMedium, color = colors.textTertiary)
         } else {
-            Switch(checked = inBar, onCheckedChange = { onToggle() })
+            ZolieSwitch(checked = inBar, onCheckedChange = { onToggle() })
         }
     }
 }

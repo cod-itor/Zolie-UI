@@ -22,6 +22,7 @@ import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import com.zolie.app.core.perf.LiteMode
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -75,13 +76,17 @@ class VideoCache(context: Context, private val client: OkHttpClient, private val
         File(appContext.cacheDir, "clips").takeIf { it.exists() }?.let { old -> scope.launch { SimpleCache.delete(old, database) } }
         SimpleCache(
             File(appContext.cacheDir, "videos"),
-            LeastRecentlyUsedCacheEvictor(videoCacheBytes(appContext.cacheDir.usableSpace)),
+            LeastRecentlyUsedCacheEvictor(videoCacheBytes(appContext.cacheDir.usableSpace, LiteMode.enabled)),
             database
         )
     }
 
     /** How many videos may be loaded ahead right now. */
-    val preloadLimit: Int get() = preloadLimit(dataSaver(), connectivity?.isActiveNetworkMetered ?: true)
+    val preloadLimit: Int get() = if (LiteMode.enabled) 0 else preloadLimit(dataSaver(), connectivity?.isActiveNetworkMetered ?: true)
+
+    /** How many clips may be loaded ahead in Clips. Lite mode keeps just the next one. */
+    val clipPreloadLimit: Int
+        get() = preloadLimit(dataSaver(), connectivity?.isActiveNetworkMetered ?: true).let { if (LiteMode.enabled) it.coerceAtMost(1) else it }
 
     /** A player that reads from the cache first. It starts early and then keeps a longer reserve for slow networks. */
     fun player(loadControl: LoadControl = VideoLoadControl()): ExoPlayer = ExoPlayer.Builder(appContext)

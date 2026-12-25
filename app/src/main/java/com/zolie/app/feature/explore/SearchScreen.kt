@@ -1,7 +1,5 @@
 package com.zolie.app.feature.explore
 
-import androidx.compose.ui.graphics.Brush
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -54,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -67,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -79,6 +79,7 @@ import com.zolie.app.core.network.dto.SuggestionItemDto
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
 import com.zolie.app.core.ui.UiState
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
 import com.zolie.app.feature.clips.label
 import com.zolie.app.feature.people.FollowButton
@@ -120,11 +121,11 @@ fun SearchScreen(container: AppContainer, onBack: () -> Unit, modifier: Modifier
                 value = viewModel.query,
                 onValueChange = viewModel::onQueryChange,
                 placeholder = stringResource(R.string.people_search_hint),
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.textTertiary) },
+                leadingIcon = { Icon(ZolieIcons.Search, contentDescription = null, tint = colors.textTertiary) },
                 trailingIcon = if (viewModel.query.isEmpty()) null else {
                     {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(Icons.Outlined.Close, stringResource(R.string.people_a11y_clear), tint = colors.textTertiary)
+                            Icon(ZolieIcons.Close, stringResource(R.string.people_a11y_clear), tint = colors.textTertiary)
                         }
                     }
                 },
@@ -158,7 +159,7 @@ private fun ExploreGrid(viewModel: SearchViewModel, container: AppContainer) {
             SuggestedPeopleViewModel(container.peopleRepository(), host.follows, limit = 12)
         }
     }
-    val empty = emptySpec(Icons.Outlined.Explore, R.string.people_explore_empty_title, R.string.people_explore_empty_body)
+    val empty = emptySpec(ZolieIcons.Explore, R.string.people_explore_empty_title, R.string.people_explore_empty_body)
 
     ZoliePullRefresh(isRefreshing = viewModel.explore.isRefreshing, failed = viewModel.explore.refreshFailed, onRefresh = viewModel::refreshExplore) {
         LazyVerticalGrid(
@@ -203,7 +204,7 @@ private fun Recents(viewModel: SearchViewModel) {
                 )
                 IconButton(onClick = { viewModel.removeRecent(text) }) {
                     Icon(
-                        Icons.Outlined.Close, stringResource(R.string.people_a11y_remove_recent, text),
+                        ZolieIcons.Close, stringResource(R.string.people_a11y_remove_recent, text),
                         tint = colors.textTertiary, modifier = Modifier.size(18.dp)
                     )
                 }
@@ -309,7 +310,7 @@ private fun ResultsPane(viewModel: SearchViewModel) {
             modifier = Modifier.padding(horizontal = ZolieSpacing.lg).padding(bottom = ZolieSpacing.sm)
         )
         val none = EmptySpec(
-            Icons.Outlined.Search,
+            ZolieIcons.Search,
             title = stringResource(R.string.people_search_empty_title),
             subtitle = stringResource(R.string.people_search_empty_body, viewModel.query.trim())
         )
@@ -376,7 +377,7 @@ private fun TagRow(tag: HashtagDto, onClick: () -> Unit) = IconRow(
 )
 
 @Composable
-private fun PlaceRow(place: PlaceDto, onClick: (() -> Unit)?) = IconRow(Icons.Outlined.LocationOn, place.label(), null, onClick)
+private fun PlaceRow(place: PlaceDto, onClick: (() -> Unit)?) = IconRow(ZolieIcons.LocationOn, place.label(), null, onClick)
 
 @Composable
 private fun IconRow(icon: ImageVector, title: String, subtitle: String?, onClick: (() -> Unit)?) {

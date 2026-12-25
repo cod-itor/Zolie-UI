@@ -40,7 +40,8 @@ class ChatRepository(
     private val exploreApi: ExploreApi,
     private val profilesApi: ProfilesApi,
     private val uploader: ChatImageUploader,
-    private val json: Json
+    private val json: Json,
+    val media: ChatMediaServices
 ) {
     suspend fun conversations(folder: String?, query: String? = null, cursor: String? = null): ApiResult<CursorPageDto<ConversationDto>> =
         safeApiCall(json) { chatApi.listConversations(folder = folder, query = query?.takeIf { it.isNotBlank() }, cursor = cursor, limit = PAGE_SIZE) }
@@ -65,7 +66,7 @@ class ChatRepository(
     suspend fun messages(conversationId: String, cursor: String?): ApiResult<CursorPageDto<MessageDto>> =
         safeApiCall(json) { chatApi.listMessages(conversationId, cursor = cursor, limit = PAGE_SIZE) }
 
-    suspend fun media(conversationId: String, cursor: String?): ApiResult<CursorPageDto<MessageDto>> =
+    suspend fun sharedMedia(conversationId: String, cursor: String?): ApiResult<CursorPageDto<MessageDto>> =
         safeApiCall(json) { chatApi.listConversationMedia(conversationId, cursor = cursor, limit = PAGE_SIZE) }
 
     suspend fun sendText(conversationId: String, clientId: String, text: String, replyTo: String?): ApiResult<MessageDto> =
@@ -76,28 +77,30 @@ class ChatRepository(
             )
         }
 
-    suspend fun sendImage(
-        conversationId: String,
-        clientId: String,
-        uri: String,
-        caption: String?,
-        replyTo: String?
-    ): ApiResult<MessageDto> {
-        val mediaId = when (val upload = uploader.upload(uri)) {
-            is ApiResult.Success -> upload.data
-            is ApiResult.Failure -> return upload
+    /** Uploads the photo, voice note or video of [message], then sends it. */
+    suspend fun deliverMedia(message: ChatMessage, progress: DeliveryProgress): ApiResult<MessageDto> {
+        val dto = message.dto
+        val uploaded = message.uploadedMediaId?.let { ApiResult.Success(it) } ?: media.uploader.upload(message, progress::uploading)
+        val mediaId = when (uploaded) {
+            is ApiResult.Success -> uploaded.data
+            is ApiResult.Failure -> return ApiResult.Failure(ChatMediaRules.explain(dto.type, uploaded.error))
         }
-        return safeApiCall(json) {
+        progress.uploaded(mediaId)
+        val sent = safeApiCall(json) {
             chatApi.sendMessage(
-                conversationId,
+                dto.conversationId,
                 SendMessageRequestDto(
-                    clientMessageId = clientId,
-                    type = MessageTypeValues.IMAGE,
-                    text = caption?.takeIf { it.isNotBlank() },
+                    clientMessageId = dto.clientMessageId.orEmpty(),
+                    type = dto.type,
+                    text = dto.text?.takeIf { it.isNotBlank() },
                     mediaId = mediaId,
-                    replyToMessageId = replyTo
+                    replyToMessageId = dto.replyTo?.id
                 )
             )
+        }
+        return when (sent) {
+            is ApiResult.Success -> sent.also { media.voiceNotes.saveWaveform(it.data.id, message.local?.waveform.orEmpty()) }
+            is ApiResult.Failure -> ApiResult.Failure(ChatMediaRules.explain(dto.type, sent.error))
         }
     }
 

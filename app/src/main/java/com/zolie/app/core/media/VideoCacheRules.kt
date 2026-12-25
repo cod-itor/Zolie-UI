@@ -28,8 +28,12 @@ fun versionQuery(url: String): String? = url.substringBefore('#').substringAfter
     .joinToString("&")
     .ifEmpty { null }
 
-/** Room for the video cache: less on a phone that is nearly full. */
-fun videoCacheBytes(freeBytes: Long): Long = if (freeBytes < LOW_STORAGE_BYTES) 150 * MB else 400 * MB
+/** Room for the video cache: less on a phone that is nearly full, and less again in Lite mode. */
+fun videoCacheBytes(freeBytes: Long, lite: Boolean = false): Long = when {
+    lite -> 100 * MB
+    freeBytes < LOW_STORAGE_BYTES -> 150 * MB
+    else -> 400 * MB
+}
 
 /** How many videos may be loaded ahead: none with Data saver, one on mobile data, otherwise two. */
 fun preloadLimit(dataSaver: Boolean, metered: Boolean): Int = when {

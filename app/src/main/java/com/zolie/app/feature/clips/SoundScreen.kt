@@ -36,6 +36,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -85,7 +86,7 @@ fun SoundScreen(id: String, container: AppContainer, onBack: () -> Unit) {
     val colors = ZolieTheme.colors
     val viewModel = viewModel { SoundViewModel(id, container.clipsRepository()) }
     PagerErrorEffect(viewModel.clips)
-    val empty = emptySpec(Icons.Outlined.VideoLibrary, R.string.people_sound_empty_title, R.string.people_sound_empty_body)
+    val empty = emptySpec(ZolieIcons.VideoLibrary, R.string.people_sound_empty_title, R.string.people_sound_empty_body)
 
     PeopleScaffold(title = stringResource(R.string.people_sound_title), onBack = onBack) {
         ZolieStateContent(viewModel.sound, onRetry = viewModel::load, loading = { UserRowsSkeleton() }) { sound ->

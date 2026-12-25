@@ -118,4 +118,5 @@
     <string name="today_intro_ready_title">រួចរាល់ហើយ</string>
     <string name="today_intro_ready_body">អូសទៅស្ដាំនៅទំព័រដើមពេលណាក៏បាន ✨</string>
     <string name="today_rate_of">អត្រាថ្ងៃទី %1$s</string>
+    <string name="today_open_sub">អូសទៅស្តាំនៅទំព័រដើម ក៏បើកវាបានដែរ</string>
 </resources>

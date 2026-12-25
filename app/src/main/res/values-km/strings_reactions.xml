@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reaction_a11y_react">បញ្ចេញប្រតិកម្ម</string>
+    <string name="reaction_tray">ប្រតិកម្ម</string>
+    <string name="reaction_thanks">អរគុណ</string>
+    <string name="reaction_love">ស្រឡាញ់</string>
+    <string name="reaction_haha">ហាហា</string>
+    <string name="reaction_fire">ឡូយ</string>
+    <string name="reaction_bravo">អបអរ</string>
+    <string name="reaction_adore">ចូលចិត្តណាស់</string>
+    <string name="reaction_wow">អូហូ</string>
+</resources>

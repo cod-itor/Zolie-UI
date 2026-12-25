@@ -22,12 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -104,7 +104,7 @@ fun NewCollectionRow(onClick: () -> Unit) {
             .padding(horizontal = ZolieSpacing.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.padding(12.dp))
+        Icon(ZolieIcons.Add, contentDescription = null, tint = colors.brandPrimary, modifier = Modifier.padding(12.dp))
         Spacer(Modifier.width(ZolieSpacing.md))
         Text(stringResource(R.string.people_new_collection), style = MaterialTheme.typography.titleSmall, color = colors.brandPrimary)
     }
@@ -114,7 +114,7 @@ fun NewCollectionRow(onClick: () -> Unit) {
 fun CollectionNameDialog(title: String, initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = ZolieTheme.colors
     var name by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDefault,
         title = { Text(title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary) },
@@ -276,13 +276,13 @@ fun CollectionScreen(id: String, name: String, container: AppContainer, onBack: 
         onBack = onBack,
         actions = {
             IconButton(onClick = { menu = true }) {
-                Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.people_more_options), tint = ZolieTheme.colors.iconDefault)
+                Icon(ZolieIcons.MoreHoriz, stringResource(R.string.people_more_options), tint = ZolieTheme.colors.iconDefault)
             }
         }
     ) {
         val gridState = rememberLazyGridState()
         LoadMoreEffect(gridState, viewModel.items)
-        val empty = emptySpec(Icons.Outlined.BookmarkBorder, R.string.people_collection_empty_title, R.string.people_collection_empty_body)
+        val empty = emptySpec(ZolieIcons.Bookmark, R.string.people_collection_empty_title, R.string.people_collection_empty_body)
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             state = gridState,
@@ -300,7 +300,7 @@ fun CollectionScreen(id: String, name: String, container: AppContainer, onBack: 
 
     if (menu) {
         PeopleSheet(onDismiss = { menu = false }) {
-            SheetAction(Icons.Outlined.Edit, stringResource(R.string.people_rename)) {
+            SheetAction(ZolieIcons.Edit, stringResource(R.string.people_rename)) {
                 menu = false
                 renaming = true
             }

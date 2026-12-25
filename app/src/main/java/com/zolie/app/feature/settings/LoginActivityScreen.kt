@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,9 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -122,7 +123,7 @@ fun LoginActivityScreen(container: AppContainer, onBack: () -> Unit, onLogOutToL
         )
     }
     if (viewModel.loggedOutEverywhere) {
-        AlertDialog(
+        ZolieAlertDialog(
             onDismissRequest = onLogOutToLogin,
             containerColor = ZolieTheme.colors.surfaceDefault,
             title = { Text(stringResource(R.string.people_logged_out_title), color = ZolieTheme.colors.textPrimary) },
@@ -138,7 +139,7 @@ private fun LoginRow(login: LoginEventDto, reporting: Boolean, onNotMe: () -> Un
     Row(Modifier.fillMaxWidth().padding(ZolieSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             when (login.platform) {
-                LoginPlatformValues.ANDROID -> Icons.Outlined.PhoneAndroid
+                LoginPlatformValues.ANDROID -> ZolieIcons.PhoneAndroid
                 LoginPlatformValues.IOS -> Icons.Outlined.PhoneIphone
                 LoginPlatformValues.WEB -> Icons.Outlined.Computer
                 else -> Icons.Outlined.Shield

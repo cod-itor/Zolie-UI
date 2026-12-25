@@ -70,10 +70,12 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.StickerTypeValues
 import com.zolie.app.core.network.dto.StoryAudienceValues
+import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.feature.feed.BackgroundSwatch
 import com.zolie.app.feature.feed.ConfirmDialog
 import com.zolie.app.feature.feed.ErrorNote
@@ -104,6 +106,7 @@ private val STICKER_LABELS = listOf(
 
 @Composable
 fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
+    HoldInAppBanners()
     val colors = ZolieTheme.colors
     val context = LocalContext.current
     val container = env.container
@@ -162,7 +165,7 @@ fun CreateStoryScreen(env: FeedEnv, onClose: () -> Unit) {
                     label = stringResource(if (vm.photo == null) R.string.video_photo_or_video else R.string.video_change_media),
                     selected = false,
                     onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                    icon = Icons.Outlined.Image,
+                    icon = ZolieIcons.Image,
                     enabled = !vm.isPosting
                 )
                 if (vm.photo == null) {
@@ -357,7 +360,7 @@ private fun StickerEditor(
                                     options = draft.options.filterIndexed { i, _ -> i != index },
                                     correctOption = if (correct == index) 0 else if (correct > index) correct - 1 else correct
                                 )
-                            }) { Icon(Icons.Outlined.Close, stringResource(R.string.feed_remove_option), tint = colors.iconInactive) }
+                            }) { Icon(ZolieIcons.Close, stringResource(R.string.feed_remove_option), tint = colors.iconInactive) }
                         }
                     }
                 }

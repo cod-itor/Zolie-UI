@@ -1,16 +1,5 @@
 package com.zolie.app.feature.main
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import com.zolie.app.core.ui.rememberAnimationsOff
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -20,13 +9,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -36,11 +35,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,10 +51,16 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,6 +80,7 @@ import com.zolie.app.core.preferences.ThemeMode
 import com.zolie.app.core.push.PushDestination
 import com.zolie.app.core.push.toRoute
 import com.zolie.app.core.ui.ScopedViewModelOwner
+import com.zolie.app.core.ui.rememberAnimationsOff
 import com.zolie.app.feature.auth.AuthRoutes
 import com.zolie.app.feature.auth.EmailVerificationScreen
 import com.zolie.app.feature.auth.GuestPromptSheet
@@ -97,8 +103,11 @@ import com.zolie.app.feature.home.HomeScreen
 import com.zolie.app.feature.insights.InsightsScreen
 import com.zolie.app.feature.media.PublishKind
 import com.zolie.app.feature.media.UploadBanner
+import com.zolie.app.feature.notifications.BannerScreen
+import com.zolie.app.feature.notifications.InAppNotificationsHost
 import com.zolie.app.feature.notifications.NotificationBadge
 import com.zolie.app.feature.notifications.NotificationsScreen
+import com.zolie.app.feature.notifications.OpenChat
 import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleNavHost
 import com.zolie.app.feature.people.ProvidePeopleHost
@@ -183,17 +192,23 @@ private fun MainShellContent(
     var initialChatRequests by rememberSaveable { mutableStateOf(false) }
     var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
     var reselected by remember { mutableStateOf<Map<MainTab, Int>>(emptyMap()) }
-    val density = LocalDensity.current
-    val dockAutoHide = remember(density) { DockAutoHide(with(density) { DOCK_HIDE_THRESHOLD.toPx() }) }
     val animationsOff = rememberAnimationsOff()
     val imeVisible = WindowInsets.isImeVisible
     val dockProgress = remember { Animatable(0f) }
-    LaunchedEffect(selectedTab) { dockAutoHide.enabled = selectedTab != MainTab.CLIPS }
+    var todayShown by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val headerAutoHide = remember(density) { DockAutoHide(with(density) { HEADER_HIDE_THRESHOLD.toPx() }) }
+    LaunchedEffect(selectedTab) { headerAutoHide.enabled = selectedTab == MainTab.HOME }
     val appContext = LocalContext.current.applicationContext
     val clipsViewStore = remember(appContext) { ClipsViewStore(appContext) }
     val dockStore = remember(appContext) { DockStore(appContext) }
     val savedDock by dockStore.saved.collectAsState(initial = null)
     val dockItems = DockRules.effective(savedDock, snehEligible = me?.dating?.eligible ?: true)
+    val swipeTabsOn by dockStore.swipeTabs.collectAsState(initial = true)
+    val swipePages = TabSwipeRules.pages(dockItems)
+    val swipeOffset = remember { Animatable(0f) }
+    var swipeDirection by remember { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
     var clipsImmersive by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
         clipsImmersive = selectedTab == MainTab.CLIPS && clipsViewStore.current()
@@ -203,13 +218,16 @@ private fun MainShellContent(
         immersive = clipsImmersive,
         covered = peopleHost.isCoveringShell()
     )
-    val dockShouldHide = (dockAutoHide.hidden || clipsHideDock) && !imeVisible
+    val todayCoversDock = todayShown && selectedTab == MainTab.HOME && overlay == MainOverlay.NONE
+    val dockShouldHide = (clipsHideDock || todayCoversDock) && !imeVisible
     LaunchedEffect(dockShouldHide, animationsOff) {
         val target = if (dockShouldHide) 1f else 0f
         if (animationsOff) dockProgress.snapTo(target)
         else dockProgress.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
     }
     var postsRefreshKey by rememberSaveable { mutableIntStateOf(0) }
+    var createMenuOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(dockShouldHide, overlay) { if (dockShouldHide || overlay != MainOverlay.NONE) createMenuOpen = false }
 
     val deleteScheduledMsg = stringResource(R.string.delete_scheduled_toast)
     val emailVerifiedMsg = stringResource(R.string.verify_email_done)
@@ -354,6 +372,7 @@ private fun MainShellContent(
         peopleHost.openChatAction = { profile -> openChat(userId = profile.id) }
         peopleHost.openPlaceAction = { place -> feedEnv.open(FeedRoute.Place(place.id)) }
         peopleHost.openPostAction = { id -> feedEnv.open(FeedRoute.Post(id)) }
+        peopleHost.openHomeAction = { openTab(MainTab.HOME) }
         peopleHost.highlightsContent = { userId, isMe ->
             HighlightsRow(
                 container = container,
@@ -455,7 +474,7 @@ private fun MainShellContent(
             label = "mainOverlayTransition"
         ) { currentOverlay ->
             if (currentOverlay == MainOverlay.NONE) {
-                Box(modifier = Modifier.fillMaxSize().nestedScroll(dockAutoHide)) {
+                Box(modifier = Modifier.fillMaxSize().nestedScroll(headerAutoHide)) {
                     // 4-Tab Root Shell
                     Column(Modifier.fillMaxSize()) {
                         AnimatedVisibility(visible = shownUploads.isNotEmpty()) {
@@ -468,11 +487,40 @@ private fun MainShellContent(
                         }
                         AnimatedContent(
                             targetState = selectedTab,
-                            transitionSpec = { ZolieMotion.tabEnter() togetherWith ZolieMotion.tabExit() },
+                            transitionSpec = {
+                                val direction = swipeDirection
+                                if (direction != 0 && !animationsOff) {
+                                    (slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { it * direction } + fadeIn()) togetherWith
+                                        (slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -it * direction / 3 } + fadeOut())
+                                } else {
+                                    ZolieMotion.tabEnter() togetherWith ZolieMotion.tabExit()
+                                }
+                            },
                             label = "mainTabTransition",
-                            modifier = Modifier.weight(1f).then(
-                                if (shownUploads.isEmpty()) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)
-                            )
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(if (shownUploads.isEmpty()) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars))
+                                .tabSwipe(
+                                    enabled = swipeTabsOn && !clipsImmersive,
+                                    pages = swipePages,
+                                    current = selectedTab,
+                                    onDrag = { drag -> if (!animationsOff) scope.launch { swipeOffset.snapTo(drag) } },
+                                    onSettle = { target, _ ->
+                                        if (target != null) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            swipeDirection = if (swipePages.indexOf(target) > swipePages.indexOf(selectedTab)) 1 else -1
+                                            scope.launch { swipeOffset.snapTo(0f) }
+                                            headerAutoHide.show()
+                                            selectedTab = target
+                                        } else {
+                                            scope.launch { swipeOffset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) }
+                                        }
+                                    }
+                                )
+                                .graphicsLayer {
+                                    translationX = swipeOffset.value
+                                    alpha = 1f - (kotlin.math.abs(swipeOffset.value) / size.width.coerceAtLeast(1f)) * 0.35f
+                                }
                         ) { tab ->
                             tabStateHolder.SaveableStateProvider(tab.name) {
                                 when (tab) {
@@ -483,7 +531,8 @@ private fun MainShellContent(
                                             signedIn = me != null,
                                             homeTaps = reselected[MainTab.HOME] ?: 0,
                                             covered = peopleHost.isCoveringShell() || feedNavigator.current != null,
-                                            onOpened = dockAutoHide::show,
+                                            onOpened = headerAutoHide::show,
+                                            onPanelShownChange = { todayShown = it },
                                             onShowMessage = ::showMessage
                                         ) { homeTaps ->
                                         HomeScreen(
@@ -502,6 +551,7 @@ private fun MainShellContent(
                                             showSearchIcon = DockRules.headerShows(DockItem.EXPLORE, dockItems),
                                             showMessagesIcon = DockRules.headerShows(DockItem.MESSAGES, dockItems),
                                             showActivityIcon = DockRules.headerShows(DockItem.NOTIFICATIONS, dockItems),
+                                            chromeHidden = headerAutoHide.hidden && !imeVisible,
                                             greetingAllowed = feedNavigator.current == null && !peopleHost.isCoveringShell()
                                         )
                                         }
@@ -571,11 +621,12 @@ private fun MainShellContent(
                                 DockItem.NOTIFICATIONS to DockBadge(dot = notificationUnread > 0)
                             ),
                             onSelect = { item ->
+                                swipeDirection = 0
                                 val tab = item.tab
                                 when {
                                     tab != null -> {
                                         if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
-                                        dockAutoHide.show()
+                                        headerAutoHide.show()
                                         selectedTab = tab
                                     }
                                     item == DockItem.EXPLORE -> overlay = MainOverlay.SEARCH
@@ -587,9 +638,23 @@ private fun MainShellContent(
                             },
                             onCreateClick = {
                                 if (me == null) showGuestPrompt = true else overlay = MainOverlay.CREATE_POST
-                            }
+                            },
+                            showCreate = false
                         )
                     }
+                    CreateMenu(
+                        expanded = createMenuOpen,
+                        onExpandedChange = { open -> if (open && me == null) showGuestPrompt = true else createMenuOpen = open },
+                        hiddenFraction = { dockProgress.value },
+                        onAction = { action ->
+                            when (action) {
+                                CreateAction.POST -> overlay = MainOverlay.CREATE_POST
+                                CreateAction.STORY -> feedEnv.open(FeedRoute.CreateStory)
+                                CreateAction.CLIP -> peopleHost.openClipUpload()
+                                CreateAction.EVENT -> feedEnv.open(FeedRoute.EventForm())
+                            }
+                        }
+                    )
                 }
             } else {
                 // Full-Screen Overlays (no Dock)
@@ -672,7 +737,8 @@ private fun MainShellContent(
                                         onShowMessage = ::showMessage,
                                         onOpenSneh = { openTab(MainTab.SNEH) },
                                         onOpenInsights = { overlay = MainOverlay.INSIGHTS },
-                                        onOpenHelp = { overlay = MainOverlay.HELP }
+                                        onOpenHelp = { overlay = MainOverlay.HELP },
+                                        onEditProfile = { overlay = MainOverlay.EDIT_PROFILE }
                                     )
                                 }
                             }
@@ -820,6 +886,31 @@ private fun MainShellContent(
             if (peopleOnTop) peopleHost.back() else feedNavigator.back()
         }
         // END PEOPLE ROUTES + FEED ROUTES
+
+        // IN-APP BANNERS: above every screen of the shell
+        if (me != null) {
+            val uncovered = !peopleCovering && feedNavigator.current == null
+            val introBlocking by TodayIntroGate.blocking.collectAsState()
+            InAppNotificationsHost(
+                container = container,
+                myId = me.id,
+                screen = BannerScreen(
+                    openConversationId = OpenChat.conversationId.takeIf { uncovered && activeOverlay == MainOverlay.MESSAGES },
+                    notificationsOpen = uncovered && activeOverlay == MainOverlay.ACTIVITY
+                ),
+                // The gate also stays closed until Home has asked, so it only counts while Home is what you see.
+                blocked = introBlocking && uncovered && activeOverlay == MainOverlay.NONE && selectedTab == MainTab.HOME,
+                onOpenRoute = { route ->
+                    if (route == ZolieRoute.Notifications) {
+                        feedNavigator.clear()
+                        peopleHost.closeAll()
+                    }
+                    openRoute(route)
+                },
+                modifier = Modifier.align(Alignment.TopCenter).zIndex(3f)
+            )
+        }
+        // END IN-APP BANNERS
     }
 
     if (showGuestPrompt) {
@@ -837,5 +928,5 @@ private fun MainShellContent(
     }
 }
 
-private val DOCK_HIDE_THRESHOLD = 8.dp
 private val DOCK_HIDE_EXTRA = 24.dp
+private val HEADER_HIDE_THRESHOLD = 8.dp

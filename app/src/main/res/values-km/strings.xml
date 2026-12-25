@@ -464,4 +464,18 @@
     <string name="sign_in_methods_disconnect_body">អ្នកនឹងមិនអាចចូលតាមវិធីនេះបានទេ រហូតដល់អ្នកភ្ជាប់វាម្តងទៀត។</string>
     <string name="sign_in_methods_set_password">កំណត់ពាក្យសម្ងាត់</string>
     <string name="sign_in_methods_new_password">ពាក្យសម្ងាត់ថ្មី (៨ តួអក្សរឡើងទៅ)</string>
+    <string name="settings_search_hint">ស្វែងរកការកំណត់</string>
+    <string name="create_menu_post">ប្រកាស</string>
+    <string name="create_menu_story">រឿង</string>
+    <string name="create_menu_clip">ឃ្លីប</string>
+    <string name="create_menu_event">ព្រឹត្តិការណ៍</string>
+    <string name="create_menu_open">បង្កើត</string>
+    <string name="create_menu_close">បិទម៉ឺនុយបង្កើត</string>
+    <string name="create_menu_state_open">ម៉ឺនុយបើក</string>
+    <string name="create_menu_state_closed">ម៉ឺនុយបិទ</string>
+    <string name="composer_preview">មើលជាមុន</string>
+    <string name="settings_swipe_tabs">អូសដើម្បីប្តូរផ្ទាំង</string>
+    <string name="settings_swipe_tabs_sub">អូសទៅឆ្វេង ឬស្តាំ ដើម្បីប្តូររវាងផ្ទាំងក្នុងរបាររបស់អ្នក</string>
+    <string name="settings_licences">អាជ្ញាប័ណ្ណកូដបើកចំហ</string>
+    <string name="settings_licences_symbols">រូបតំណាង © Google LLC ប្រើក្រោមអាជ្ញាប័ណ្ណ Apache 2.0 (apache.org/licenses/LICENSE-2.0)។</string>
 </resources>

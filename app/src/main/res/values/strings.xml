@@ -466,4 +466,18 @@
     <string name="sign_in_methods_disconnect_body">You won\'t be able to log in this way until you connect it again.</string>
     <string name="sign_in_methods_set_password">Set a password</string>
     <string name="sign_in_methods_new_password">New password (8+ characters)</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="create_menu_post">Post</string>
+    <string name="create_menu_story">Story</string>
+    <string name="create_menu_clip">Clip</string>
+    <string name="create_menu_event">Event</string>
+    <string name="create_menu_open">Create</string>
+    <string name="create_menu_close">Close create menu</string>
+    <string name="create_menu_state_open">Menu open</string>
+    <string name="create_menu_state_closed">Menu closed</string>
+    <string name="composer_preview">Preview</string>
+    <string name="settings_swipe_tabs">Swipe between tabs</string>
+    <string name="settings_swipe_tabs_sub">Swipe left or right to move between the tabs in your bar</string>
+    <string name="settings_licences">Open-source licences</string>
+    <string name="settings_licences_symbols">Icons © Google LLC, used under the Apache License 2.0 (apache.org/licenses/LICENSE-2.0).</string>
 </resources>

@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,8 @@ import com.zolie.app.core.auth.GoogleSignInHelper
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.DeletionPendingCard
 import com.zolie.app.core.designsystem.components.ZolieTopBar
+import com.zolie.app.core.designsystem.components.rememberZolieBar
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.ApiResult
@@ -107,14 +110,17 @@ fun AccountScreen(
 
     val screenBg = if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint
 
+    val bar = rememberZolieBar()
     Column(
         modifier = modifier
             .fillMaxSize()
+            .nestedScroll(bar.nestedScrollConnection)
             .background(screenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         ZolieTopBar(
+            scrollBehavior = bar,
             title = stringResource(R.string.settings_account_title),
             containerColor = screenBg,
             onBack = onBack,
@@ -234,7 +240,7 @@ fun AccountScreen(
                 SettingsDivider()
 
                 SettingsNavRow(
-                    icon = Icons.Outlined.PhoneAndroid,
+                    icon = ZolieIcons.PhoneAndroid,
                     title = stringResource(R.string.account_phone),
                     subtitle = account.phoneNumber ?: stringResource(R.string.account_not_added),
                     showChevron = false
@@ -243,7 +249,7 @@ fun AccountScreen(
                 SettingsDivider()
 
                 SettingsNavRow(
-                    icon = Icons.Outlined.Lock,
+                    icon = ZolieIcons.Lock,
                     title = stringResource(R.string.account_password),
                     subtitle = stringResource(
                         if (account.hasPasswordProvider) R.string.account_password_change
@@ -256,7 +262,7 @@ fun AccountScreen(
                 SettingsDivider()
 
                 SettingsNavRow(
-                    icon = Icons.Outlined.CalendarMonth,
+                    icon = ZolieIcons.CalendarMonth,
                     title = stringResource(R.string.account_age_group),
                     subtitle = stringResource(
                         if (me.dating.eligible) R.string.account_age_adult else R.string.account_age_teen

@@ -21,11 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,11 +52,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieSwitch
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
 import com.zolie.app.core.ui.rememberAnimationsOff
+import com.zolie.app.feature.people.LocalPeopleHost
 import com.zolie.app.feature.people.PeopleScaffold
 import com.zolie.app.feature.people.isKhmerLocale
 import com.zolie.app.feature.settings.SettingsCardGroup
@@ -75,6 +76,7 @@ fun TodaySettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val khmer = isKhmerLocale()
     val colors = ZolieTheme.colors
     var showProvinces by rememberSaveable { mutableStateOf(false) }
+    val peopleHost = LocalPeopleHost.current
     PeopleScaffold(
         title = stringResource(R.string.today_title),
         onBack = onBack,
@@ -89,9 +91,23 @@ fun TodaySettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 .padding(bottom = ZolieSpacing.xxl)
         ) {
             Spacer(Modifier.height(ZolieSpacing.sm))
+            if (settings.enabled) {
+                SettingsCardGroup {
+                    SettingsNavRow(
+                        icon = ZolieIcons.LightMode,
+                        title = stringResource(R.string.today_open),
+                        subtitle = stringResource(R.string.today_open_sub),
+                        onClick = {
+                            TodayOpenRequests.request()
+                            peopleHost.openHomeAction?.invoke()
+                        }
+                    )
+                }
+                Spacer(Modifier.height(ZolieSpacing.md))
+            }
             SettingsCardGroup {
                 SettingsToggleRow(
-                    icon = Icons.Outlined.WbSunny,
+                    icon = ZolieIcons.LightMode,
                     title = stringResource(R.string.today_settings_enable),
                     subtitle = stringResource(R.string.today_settings_enable_sub),
                     checked = settings.enabled,
@@ -103,7 +119,7 @@ fun TodaySettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 SettingsCardGroup {
                     val name = vm.provinces.firstOrNull { it.code == settings.provinceCode }?.name(khmer)
                     SettingsNavRow(
-                        icon = Icons.Outlined.LocationOn,
+                        icon = ZolieIcons.LocationOn,
                         title = stringResource(R.string.today_settings_province),
                         subtitle = stringResource(
                             if (settings.autoProvince) R.string.today_settings_province_auto else R.string.today_settings_province_picked
@@ -241,10 +257,9 @@ private fun CardOrderRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        Switch(
+        ZolieSwitch(
             checked = visible,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(checkedTrackColor = colors.brandPrimary, checkedThumbColor = colors.brandOnPrimary)
+            onCheckedChange = null
         )
         Box(handle.size(56.dp), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.DragHandle, contentDescription = null, tint = colors.textTertiary)

@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.SearchOff
@@ -64,6 +63,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
@@ -305,7 +305,7 @@ private fun SnehDecisionBar(
         horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)
     ) {
         DecisionButton(
-            icon = Icons.Outlined.Close,
+            icon = ZolieIcons.Close,
             label = stringResource(R.string.sneh_deck_pass),
             container = colors.surfaceDefault,
             content = colors.textPrimary,
@@ -323,7 +323,7 @@ private fun SnehDecisionBar(
             onClick = onIntro
         )
         DecisionButton(
-            icon = Icons.Filled.Favorite,
+            icon = ZolieIcons.FavoriteFilled,
             label = stringResource(R.string.sneh_deck_like),
             container = colors.brandAccent,
             content = Color.White,

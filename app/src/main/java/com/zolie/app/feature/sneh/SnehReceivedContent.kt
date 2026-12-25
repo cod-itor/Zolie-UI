@@ -1,6 +1,5 @@
 package com.zolie.app.feature.sneh
 
-import com.zolie.app.core.ui.ZoliePullRefresh
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,12 +42,14 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.dto.ReceivedLikeDto
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.EmptySpec
+import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.ZolieStateContent
 import com.zolie.app.feature.home.RelativeTimeFormatter
 
@@ -96,7 +96,7 @@ internal fun SnehReceivedContent(
             ReceivedTab.LIKES -> ReceivedList(
                 pager = viewModel.likes,
                 empty = EmptySpec(
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = ZolieIcons.Favorite,
                     title = stringResource(R.string.sneh_received_likes_empty_title),
                     subtitle = stringResource(R.string.sneh_received_likes_empty_body),
                     actionLabel = stringResource(R.string.sneh_deck_check_again),

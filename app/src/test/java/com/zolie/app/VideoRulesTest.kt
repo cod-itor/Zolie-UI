@@ -173,4 +173,21 @@ class VideoRulesTest {
         assertEquals(ClipState.FAILED, tile("failed").clipState)
         assertNull(tile("failed").views)
     }
+
+    @Test
+    fun aChatVideoMayBeExactlyThreeMinutesAndOneHundredMegabytes() {
+        val chat = listOf(VideoPurpose.CHAT)
+        assertProblem(null, sizeBytes = MAX_BYTES, durationMs = 180_000, purposes = chat)
+        assertProblem(VideoProblem.TOO_LARGE, sizeBytes = MAX_BYTES + 1, purposes = chat)
+        assertProblem(VideoProblem.CHAT_TOO_LONG, durationMs = 180_001, purposes = chat)
+        assertProblem(null, durationMs = 500, purposes = chat)
+    }
+
+    @Test
+    fun aChatVideoInHdrOrAnotherFormatIsRefused() {
+        val chat = listOf(VideoPurpose.CHAT)
+        assertProblem(VideoProblem.CHAT_HDR, isHdr = true, purposes = chat)
+        assertProblem(VideoProblem.FORMAT, mimeType = "video/quicktime", purposes = chat)
+        assertEquals("chat", VideoPurpose.CHAT.value)
+    }
 }

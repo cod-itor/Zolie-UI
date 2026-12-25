@@ -3,6 +3,7 @@ package com.zolie.app.feature.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,19 +19,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,12 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.components.ZolieAlertDialog
+import com.zolie.app.core.designsystem.components.ZolieModalBottomSheet
+import com.zolie.app.core.designsystem.components.ZolieSwitch
 import com.zolie.app.core.designsystem.theme.InterFontFamily
 import com.zolie.app.core.designsystem.theme.KantumruyProFontFamily
 import com.zolie.app.core.designsystem.theme.ZolieRadius
@@ -52,42 +56,78 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.ThemeMode
 
+/** The text typed in the settings search; rows that don't match hide themselves. */
+val LocalSettingsQuery = compositionLocalOf { "" }
+
+fun settingsMatches(query: String, vararg texts: String?): Boolean =
+    query.isBlank() || texts.any { !it.isNullOrBlank() && it.contains(query.trim(), ignoreCase = true) }
+
+/** The colour of the icon squares in one settings group. */
+val LocalSettingsTint = compositionLocalOf<Color?> { null }
+
+/** Group colours, so each part of Settings is easy to spot. */
+object SettingsTints {
+    val app = Color(0xFF3B82F6)
+    val more = Color(0xFFF59E0B)
+    val safety = Color(0xFF10B981)
+}
+
+private val ROW_ICON_BOX = 36.dp
+
 @Composable
 fun SettingsSectionHeader(title: String) {
+    if (LocalSettingsQuery.current.isNotBlank()) return
     Text(
         text = title,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = ZolieTheme.colors.textTertiary,
-        modifier = Modifier.padding(
-            start = ZolieSpacing.xs,
-            top = ZolieSpacing.lg,
-            bottom = ZolieSpacing.sm
-        )
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = ZolieTheme.colors.textSecondary,
+        modifier = Modifier.padding(start = ZolieSpacing.sm, top = ZolieSpacing.xl, bottom = ZolieSpacing.sm)
     )
 }
 
 @Composable
 fun SettingsCardGroup(
     modifier: Modifier = Modifier,
+    tint: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ZolieTheme.colors
-    val shape = RoundedCornerShape(ZolieRadius.lg)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.surfaceDefault),
-        content = content
-    )
+    val shape = RoundedCornerShape(ZolieRadius.xl)
+    CompositionLocalProvider(LocalSettingsTint provides (tint ?: LocalSettingsTint.current ?: colors.brandPrimary)) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.surfaceDefault)
+                .then(if (LocalSettingsQuery.current.isBlank()) Modifier.border(1.dp, colors.borderSubtle.copy(alpha = 0.6f), shape) else Modifier),
+            content = content
+        )
+    }
 }
 
 @Composable
 fun SettingsDivider() {
+    if (LocalSettingsQuery.current.isNotBlank()) return
     HorizontalDivider(
         color = ZolieTheme.colors.borderSubtle,
-        modifier = Modifier.padding(start = 52.dp)
+        modifier = Modifier.padding(start = ZolieSpacing.lg + ROW_ICON_BOX + ZolieSpacing.md)
     )
+}
+
+/** A leading icon on a soft rounded square in the group colour. */
+@Composable
+fun SettingsIcon(icon: ImageVector, destructive: Boolean = false) {
+    val colors = ZolieTheme.colors
+    val tint = if (destructive) colors.statusError else LocalSettingsTint.current ?: colors.brandPrimary
+    Box(
+        Modifier
+            .size(ROW_ICON_BOX)
+            .clip(RoundedCornerShape(10.dp))
+            .background(tint.copy(alpha = if (colors.isDark) 0.22f else 0.13f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    }
 }
 
 @Composable
@@ -101,42 +141,36 @@ fun SettingsNavRow(
     leadingContent: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
+    if (!settingsMatches(LocalSettingsQuery.current, title, subtitle, valueText)) return
     val colors = ZolieTheme.colors
-    val tint = if (destructive) colors.statusError else colors.iconDefault
     val titleColor = if (destructive) colors.statusError else colors.textPrimary
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (subtitle.isNullOrBlank()) 56.dp else 68.dp)
+            .heightIn(min = if (subtitle.isNullOrBlank()) 60.dp else 72.dp)
             .let { base -> if (onClick != null) base.clickable(onClick = onClick) else base }
             .padding(horizontal = ZolieSpacing.lg, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (leadingContent != null) {
-            leadingContent()
-        } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(22.dp)
-            )
+        when {
+            leadingContent != null -> Box(Modifier.size(ROW_ICON_BOX), contentAlignment = Alignment.Center) { leadingContent() }
+            icon != null -> SettingsIcon(icon, destructive)
         }
-        Spacer(modifier = Modifier.width(ZolieSpacing.md))
+        if (leadingContent != null || icon != null) Spacer(modifier = Modifier.width(ZolieSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = titleColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -147,7 +181,7 @@ fun SettingsNavRow(
             Spacer(modifier = Modifier.width(ZolieSpacing.sm))
             Text(
                 text = valueText,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
                 maxLines = 1
             )
@@ -158,7 +192,7 @@ fun SettingsNavRow(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = colors.textTertiary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -173,35 +207,31 @@ fun SettingsToggleRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    if (!settingsMatches(LocalSettingsQuery.current, title, subtitle)) return
     val colors = ZolieTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (subtitle.isNullOrBlank()) 56.dp else 68.dp)
+            .heightIn(min = if (subtitle.isNullOrBlank()) 60.dp else 72.dp)
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = ZolieSpacing.lg, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.iconDefault,
-            modifier = Modifier.size(22.dp)
-        )
+        SettingsIcon(icon)
         Spacer(modifier = Modifier.width(ZolieSpacing.md))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -209,7 +239,7 @@ fun SettingsToggleRow(
             }
         }
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
-        Switch(
+        ZolieSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled
@@ -227,7 +257,7 @@ fun ThemePickerSheet(
     val colors = ZolieTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),
@@ -296,7 +326,7 @@ fun LanguagePickerSheet(
     val colors = ZolieTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = ZolieRadius.sheet, topEnd = ZolieRadius.sheet),
@@ -361,7 +391,7 @@ fun LogOutDialog(
     val colors = ZolieTheme.colors
     var rememberLogin by rememberSaveable { mutableStateOf(true) }
 
-    AlertDialog(
+    ZolieAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDefault,
         title = {

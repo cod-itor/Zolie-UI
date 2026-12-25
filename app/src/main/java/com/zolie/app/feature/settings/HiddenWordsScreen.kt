@@ -41,6 +41,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.di.AppContainer
@@ -182,7 +183,7 @@ fun HiddenWordsScreen(container: AppContainer, onBack: () -> Unit) {
                             Text(word, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
                             Spacer(Modifier.width(ZolieSpacing.sm))
                             Icon(
-                                Icons.Outlined.Close, stringResource(R.string.people_a11y_remove_word, word),
+                                ZolieIcons.Close, stringResource(R.string.people_a11y_remove_word, word),
                                 tint = colors.textTertiary, modifier = Modifier.size(16.dp)
                             )
                         }

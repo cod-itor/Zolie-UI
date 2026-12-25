@@ -47,7 +47,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +72,9 @@ import com.zolie.app.R
 import com.zolie.app.core.auth.AuthValidator
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.components.ZolieSwitch
 import com.zolie.app.core.designsystem.components.ZolieTextField
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.Purple200
 import com.zolie.app.core.designsystem.theme.Purple900
 import com.zolie.app.core.designsystem.theme.ZolieMotion
@@ -201,7 +202,7 @@ fun EditProfileScreen(
         ) {
             IconButton(onClick = onClose, enabled = !isSaving) {
                 Icon(
-                    imageVector = Icons.Outlined.Close,
+                    imageVector = ZolieIcons.Close,
                     contentDescription = stringResource(R.string.action_close),
                     tint = colors.iconDefault
                 )
@@ -408,7 +409,7 @@ fun EditProfileScreen(
                     enabled = !isSaving,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.Link,
+                            imageVector = ZolieIcons.Link,
                             contentDescription = null,
                             tint = colors.textTertiary
                         )
@@ -426,7 +427,7 @@ fun EditProfileScreen(
                     enabled = !isSaving,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Outlined.LocationOn,
+                            imageVector = ZolieIcons.LocationOn,
                             contentDescription = null,
                             tint = colors.textTertiary
                         )
@@ -491,7 +492,7 @@ fun EditProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Lock,
+                        imageVector = ZolieIcons.Lock,
                         contentDescription = null,
                         tint = colors.iconDefault
                     )
@@ -508,7 +509,7 @@ fun EditProfileScreen(
                             color = colors.textSecondary
                         )
                     }
-                    Switch(
+                    ZolieSwitch(
                         checked = isPrivate,
                         onCheckedChange = { isPrivate = it },
                         enabled = !isSaving
@@ -525,7 +526,7 @@ fun EditProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.CalendarMonth,
+                        imageVector = ZolieIcons.CalendarMonth,
                         contentDescription = null,
                         tint = colors.textTertiary
                     )

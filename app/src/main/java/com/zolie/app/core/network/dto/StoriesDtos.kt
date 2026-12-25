@@ -71,7 +71,18 @@ data class StoryRingDto(
     val user: UserSummaryDto,
     val hasUnseen: Boolean = false,
     val isCloseFriends: Boolean = false,
-    val storyCount: Int = 0
+    val storyCount: Int = 0,
+    val preview: StoryPreviewDto? = null
+)
+
+@Serializable
+data class StoryPreviewDto(
+    val storyId: String? = null,
+    val kind: String? = null,
+    val thumbnailUrl: String? = null,
+    val textBackground: String? = null,
+    val text: String? = null,
+    val createdAt: String? = null
 )
 
 @Serializable

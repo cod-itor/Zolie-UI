@@ -23,14 +23,16 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
+import com.zolie.app.core.perf.rememberLiteMode
 import kotlinx.coroutines.launch
 
 @Composable
 fun rememberAnimationsOff(): Boolean {
     val context = LocalContext.current
-    return remember(context) {
+    val systemOff = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+    return systemOff || rememberLiteMode()
 }
 
 fun Modifier.pressScale(interactionSource: InteractionSource, pressedScale: Float = 0.97f): Modifier = composed {

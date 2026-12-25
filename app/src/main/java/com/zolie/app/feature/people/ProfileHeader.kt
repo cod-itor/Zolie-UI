@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
@@ -47,6 +46,7 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.KantumruyProFontFamily
 import com.zolie.app.core.designsystem.theme.Purple200
 import com.zolie.app.core.designsystem.theme.Purple900
@@ -79,13 +79,14 @@ data class ProfileHeaderData(
     val postCount: Int,
     val places: List<PlaceDto>,
     val mutuals: List<UserSummaryDto> = emptyList(),
-    val mutualCount: Long = 0
+    val mutualCount: Long = 0,
+    val joinedAt: String? = null
 )
 
 fun MeDto.toHeader() = ProfileHeaderData(
     displayName = displayName, username = username, khmerName = khmerName, bio = bio, websiteUrl = websiteUrl, city = city,
     avatarUrl = avatarUrl, coverUrl = coverUrl, isPrivate = settings.isPrivate, followerCount = followerCount,
-    followingCount = followingCount, postCount = postCount, places = favoritePlaces
+    followingCount = followingCount, postCount = postCount, places = favoritePlaces, joinedAt = createdAt
 )
 
 /** [followStatus] is the live status, so the follower count moves together with the follow button. */
@@ -95,7 +96,7 @@ fun ProfileDto.toHeader(followStatus: String?) = ProfileHeaderData(
     followsMe = followsMe, isCloseFriend = isCloseFriend,
     followerCount = (followerCount + followerDelta(this.followStatus, followStatus)).coerceAtLeast(0),
     followingCount = followingCount, postCount = postCount, places = favoritePlaces,
-    mutuals = mutualFollowers, mutualCount = mutualFollowerCount
+    mutuals = mutualFollowers, mutualCount = mutualFollowerCount, joinedAt = joinedAt
 )
 
 fun ProfileDto.toSummary() = UserSummaryDto(id, username, displayName, avatarUrl, verified, followStatus, isMe)
@@ -166,13 +167,13 @@ fun ProfileHeader(
                 if (data.verified) VerifiedBadge(size = 20.dp)
                 if (data.isCloseFriend) {
                     Icon(
-                        Icons.Filled.Star, contentDescription = stringResource(R.string.people_close_friend),
+                        ZolieIcons.StarFilled, contentDescription = stringResource(R.string.people_close_friend),
                         tint = colors.statusSuccess, modifier = Modifier.size(20.dp)
                     )
                 }
                 if (data.isPrivate) {
                     Icon(
-                        Icons.Outlined.Lock, contentDescription = stringResource(R.string.people_private_account),
+                        ZolieIcons.Lock, contentDescription = stringResource(R.string.people_private_account),
                         tint = colors.textSecondary, modifier = Modifier.size(18.dp)
                     )
                 }
@@ -214,7 +215,7 @@ fun ProfileHeader(
                         .clickable { if (!context.openWebLink(data.websiteUrl)) host.showMessage(failed) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.Link, contentDescription = null, tint = colors.textLink, modifier = Modifier.size(16.dp))
+                    Icon(ZolieIcons.Link, contentDescription = null, tint = colors.textLink, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(ZolieSpacing.xs))
                     Text(
                         data.websiteUrl, style = MaterialTheme.typography.labelMedium, color = colors.textLink,
@@ -258,7 +259,7 @@ fun ProfileHeader(
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.LocationOn, null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
+                            Icon(ZolieIcons.LocationOn, null, tint = colors.brandPrimary, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(ZolieSpacing.xs))
                             Text(
                                 if (khmer) place.nameKm else place.nameEn,
@@ -277,7 +278,7 @@ fun ProfileHeader(
 }
 
 @Composable
-private fun MutualLine(mutuals: List<UserSummaryDto>, count: Long) {
+internal fun MutualLine(mutuals: List<UserSummaryDto>, count: Long) {
     val colors = ZolieTheme.colors
     val names = mutuals.take(2).joinToString(", ") { callingName(it.displayName) }
     val others = (count - mutuals.take(2).size).coerceAtLeast(0)

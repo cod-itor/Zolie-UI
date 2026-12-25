@@ -38,8 +38,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,16 +50,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zolie.app.R
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.InterFontFamily
 import com.zolie.app.core.designsystem.theme.KantumruyProFontFamily
 import com.zolie.app.core.designsystem.theme.ZolieMotion
@@ -119,7 +127,7 @@ fun ZolieCircleBackButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            imageVector = ZolieIcons.ArrowBack,
             contentDescription = stringResource(R.string.action_back),
             tint = colors.iconDefault,
             modifier = Modifier.size(20.dp)
@@ -127,6 +135,23 @@ fun ZolieCircleBackButton(
     }
 }
 
+/** A large title that shrinks into a compact bar as the content scrolls. Hook [nestedScrollConnection] to the screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+class ZolieBarState internal constructor(internal val behavior: TopAppBarScrollBehavior) {
+    val nestedScrollConnection: NestedScrollConnection get() = behavior.nestedScrollConnection
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberZolieBar(): ZolieBarState {
+    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    return remember(behavior) { ZolieBarState(behavior) }
+}
+
+/**
+ * The app bar every screen shares. With [scrollBehavior] the title starts large and collapses into the bar,
+ * which turns into a soft frosted surface once content scrolls under it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ZolieTopBar(
@@ -134,36 +159,66 @@ fun ZolieTopBar(
     modifier: Modifier = Modifier,
     containerColor: Color = ZolieTheme.colors.surfaceBackground,
     onBack: (() -> Unit)? = null,
+    scrollBehavior: ZolieBarState? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
-    CenterAlignedTopAppBar(
-        modifier = modifier,
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textPrimary
-            )
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = colors.iconDefault
-                    )
-                }
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = containerColor,
-            titleContentColor = colors.textPrimary
-        )
+    val barColors = TopAppBarDefaults.topAppBarColors(
+        containerColor = containerColor,
+        scrolledContainerColor = colors.surfaceDefault.copy(alpha = 0.96f),
+        titleContentColor = colors.textPrimary
     )
+    val navigation: @Composable () -> Unit = {
+        if (onBack != null) {
+            ZolieBarIconButton(ZolieIcons.ArrowBack, stringResource(R.string.action_back), onBack)
+        }
+    }
+    if (scrollBehavior != null) {
+        MediumTopAppBar(
+            modifier = modifier,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold) },
+            navigationIcon = navigation,
+            actions = actions,
+            colors = barColors,
+            scrollBehavior = scrollBehavior.behavior
+        )
+    } else {
+        CenterAlignedTopAppBar(
+            modifier = modifier,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            title = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            navigationIcon = navigation,
+            actions = actions,
+            colors = barColors
+        )
+    }
+}
+
+/** A 44 dp round icon button on a soft tint, used in app bars. */
+@Composable
+fun ZolieBarIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = ZolieTheme.colors
+    Box(
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainer.copy(alpha = 0.7f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.iconDefault, modifier = Modifier.size(22.dp))
+    }
 }
 
 @Composable
@@ -276,7 +331,7 @@ fun ZolieLoadingState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircularProgressIndicator(color = colors.brandPrimary)
+        ZolieLoadingIndicator(modifier = Modifier.size(56.dp))
         Spacer(modifier = Modifier.height(ZolieSpacing.md))
         Text(
             text = message,

@@ -12,16 +12,16 @@ import org.junit.Test
 
 class HomeLayoutRulesTest {
     @Test
-    fun defaultsAreClassicWithEverythingShown() {
+    fun defaultsAreCleanWithEverythingShown() {
         val prefs = HomePrefs()
-        assertEquals(HomeLayout.CLASSIC, prefs.layout)
+        assertEquals(HomeLayout.CLEAN, prefs.layout)
         HomeSection.entries.forEach { assertTrue(prefs.shows(it)) }
     }
 
     @Test
-    fun unknownOrMissingLayoutFallsBackToClassic() {
-        assertEquals(HomeLayout.CLASSIC, HomePrefsRules.layoutOf(null))
-        assertEquals(HomeLayout.CLASSIC, HomePrefsRules.layoutOf("TIMELINE"))
+    fun unknownOrMissingLayoutFallsBackToClean() {
+        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf(null))
+        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf("TIMELINE"))
         assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("GALLERY"))
         assertEquals(HomeLayout.MOSAIC, HomePrefsRules.layoutOf("COMPACT"))
         assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("FOCUS"))

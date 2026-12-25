@@ -15,6 +15,7 @@ object TodayGesture {
     private const val FLICK_MIN_PROGRESS = 0.06f
     private const val CLOSE_DISTANCE = 0.25f
     private const val FLICK_CLOSE = 600f
+    private const val BULGE_FULL = 0.12f
 
     /** The screen edges belong to the system Back gesture. */
     fun canStart(x: Float, width: Float, edge: Float): Boolean = x > edge && x < width - edge
@@ -56,6 +57,26 @@ object TodayGesture {
         velocity >= FLICK_CLOSE -> false
         else -> 1f - progress > CLOSE_DISTANCE
     }
+
+    /** Left side of the hint: centred on the finger, but [margin] away from the screen's sides. */
+    fun hintX(finger: Float, hint: Float, width: Float, margin: Float): Float =
+        (finger - hint / 2).coerceIn(margin, (width - hint - margin).coerceAtLeast(margin))
+
+    /**
+     * Top of the hint: just above the finger, which would cover it otherwise, or below when there is no room above.
+     * [top] and [bottom] are kept free for the system bars and the dock.
+     */
+    fun hintY(finger: Float, hint: Float, height: Float, top: Float, bottom: Float, gap: Float): Float {
+        val above = finger - gap - hint
+        return (if (above >= top) above else finger + gap).coerceIn(top, (height - bottom - hint).coerceAtLeast(top))
+    }
+
+    /** Middle of the bulge: at the finger, but the whole bulge stays on the straight part of the panel's edge. */
+    fun bulgeY(finger: Float, half: Float, height: Float, corner: Float): Float =
+        if (height <= 2 * (half + corner)) height / 2 else finger.coerceIn(half + corner, height - half - corner)
+
+    /** How far the edge bulges, 0..1: it grows with the first pull and flattens as the panel fills the screen. */
+    fun bulge(progress: Float): Float = (progress / BULGE_FULL).coerceIn(0f, 1f) * (1f - progress.coerceIn(0f, 1f))
 
     // Where things are drawn at a given progress, shared with the little demo in the intro.
     fun homeShift(progress: Float, width: Float, linear: Boolean): Float = progress * width * if (linear) 1f else 0.92f

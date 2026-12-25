@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.LocationOn
@@ -60,6 +59,7 @@ import com.zolie.app.R
 import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -67,7 +67,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 @Composable
 internal fun SnehGuestGate(onRequireAuth: () -> Unit, modifier: Modifier = Modifier) {
     SnehMessageState(
-        icon = Icons.Outlined.FavoriteBorder,
+        icon = ZolieIcons.Favorite,
         title = stringResource(R.string.sneh_gate_guest_title),
         body = stringResource(R.string.sneh_gate_guest_body),
         primaryLabel = stringResource(R.string.sneh_gate_guest_action),
@@ -79,7 +79,7 @@ internal fun SnehGuestGate(onRequireAuth: () -> Unit, modifier: Modifier = Modif
 @Composable
 internal fun SnehUnder18Gate(modifier: Modifier = Modifier) {
     SnehMessageState(
-        icon = Icons.Outlined.Lock,
+        icon = ZolieIcons.Lock,
         title = stringResource(R.string.sneh_gate_age_title),
         body = stringResource(R.string.sneh_gate_age_body),
         footnote = stringResource(R.string.sneh_gate_age_help),
@@ -152,7 +152,7 @@ internal fun SnehWelcomeGate(onStart: () -> Unit, modifier: Modifier = Modifier)
             Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
                 WelcomeRule(Icons.Outlined.Shield, stringResource(R.string.sneh_welcome_rule_adults))
                 WelcomeRule(Icons.Outlined.VisibilityOff, stringResource(R.string.sneh_welcome_rule_hide))
-                WelcomeRule(Icons.Outlined.FavoriteBorder, stringResource(R.string.sneh_welcome_rule_kind))
+                WelcomeRule(ZolieIcons.Favorite, stringResource(R.string.sneh_welcome_rule_kind))
                 WelcomeRule(Icons.Outlined.Flag, stringResource(R.string.sneh_welcome_rule_report))
             }
         }
@@ -225,7 +225,7 @@ internal fun SnehLocationPrompt(
             .padding(top = ZolieSpacing.xl, bottom = SnehDockSpace),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        SnehIconBubble(Icons.Outlined.LocationOn)
+        SnehIconBubble(ZolieIcons.LocationOn)
         Spacer(modifier = Modifier.height(ZolieSpacing.lg))
         Text(
             text = stringResource(R.string.sneh_location_title),
@@ -237,7 +237,7 @@ internal fun SnehLocationPrompt(
         SnehPanel {
             Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.md)) {
                 WelcomeRule(Icons.Outlined.Shield, stringResource(R.string.sneh_location_point_rounded))
-                WelcomeRule(Icons.Outlined.LocationOn, stringResource(R.string.sneh_location_point_range))
+                WelcomeRule(ZolieIcons.LocationOn, stringResource(R.string.sneh_location_point_range))
             }
         }
         val problem = viewModel.error?.snehMessage(context) ?: viewModel.issue?.let { stringResource(it.messageRes()) }

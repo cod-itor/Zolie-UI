@@ -58,6 +58,7 @@ import com.zolie.app.core.designsystem.components.ZolieButton
 import com.zolie.app.core.designsystem.components.ZolieButtonSize
 import com.zolie.app.core.designsystem.components.ZolieButtonStyle
 import com.zolie.app.core.designsystem.components.ZolieHeaderIconButton
+import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieRadius
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
@@ -216,7 +217,7 @@ private fun PanelHeader(
                     .padding(start = ZolieSpacing.md, end = ZolieSpacing.sm, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.LocationOn, null, tint = colors.brandOnPrimaryContainer, modifier = Modifier.size(16.dp))
+                Icon(ZolieIcons.LocationOn, null, tint = colors.brandOnPrimaryContainer, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(ZolieSpacing.xs))
                 Text(
                     province,
