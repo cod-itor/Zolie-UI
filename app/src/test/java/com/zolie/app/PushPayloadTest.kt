@@ -107,4 +107,12 @@ class PushPayloadTest {
         router.consume(router.pending.value!!.id)
         assertNull(router.pending.value)
     }
+
+    @org.junit.Test
+    fun noPhoneNotificationWhileTheAppIsOnScreen() {
+        org.junit.Assert.assertFalse(com.zolie.app.core.push.PushPayload.showWhileImportance(100))
+        org.junit.Assert.assertTrue(com.zolie.app.core.push.PushPayload.showWhileImportance(125))
+        org.junit.Assert.assertTrue(com.zolie.app.core.push.PushPayload.showWhileImportance(200))
+        org.junit.Assert.assertTrue(com.zolie.app.core.push.PushPayload.showWhileImportance(400))
+    }
 }

@@ -245,6 +245,9 @@ object ChatRules {
                 .thenByDescending { parseMillis(it.lastMessageAt ?: it.createdAt) ?: 0L }
         )
 
+    /** The inbox rows to mark read when the open chat changes: the one being opened and the one just left. */
+    fun rowsToClear(previous: String?, current: String?): List<String> = listOfNotNull(current, previous).distinct()
+
     fun applyIncoming(conversation: ConversationDto, message: MessageDto, myId: String?, openConversationId: String?): ConversationDto {
         val fromOther = message.senderId != null && message.senderId != myId
         val bump = fromOther && openConversationId != conversation.id

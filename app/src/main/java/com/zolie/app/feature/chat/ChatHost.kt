@@ -179,9 +179,14 @@ private fun ChatHostContent(
         }
     }
 
+    var lastThread by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(top) {
-        inbox.openConversationId = (top as? ChatEntry.Thread)?.conversationId
-        if (top is ChatEntry.Thread) inbox.markOpened(top.conversationId)
+        val open = (top as? ChatEntry.Thread)?.conversationId
+        inbox.openConversationId = open
+        // Clear the chat being opened and the one just left. A chat opened from a banner can be cleared before
+        // the list has loaded, and the list then arrives from the server still marked unread.
+        ChatRules.rowsToClear(previous = lastThread, current = open).forEach(inbox::markOpened)
+        lastThread = open
     }
 
     DisposableEffect(top) {
