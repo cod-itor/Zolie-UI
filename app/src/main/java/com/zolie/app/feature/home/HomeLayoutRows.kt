@@ -81,8 +81,15 @@ fun HomePostItem(post: PostDto, ui: PostUi, layout: HomeLayout, modifier: Modifi
         HiddenPostCard(onUndo = { ui.actions.setHidden(post.id, false) }, modifier = modifier)
         return
     }
+    when (layout) {
+        HomeLayout.CLEAN -> return CleanPost(post, ui, modifier)
+        HomeLayout.PHOTO -> return CleanPost(post, ui, modifier, photo = true)
+        HomeLayout.LIVELY -> return LivelyPost(post, ui, modifier)
+        else -> Unit
+    }
     val callbacks = ui.callbacks(post)
     when (layout) {
+        HomeLayout.CLEAN, HomeLayout.LIVELY, HomeLayout.PHOTO, HomeLayout.MIXED,
         HomeLayout.CLASSIC -> PostCard(post = post, callbacks = callbacks, modifier = modifier)
         HomeLayout.MOSAIC -> MosaicTile(post, callbacks, big = true, modifier = modifier)
         HomeLayout.FOCUS -> FocusPostCard(post, callbacks, modifier)

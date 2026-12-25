@@ -47,4 +47,60 @@
     <string name="home_layout_mosaic_sub">Big and small tiles</string>
     <string name="home_layout_focus">Focus</string>
     <string name="home_layout_focus_sub">One post at a time</string>
+    <string name="home_layout_clean">Clean</string>
+    <string name="home_layout_clean_sub">Photos first, plain page</string>
+    <string name="home_layout_lively">Lively</string>
+    <string name="home_layout_lively_sub">Friends, reactions, quick replies</string>
+    <string name="home_layout_photo">Photo</string>
+    <string name="home_layout_photo_sub">Big photos, edge to edge</string>
+    <string name="home_layout_mixed">Mixed</string>
+    <string name="home_layout_mixed_sub">Posts with clips, today and people</string>
+    <string name="home_stories_title">Stories</string>
+    <string name="home_style_wordmark">zolie</string>
+    <string name="home_style_clips_for_you">Clips for you</string>
+    <string name="home_style_a11y_clip">Clip by %1$s, %2$s views</string>
+    <string name="home_style_a11y_open_story">Open %1$s\'s story</string>
+    <string name="home_style_a11y_open_profile">Open %1$s\'s profile</string>
+    <string name="home_styles_hint_title">Make Home yours</string>
+    <string name="home_styles_hint_body">Pick how your feed looks. You can change it any time in Settings.</string>
+    <string name="home_styles_hint_choose">Choose a style</string>
+    <string name="home_styles_hint_not_now">Not now</string>
+    <plurals name="home_style_likes">
+        <item quantity="one">%1$d like</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
+    <string name="home_lively_one_reacted">%1$s reacted</string>
+    <string name="home_lively_two_reacted">%1$s and %2$s reacted</string>
+    <string name="home_lively_love">Love</string>
+    <string name="home_lively_loved">Loved</string>
+    <string name="home_lively_add_comment">Add a comment…</string>
+    <string name="home_lively_a11y_quick">Comment %1$s</string>
+    <string name="home_style_comment_sent">Comment posted</string>
+    <string name="home_photo_loved_by_one">Loved by %1$s</string>
+    <string name="home_mixed_today">Cambodia Today</string>
+    <string name="home_mixed_open">Open</string>
+    <string name="home_mixed_weather">Weather</string>
+    <string name="home_mixed_usd_khr">USD → KHR</string>
+    <string name="home_mixed_gold">Gold / chi</string>
+    <string name="home_mixed_weekend">This weekend near you</string>
+    <plurals name="home_photo_loved_by_others">
+        <item quantity="one">Loved by %1$s and %2$d other</item>
+        <item quantity="other">Loved by %1$s and %2$d others</item>
+    </plurals>
+    <plurals name="home_lively_comments">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+    <plurals name="home_lively_shares">
+        <item quantity="one">%1$d share</item>
+        <item quantity="other">%1$d shares</item>
+    </plurals>
+    <plurals name="home_lively_reactions">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <plurals name="home_lively_name_and_others">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
 </resources>

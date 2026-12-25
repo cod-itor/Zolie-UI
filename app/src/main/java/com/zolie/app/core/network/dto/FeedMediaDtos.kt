@@ -10,7 +10,9 @@ data class UserSummaryDto(
     val avatarUrl: String? = null,
     val verified: Boolean = false,
     val followStatus: String? = null,
-    val isMe: Boolean? = null
+    val isMe: Boolean? = null,
+    val hasActiveStory: Boolean? = null,
+    val hasUnseenStory: Boolean? = null
 )
 
 @Serializable
@@ -81,7 +83,18 @@ data class PostDto(
     val commentsEnabled: Boolean = true,
     val hideLikeCount: Boolean = false,
     val createdAt: String,
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
+    val friendsWhoReacted: List<UserSummaryDto> = emptyList(),
+    val topComment: CommentPreviewDto? = null
+)
+
+@Serializable
+data class CommentPreviewDto(
+    val id: String,
+    val author: UserSummaryDto,
+    val text: String,
+    val likeCount: Int = 0,
+    val createdAt: String? = null
 )
 
 @Serializable

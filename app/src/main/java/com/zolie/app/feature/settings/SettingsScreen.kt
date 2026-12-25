@@ -271,6 +271,10 @@ fun SettingsScreen(
                     title = stringResource(R.string.home_layout_title),
                     valueText = stringResource(
                         when (homePrefs.layout) {
+                            HomeLayout.CLEAN -> R.string.home_layout_clean
+                            HomeLayout.LIVELY -> R.string.home_layout_lively
+                            HomeLayout.PHOTO -> R.string.home_layout_photo
+                            HomeLayout.MIXED -> R.string.home_layout_mixed
                             HomeLayout.CLASSIC -> R.string.home_layout_classic
                             HomeLayout.MOSAIC -> R.string.home_layout_mosaic
                             HomeLayout.FOCUS -> R.string.home_layout_focus

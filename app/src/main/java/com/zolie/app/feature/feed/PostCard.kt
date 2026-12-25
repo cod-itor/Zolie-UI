@@ -215,7 +215,7 @@ fun PostCard(
 }
 
 @Composable
-private fun PinnedBadge() {
+internal fun PinnedBadge() {
     val colors = ZolieTheme.colors
     Row(
         modifier = Modifier.padding(start = ZolieSpacing.xs, bottom = ZolieSpacing.sm),
@@ -374,7 +374,7 @@ private fun audienceIcon(visibility: String): Pair<ImageVector, Int>? = when (vi
 }
 
 @Composable
-private fun Caption(text: String, expanded: Boolean, onOpen: (() -> Unit)?) {
+internal fun Caption(text: String, expanded: Boolean, onOpen: (() -> Unit)?) {
     val colors = ZolieTheme.colors
     var open by rememberSaveable(text) { mutableStateOf(expanded) }
     var overflows by remember(text) { mutableStateOf(false) }
@@ -406,7 +406,7 @@ fun posterStyle(style: String?, base: TextStyle): TextStyle = when (style) {
 }
 
 @Composable
-private fun PosterText(text: String, background: String?, style: String?, onOpen: (() -> Unit)?) {
+internal fun PosterText(text: String, background: String?, style: String?, onOpen: (() -> Unit)?) {
     val size = remember(text) { TextPostRules.size(text) }
     val base = when (size) {
         TextPostSize.EMOJI -> MaterialTheme.typography.displayMedium
@@ -436,7 +436,13 @@ private fun PosterText(text: String, background: String?, style: String?, onOpen
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onDoubleClick: () -> Unit) {
+internal fun MediaCarousel(
+    media: List<MediaItemDto>,
+    onClick: (() -> Unit)?,
+    onDoubleClick: () -> Unit,
+    showDots: Boolean = true,
+    onPage: ((Int) -> Unit)? = null
+) {
     val first = media.first()
     val declared = remember(first.id) { MediaFrame.rawRatio(first.width, first.height) }
     var loaded by remember(first.id) { mutableStateOf<Float?>(null) }
@@ -444,6 +450,7 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
     val target = MediaFrame.frameRatio(raw)
     val ratio by animateFloatAsState(target, spring(stiffness = Spring.StiffnessMediumLow), label = "mediaRatio")
     val pager = rememberPagerState { media.size }
+    if (onPage != null) LaunchedEffect(pager.currentPage) { onPage(pager.currentPage) }
     var viewerAt by remember(first.id) { mutableStateOf<Int?>(null) }
     viewerAt?.let { start ->
         MediaViewer(media = media.filter { it.kind != "video" }, startIndex = start, onDismiss = { viewerAt = null })
@@ -490,7 +497,7 @@ private fun MediaCarousel(media: List<MediaItemDto>, onClick: (() -> Unit)?, onD
                     .background(Color.Black.copy(alpha = 0.6f))
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             )
-            Row(
+            if (showDots) Row(
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = ZolieSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -596,7 +603,7 @@ private fun PlayBadge() {
 }
 
 @Composable
-private fun SoundRow(sound: SoundDto) {
+internal fun SoundRow(sound: SoundDto) {
     val colors = ZolieTheme.colors
     val player = rememberSimplePlayer(sound.audioUrl.orEmpty())
     Row(

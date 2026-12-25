@@ -111,6 +111,7 @@ import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.network.AppError
 import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
+import com.zolie.app.core.network.dto.ReelDto
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
 import com.zolie.app.core.perf.rememberLiteMode
@@ -122,6 +123,7 @@ import com.zolie.app.core.ui.ZoliePullRefresh
 import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.rememberAnimationsOff
 import com.zolie.app.core.ui.rememberPopScale
+import com.zolie.app.feature.events.EventWhen
 import com.zolie.app.feature.events.EventsViewModel
 import com.zolie.app.feature.events.HomeEventsSection
 import com.zolie.app.feature.feed.ConfirmDialog
@@ -140,6 +142,11 @@ import com.zolie.app.feature.feed.rememberPostUi
 import com.zolie.app.feature.stories.StoryRingsViewModel
 import com.zolie.app.feature.stories.StoryStrip
 import com.zolie.app.feature.today.LocalOpenToday
+import com.zolie.app.feature.today.TodayIntroGate
+import com.zolie.app.feature.today.rememberTodayViewModel
+import com.zolie.app.feature.people.isKhmerLocale
+import com.zolie.app.feature.today.TodaySettingsStore
+import com.zolie.app.feature.settings.HomeLayoutSheet
 import java.util.Calendar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -169,7 +176,8 @@ fun HomeScreen(
     showSearchIcon: Boolean = true,
     showMessagesIcon: Boolean = true,
     showActivityIcon: Boolean = true,
-    chromeHidden: Boolean = false
+    chromeHidden: Boolean = false,
+    onOpenClips: () -> Unit = {}
 ) {
     val colors = ZolieTheme.colors
     val context = LocalContext.current
@@ -178,6 +186,7 @@ fun HomeScreen(
     val account = me?.id ?: "guest"
     val vm = viewModel(key = "home_$account") { HomeViewModel(env.feed, env.isGuest, me?.id, env.realtime) }
     val events = viewModel(key = "home_events_$account") { EventsViewModel(env.events) }
+    val weekend = viewModel(key = "home_weekend_$account") { EventsViewModel(env.events).also { it.select(EventWhen.WEEKEND) } }
     val rings = if (me == null) null else viewModel(key = "home_rings_$account") {
         StoryRingsViewModel(env.stories, me.id, env.realtime)
     }
@@ -221,6 +230,11 @@ fun HomeScreen(
     val appContext = LocalContext.current.applicationContext
     val prefsStore = remember(appContext) { HomePrefsStore(appContext) }
     val prefs by prefsStore.prefs.collectAsState(initial = HomePrefs())
+    LaunchedEffect(prefsStore) { prefsStore.migrateDefault() }
+    val layout = prefs.layout
+    val todayVm = if (layout == HomeLayout.MIXED && me != null) rememberTodayViewModel(env.container) else null
+    val khmerUi = isKhmerLocale()
+    val edgeToEdge = HomePrefsRules.isEdgeToEdge(layout)
     val greetingStore = remember(appContext) { DailyGreetingStore(appContext) }
     var greetingPart by remember { mutableStateOf<DayPart?>(null) }
     var resumes by remember { mutableIntStateOf(0) }
@@ -242,11 +256,65 @@ fun HomeScreen(
     LaunchedEffect(greetingAllowed) { if (!greetingAllowed) greetingPart = null }
     HoldInAppBanners(greetingPart != null)
 
+    // HOME STYLES HINT: once, on a later launch than the Cambodia Today intro, after some scrolling
+    val hintState by prefsStore.hint.collectAsState(initial = null)
+    val todaySettings by remember(appContext) { TodaySettingsStore(appContext).settings }.collectAsState(initial = null)
+    val introBlocking by TodayIntroGate.blocking.collectAsState()
+    var scrolledItems by remember { mutableIntStateOf(0) }
+    var hintOpen by rememberSaveable { mutableStateOf(false) }
+    var layoutSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var session by remember { mutableIntStateOf(HomeSession.id) }
+    LaunchedEffect(me?.id) {
+        if (me != null && HomeSession.id == 0) HomeSession.id = prefsStore.startSession()
+        session = HomeSession.id
+    }
+    LaunchedEffect(todaySettings, session) {
+        val today = todaySettings ?: return@LaunchedEffect
+        if (me != null && session > 0 && HomeStylesHintRules.todayIntroDone(today.enabled, today.introSeen)) {
+            prefsStore.noteTodayIntroDone(session)
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { if (it > scrolledItems) scrolledItems = it }
+    }
+    val hintWanted = hintState?.let { state ->
+        val today = todaySettings
+        HomeStylesHintRules.shouldShow(
+            state,
+            StylesHintContext(
+                signedIn = me != null,
+                session = session,
+                todayIntroDone = today != null && HomeStylesHintRules.todayIntroDone(today.enabled, today.introSeen),
+                todayIntroBlocking = introBlocking,
+                homeUncovered = greetingAllowed,
+                greetingShowing = greetingPart != null,
+                scrolledItems = scrolledItems
+            )
+        )
+    } == true
+    LaunchedEffect(hintWanted) {
+        if (hintWanted && !hintOpen) {
+            hintOpen = true
+            prefsStore.markHintSeen()
+        }
+    }
+    LaunchedEffect(greetingAllowed) { if (!greetingAllowed) hintOpen = false }
+    HoldInAppBanners(hintOpen)
+
     Box(modifier.fillMaxSize()) {
+    HomeStyleColors(layout) {
+    val styleColors = ZolieTheme.colors
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (colors.isDark) colors.surfaceBackground else colors.surfaceContainerTint)
+            .background(
+                when {
+                    HomePrefsRules.usesNeutralLook(layout) -> styleColors.surfaceBackground
+                    layout == HomeLayout.PHOTO -> if (styleColors.isDark) HomeLook.PhotoGapDark else styleColors.surfaceContainer
+                    styleColors.isDark -> styleColors.surfaceBackground
+                    else -> styleColors.surfaceContainerTint
+                }
+            )
             .statusBarsPadding()
     ) {
         val reducedChrome = rememberAnimationsOff()
@@ -255,7 +323,20 @@ fun HomeScreen(
             enter = if (reducedChrome) fadeIn() else expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = if (reducedChrome) fadeOut() else shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
         ) {
-        if (me != null) {
+        if (layout == HomeLayout.CLEAN) {
+            CleanHomeHeader(
+                signedIn = me != null,
+                showSearch = showSearchIcon,
+                showMessages = showMessagesIcon,
+                showActivity = showActivityIcon,
+                unreadMessages = if (unreadMessages > 0) unreadMessages else if (hasUnreadMessages) 1 else 0,
+                hasUnreadActivity = hasUnreadActivity,
+                onSearchClick = onOpenSearch,
+                onInboxClick = onOpenMessages,
+                onActivityClick = onOpenActivity,
+                onLogInClick = onLogInClick
+            )
+        } else if (me != null) {
             SignedInHomeHeader(
                 showSearch = showSearchIcon,
                 showMessages = showMessagesIcon,
@@ -282,13 +363,14 @@ fun HomeScreen(
                 vm.refresh()
                 rings?.load()
                 events.pager.refresh()
+                if (layout == HomeLayout.MIXED) weekend.pager.refresh()
                 discover.load()
             },
             modifier = Modifier.weight(1f)
         ) {
             LazyColumn(
                 state = listState,
-                flingBehavior = if (prefs.layout == HomeLayout.FOCUS) {
+                flingBehavior = if (layout == HomeLayout.FOCUS) {
                     rememberSnapFlingBehavior(listState, SnapPosition.Start)
                 } else {
                     ScrollableDefaults.flingBehavior()
@@ -300,14 +382,21 @@ fun HomeScreen(
                             customActions = listOf(CustomAccessibilityAction(openTodayLabel) { openToday(); true })
                         }
                     },
-                contentPadding = PaddingValues(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.xs, bottom = 120.dp),
-                verticalArrangement = Arrangement.spacedBy(ZolieSpacing.lg)
+                contentPadding = if (edgeToEdge) {
+                    PaddingValues(top = ZolieSpacing.xs, bottom = 120.dp)
+                } else {
+                    PaddingValues(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.xs, bottom = 120.dp)
+                },
+                verticalArrangement = Arrangement.spacedBy(HomeStyleSpacing.itemGap(layout))
             ) {
                 if (me != null && rings != null && prefs.shows(HomeSection.STORIES)) {
-                    item(key = "stories") { StoryStrip(rings, me, env, onFindFriends = onOpenSearch) }
+                    item(key = "stories", contentType = "stories") {
+                        StoryStrip(rings, me, env, onFindFriends = onOpenSearch, edgePadding = if (edgeToEdge) 14.dp else 0.dp)
+                    }
                 }
-                item(key = "tabs") {
-                    HomeTabBar(vm.tab) { next -> if (next == HomeTab.FOR_YOU) vm.selectTab(next) else env.member { vm.selectTab(next) } }
+                item(key = "tabs", contentType = "tabs") {
+                    val select = { next: HomeTab -> if (next == HomeTab.FOR_YOU) vm.selectTab(next) else env.member { vm.selectTab(next) } }
+                    if (layout == HomeLayout.CLEAN) CleanHomeTabs(vm.tab, select) else HomeTabBar(vm.tab, select)
                 }
                 homePosts(
                     pager = pager,
@@ -319,12 +408,36 @@ fun HomeScreen(
                             else -> onCreatePost()
                         }
                     },
-                    modules = HomePrefsRules.visibleModules(discover.available(), prefs),
-                    layout = prefs.layout,
+                    modules = HomeStyleModules.modulesFor(layout, HomePrefsRules.visibleModules(discover.available(), prefs)),
+                    layout = layout,
                     showEvents = prefs.shows(HomeSection.EVENTS),
-                    moduleContent = { module -> HomeModuleView(module, discover, onSeeAllPeople = onOpenSearch) },
+                    moduleContent = { module ->
+                        Box(if (edgeToEdge) Modifier.padding(horizontal = 14.dp) else Modifier) { HomeModuleView(module, discover, onSeeAllPeople = onOpenSearch) }
+                    },
+                    clips = if (prefs.shows(HomeSection.CLIPS)) discover.clips else emptyList(),
+                    clipsRow = { clips -> CleanClipsRow(clips, onSeeAll = onOpenClips) },
                     onDiscover = onOpenSearch,
-                    eventsSection = { showEmpty -> HomeEventsSection(events, env, showEmpty = showEmpty) }
+                    eventsSection = { showEmpty ->
+                        Box(if (edgeToEdge) Modifier.padding(horizontal = 14.dp) else Modifier) { HomeEventsSection(events, env, showEmpty = showEmpty) }
+                    },
+                    mixedAvailable = if (layout == HomeLayout.MIXED) {
+                        buildList {
+                            if (prefs.shows(HomeSection.CLIPS) && discover.clips.isNotEmpty()) add(MixedModule.CLIPS)
+                            if (todayVm != null && todayStripTiles(todayVm, khmerUi).isNotEmpty()) add(MixedModule.TODAY)
+                            if (prefs.shows(HomeSection.PEOPLE) && discover.people.isNotEmpty()) add(MixedModule.PEOPLE)
+                            if (prefs.shows(HomeSection.EVENTS) && weekend.pager.items.isNotEmpty()) add(MixedModule.WEEKEND)
+                        }
+                    } else {
+                        emptyList()
+                    },
+                    mixedContent = { module ->
+                        when (module) {
+                            MixedModule.CLIPS -> HomeModuleView(HomeModule.CLIPS, discover, onSeeAllPeople = onOpenSearch)
+                            MixedModule.TODAY -> todayVm?.let { TodayMiniStrip(it) }
+                            MixedModule.PEOPLE -> HomeModuleView(HomeModule.PEOPLE, discover, onSeeAllPeople = onOpenSearch)
+                            MixedModule.WEEKEND -> HomeEventsSection(weekend, env, showEmpty = false, title = R.string.home_mixed_weekend)
+                        }
+                    }
                 )
             }
             NewPostsPill(
@@ -338,6 +451,7 @@ fun HomeScreen(
             )
         }
     }
+    }
     if (me != null) {
         DailyGreetingBanner(
             part = greetingPart,
@@ -348,6 +462,16 @@ fun HomeScreen(
     }
     }
     PostSheets(ui) { id -> pager.items.firstOrNull { it.id == id } }
+    if (hintOpen) {
+        HomeStylesHintSheet(
+            onChoose = {
+                hintOpen = false
+                layoutSheetOpen = true
+            },
+            onDismiss = { hintOpen = false }
+        )
+    }
+    if (layoutSheetOpen) HomeLayoutSheet(onDismiss = { layoutSheetOpen = false })
 }
 
 private fun LazyListScope.homePosts(
@@ -360,21 +484,36 @@ private fun LazyListScope.homePosts(
     onDiscover: () -> Unit,
     eventsSection: @Composable (showEmpty: Boolean) -> Unit,
     layout: HomeLayout = HomeLayout.CLASSIC,
-    showEvents: Boolean = true
+    showEvents: Boolean = true,
+    clips: List<ReelDto> = emptyList(),
+    clipsRow: @Composable (List<ReelDto>) -> Unit = {},
+    mixedAvailable: List<MixedModule> = emptyList(),
+    mixedContent: @Composable (MixedModule) -> Unit = {}
 ) {
     when (val state = pager.state) {
-        UiState.Loading -> items(3, key = { "skeleton:$it" }) { PostCardSkeleton(Modifier.animateItem()) }
-        is UiState.Error -> item(key = "error") { HomeErrorState(state.error) { pager.refresh() } }
+        UiState.Loading -> items(3, key = { "skeleton:$it" }, contentType = { "skeleton" }) {
+            PostCardSkeleton(Modifier.animateItem().then(if (HomePrefsRules.isEdgeToEdge(layout)) Modifier.padding(horizontal = 14.dp) else Modifier))
+        }
+        is UiState.Error -> item(key = "error", contentType = "state") { HomeErrorState(state.error) { pager.refresh() } }
         UiState.Empty -> {
-            item(key = "empty") { HomeEmptyState(tab, onEmptyAction) }
+            item(key = "empty", contentType = "state") { HomeEmptyState(tab, onEmptyAction) }
             modules.forEach { module -> item(key = "module:$module", contentType = "module") { Box(Modifier.animateItem()) { moduleContent(module) } } }
-            if (showEvents) item(key = "events") { eventsSection(true) }
+            if (showEvents) item(key = "events", contentType = "events") { eventsSection(true) }
         }
         is UiState.Content -> {
             val posts = state.data
-            val placement = HomeModuleRules.placement(posts.size, modules)
-            val eventsAt = minOf(EVENTS_AFTER_POST, posts.lastIndex)
+            val mixed = layout == HomeLayout.MIXED
+            val placement = if (mixed) emptyMap() else HomeModuleRules.placement(posts.size, modules)
+            val mixedPlacement = if (mixed) MixedRules.placement(posts.size, mixedAvailable) else emptyMap()
+            val eventsAt = if (mixed) -1 else minOf(EVENTS_AFTER_POST, posts.lastIndex)
+            val clipRows = if (HomeStyleModules.usesClipRows(layout)) CleanClipsRules.rows(posts.size, clips.size) else emptyMap()
             fun extrasAfter(index: Int) {
+                mixedPlacement[index]?.let { module ->
+                    item(key = "mixed:$module", contentType = "mixed:$module") { Box(Modifier.animateItem()) { mixedContent(module) } }
+                }
+                clipRows[index]?.let { range ->
+                    item(key = "cliprow:${range.first}", contentType = "cliprow") { Box(Modifier.animateItem()) { clipsRow(clips.subList(range.first, range.last + 1)) } }
+                }
                 placement[index]?.forEach { module ->
                     item(key = "module:$module", contentType = "module") { Box(Modifier.animateItem()) { moduleContent(module) } }
                 }
@@ -406,8 +545,10 @@ private fun LazyListScope.homePosts(
                     extrasAfter(index)
                 }
             }
-            item(key = "footer") {
-                if (pager.endReached) CaughtUpCard(onDiscover) else ListFooter(pager.isLoadingMore, null)
+            item(key = "footer", contentType = "footer") {
+                Box(if (HomePrefsRules.isEdgeToEdge(layout)) Modifier.padding(horizontal = 14.dp, vertical = 12.dp) else Modifier) {
+                    if (pager.endReached) CaughtUpCard(onDiscover) else ListFooter(pager.isLoadingMore, null)
+                }
             }
         }
     }

@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,6 +73,7 @@ fun HomeLayoutSheet(onDismiss: () -> Unit) {
     val store = remember(appContext) { HomePrefsStore(appContext) }
     val prefs by store.prefs.collectAsState(initial = HomePrefs())
     val scope = rememberCoroutineScope()
+    LaunchedEffect(store) { store.markHintSeen() }
     ZolieModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -86,14 +90,19 @@ fun HomeLayoutSheet(onDismiss: () -> Unit) {
         ) {
             Text(stringResource(R.string.home_layout_title), style = MaterialTheme.typography.headlineSmall, color = colors.textPrimary)
             Spacer(Modifier.height(ZolieSpacing.lg))
-            Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
-                HomeLayout.entries.forEach { layout ->
-                    LayoutOption(
-                        layout = layout,
-                        selected = prefs.layout == layout,
-                        onSelect = { scope.launch { store.setLayout(layout) } },
-                        modifier = Modifier.weight(1f)
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
+                HomeLayout.entries.chunked(PER_ROW).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
+                        row.forEach { layout ->
+                            LayoutOption(
+                                layout = layout,
+                                selected = prefs.layout == layout,
+                                onSelect = { scope.launch { store.setLayout(layout) } },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
             SettingsSectionHeader(stringResource(R.string.home_show_title))
@@ -125,6 +134,10 @@ private val SECTIONS: List<Triple<HomeSection, ImageVector, Int>> = listOf(
 private fun LayoutOption(layout: HomeLayout, selected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier) {
     val colors = ZolieTheme.colors
     val (title, subtitle) = when (layout) {
+        HomeLayout.CLEAN -> R.string.home_layout_clean to R.string.home_layout_clean_sub
+        HomeLayout.LIVELY -> R.string.home_layout_lively to R.string.home_layout_lively_sub
+        HomeLayout.PHOTO -> R.string.home_layout_photo to R.string.home_layout_photo_sub
+        HomeLayout.MIXED -> R.string.home_layout_mixed to R.string.home_layout_mixed_sub
         HomeLayout.CLASSIC -> R.string.home_layout_classic to R.string.home_layout_classic_sub
         HomeLayout.MOSAIC -> R.string.home_layout_mosaic to R.string.home_layout_mosaic_sub
         HomeLayout.FOCUS -> R.string.home_layout_focus to R.string.home_layout_focus_sub
@@ -134,6 +147,7 @@ private fun LayoutOption(layout: HomeLayout, selected: Boolean, onSelect: () -> 
             .clip(RoundedCornerShape(ZolieRadius.lg))
             .border(if (selected) 2.dp else 1.dp, if (selected) colors.brandPrimary else colors.borderSubtle, RoundedCornerShape(ZolieRadius.lg))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .semantics(mergeDescendants = true) {}
             .padding(ZolieSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -147,6 +161,10 @@ private fun LayoutOption(layout: HomeLayout, selected: Boolean, onSelect: () -> 
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 when (layout) {
+                    HomeLayout.CLEAN -> CleanSketch()
+                    HomeLayout.LIVELY -> LivelySketch()
+                    HomeLayout.PHOTO -> PhotoSketch()
+                    HomeLayout.MIXED -> MixedSketch()
                     HomeLayout.CLASSIC -> ClassicSketch()
                     HomeLayout.MOSAIC -> MosaicSketch()
                     HomeLayout.FOCUS -> FocusSketch()
@@ -179,6 +197,102 @@ private fun LayoutOption(layout: HomeLayout, selected: Boolean, onSelect: () -> 
             textAlign = TextAlign.Center
         )
     }
+}
+
+private const val PER_ROW = 3
+
+/** A small drawing of a Home style, for the picker and the styles hint. */
+@Composable
+fun HomeStyleSketch(layout: HomeLayout, modifier: Modifier = Modifier) {
+    val colors = ZolieTheme.colors
+    Box(
+        modifier
+            .clip(RoundedCornerShape(ZolieRadius.md))
+            .background(colors.surfaceContainer)
+            .padding(6.dp)
+            .clearAndSetSemantics {}
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            when (layout) {
+                HomeLayout.CLEAN -> CleanSketch()
+                HomeLayout.LIVELY -> LivelySketch()
+                HomeLayout.PHOTO -> PhotoSketch()
+                HomeLayout.MIXED -> MixedSketch()
+                HomeLayout.CLASSIC -> ClassicSketch()
+                HomeLayout.MOSAIC -> MosaicSketch()
+                HomeLayout.FOCUS -> FocusSketch()
+            }
+        }
+    }
+}
+
+/** Plain black page, the photo edge to edge, the actions under it. */
+@Composable
+private fun ColumnScope.CleanSketch() {
+    val colors = ZolieTheme.colors
+    val page = if (colors.isDark) Color.Black else Color.White
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(page).padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Dot(colors.brandAccent.copy(alpha = 0.7f))
+            Spacer(Modifier.width(4.dp))
+            Line(0.45f)
+        }
+        Block(height = 56, color = colors.textTertiary.copy(alpha = 0.35f))
+        Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Dot(colors.brandAccent)
+            Dot(colors.textTertiary.copy(alpha = 0.6f))
+            Dot(colors.textTertiary.copy(alpha = 0.6f))
+        }
+        Box(Modifier.padding(horizontal = 4.dp)) { Line(0.7f) }
+    }
+}
+
+/** A card with friends' faces, emoji bubbles and a quick reply bar. */
+@Composable
+private fun ColumnScope.LivelySketch() {
+    val colors = ZolieTheme.colors
+    Card(colors.surfaceDefault) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(colors.brandPrimary.copy(alpha = 0.5f))
+            Spacer(Modifier.width(4.dp))
+            Line(0.4f)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.width(14.dp).height(6.dp).clip(CircleShape).background(colors.brandPrimary))
+        }
+        Block(height = 40, color = colors.brandAccent.copy(alpha = 0.3f))
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(colors.brandAccent, colors.brandPrimary, colors.sunContainer).forEach { Dot(it) }
+        }
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(colors.surfaceContainer))
+    }
+}
+
+/** Photos first, edge to edge, a big heart. */
+@Composable
+private fun ColumnScope.PhotoSketch() {
+    val colors = ZolieTheme.colors
+    repeat(2) { index ->
+        Box(Modifier.fillMaxWidth().height(if (index == 0) 62.dp else 44.dp).background(colors.brandPrimary.copy(alpha = if (index == 0) 0.3f else 0.2f))) {
+            if (index == 0) Text("♥", color = Color.White.copy(alpha = 0.85f), modifier = Modifier.align(Alignment.Center))
+        }
+    }
+}
+
+/** Posts with rows between them: clips, today, people. */
+@Composable
+private fun ColumnScope.MixedSketch() {
+    val colors = ZolieTheme.colors
+    Card(colors.surfaceDefault) {
+        Line(0.5f)
+        Block(height = 26, color = colors.brandPrimary.copy(alpha = 0.25f))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        repeat(3) { Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(3.dp)).background(colors.brandAccent.copy(alpha = 0.35f))) }
+    }
+    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(3.dp)).background(colors.sunContainer))
 }
 
 @Composable

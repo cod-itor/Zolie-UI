@@ -138,14 +138,14 @@ fun EventCover(event: EventDto, modifier: Modifier = Modifier) {
 
 /** The "Happening near you" row on Home. It takes no space when there is nothing to show. */
 @Composable
-fun HomeEventsSection(viewModel: EventsViewModel, env: FeedEnv, showEmpty: Boolean = true) {
+fun HomeEventsSection(viewModel: EventsViewModel, env: FeedEnv, showEmpty: Boolean = true, title: Int = R.string.home_events_title) {
     val colors = ZolieTheme.colors
     val state = viewModel.pager.state
     if (!showEmpty && (state is UiState.Empty || state is UiState.Error)) return
     Column(verticalArrangement = Arrangement.spacedBy(ZolieSpacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.home_events_title),
+                stringResource(title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f)

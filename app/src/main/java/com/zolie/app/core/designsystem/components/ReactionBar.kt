@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,7 +79,10 @@ fun ReactionPillWithPicker(
     accessibilityLabel: String,
     onQuickToggle: () -> Unit,
     onSelectReaction: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    plain: Boolean = false,
+    likedTint: Color = Color.Unspecified,
+    label: String? = null
 ) {
     val colors = ZolieTheme.colors
     val haptic = LocalHapticFeedback.current
@@ -202,17 +208,39 @@ fun ReactionPillWithPicker(
                     scaleY = pop
                 }
                 .clip(CircleShape)
-                .background(if (activeEmoji != null) colors.brandPrimaryContainer else colors.surfaceContainer)
-                .border(
-                    width = 1.dp,
-                    color = if (activeEmoji != null) colors.brandPrimary.copy(alpha = 0.45f) else colors.borderSubtle,
-                    shape = CircleShape
+                .then(
+                    if (plain) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .background(if (activeEmoji != null) colors.brandPrimaryContainer else colors.surfaceContainer)
+                            .border(
+                                width = 1.dp,
+                                color = if (activeEmoji != null) colors.brandPrimary.copy(alpha = 0.45f) else colors.borderSubtle,
+                                shape = CircleShape
+                            )
+                    }
                 )
                 .indication(interactions, LocalIndication.current)
-                .padding(horizontal = PILL_PADDING, vertical = 6.dp),
+                .padding(horizontal = if (plain) 6.dp else PILL_PADDING, vertical = if (plain) 11.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (displayEmojis.isEmpty()) {
+            if (plain) {
+                val iconSize = if (label != null) 20.dp else 26.dp
+                when (activeEmoji) {
+                    null -> Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = if (label != null) colors.textSecondary else colors.iconDefault, modifier = Modifier.size(iconSize))
+                    "💜" -> Icon(Icons.Filled.Favorite, contentDescription = null, tint = likedTint.takeOrElse { colors.brandAccent }, modifier = Modifier.size(iconSize))
+                    else -> Text(text = activeEmoji, fontSize = PILL_EMOJI_SIZE)
+                }
+                if (label != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (activeEmoji != null) likedTint.takeOrElse { colors.brandAccent } else colors.textSecondary
+                    )
+                }
+            } else if (displayEmojis.isEmpty()) {
                 Icon(
                     imageVector = Icons.Outlined.FavoriteBorder,
                     contentDescription = null,
@@ -225,12 +253,12 @@ fun ReactionPillWithPicker(
                     fontSize = PILL_EMOJI_SIZE
                 )
             }
-            if (count != null && count > 0) {
+            if (count != null && count > 0 && label == null) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = formatCompactCount(count),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (activeEmoji != null) colors.brandPrimary else colors.textPrimary
+                    style = if (plain) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (activeEmoji != null && !plain) colors.brandPrimary else colors.textPrimary
                 )
             }
         }
