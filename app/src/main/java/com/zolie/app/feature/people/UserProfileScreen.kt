@@ -178,7 +178,7 @@ private fun ProfileContent(
         fullWidthItem("header") {
             ProfileHero(
                 data = profile.toHeader(followStatus),
-                pullPx = pull,
+                pullPx = { pull },
                 onFollowers = if (visible) ({ host.openFollows(profile.id, profile.username, false) }) else null,
                 onFollowing = if (visible) ({ host.openFollows(profile.id, profile.username, true) }) else null,
                 highlights = { if (visible) host.highlightsContent?.invoke(profile.id, profile.isMe) }
@@ -227,8 +227,7 @@ private fun ProfileContent(
         }
     }
     }
-    val progress by rememberHeroProgress(gridState)
-    val pinned by rememberTabsPinned(gridState, "tabs")
+    ProfileChrome(gridState, "tabs") { progress, pinned ->
     Column(Modifier.fillMaxWidth()) {
         ProfileTopBar(
             progress = progress,
@@ -241,6 +240,7 @@ private fun ProfileContent(
             }
         )
         if (pinned && visible) ProfileTabs(tabs, tab, { tab = it })
+    }
     }
     }
 }

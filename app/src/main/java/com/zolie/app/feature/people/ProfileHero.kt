@@ -1,5 +1,6 @@
 package com.zolie.app.feature.people
 
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -99,6 +101,17 @@ fun rememberHeroProgress(state: LazyGridState): State<Float> {
     }
 }
 
+/**
+ * Reads the hero progress and pinned state in its own scope, so scrolling only recomposes the bar and not the
+ * whole profile screen and grid.
+ */
+@Composable
+fun ProfileChrome(state: LazyGridState, tabsKey: String, content: @Composable (progress: Float, pinned: Boolean) -> Unit) {
+    val progress by rememberHeroProgress(state)
+    val pinned by rememberTabsPinned(state, tabsKey)
+    content(progress, pinned)
+}
+
 /** True once the tabs row has slid under the top bar, so a pinned copy should show. */
 @Composable
 fun rememberTabsPinned(state: LazyGridState, tabsKey: String): State<Boolean> {
@@ -121,7 +134,7 @@ fun rememberTabsPinned(state: LazyGridState, tabsKey: String): State<Boolean> {
 @Composable
 fun ProfileHero(
     data: ProfileHeaderData,
-    pullPx: Float,
+    pullPx: () -> Float,
     modifier: Modifier = Modifier,
     onFollowers: (() -> Unit)? = null,
     onFollowing: (() -> Unit)? = null,
@@ -130,18 +143,25 @@ fun ProfileHero(
     actions: @Composable RowScope.() -> Unit
 ) {
     val colors = ZolieTheme.colors
-    val density = LocalDensity.current
     val context = LocalContext.current
     val host = LocalPeopleHost.current
     val khmer = isKhmerLocale()
     val reduced = rememberAnimationsOff()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val pullDp = with(density) { pullPx.toDp() }
     val appear = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(420)) }
 
     Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(PROFILE_COVER_HEIGHT + statusTop + pullDp).zIndex(1f)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val height = (PROFILE_COVER_HEIGHT + statusTop).roundToPx() + pullPx().roundToInt().coerceAtLeast(0)
+                    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                    layout(placeable.width, height) { placeable.place(0, 0) }
+                }
+                .zIndex(1f)
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()

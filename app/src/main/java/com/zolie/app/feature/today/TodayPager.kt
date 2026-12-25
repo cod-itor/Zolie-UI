@@ -191,6 +191,7 @@ fun TodayPager(
     covered: Boolean,
     onOpened: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onPanelShownChange: (Boolean) -> Unit = {},
     content: @Composable (homeTaps: Int) -> Unit
 ) {
     val vm = rememberTodayViewModel(container)
@@ -275,6 +276,9 @@ fun TodayPager(
         }
     }
     val panelVisible by remember(state) { derivedStateOf { state.isOpen || state.isPulling || state.progress > 0f } }
+    val currentOnPanelShown by rememberUpdatedState(onPanelShownChange)
+    LaunchedEffect(enabled, panelVisible) { currentOnPanelShown(enabled && panelVisible) }
+    DisposableEffect(Unit) { onDispose { currentOnPanelShown(false) } }
 
     Box(Modifier.fillMaxSize().background(ZolieTheme.colors.surfaceContainer).then(gesture)) {
         Box(

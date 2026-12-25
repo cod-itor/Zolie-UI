@@ -110,8 +110,7 @@ import com.zolie.app.feature.people.key
 import com.zolie.app.feature.people.mediaGrid
 import com.zolie.app.feature.people.peopleRepository
 import com.zolie.app.feature.people.profileContentRepository
-import com.zolie.app.feature.people.rememberHeroProgress
-import com.zolie.app.feature.people.rememberTabsPinned
+import com.zolie.app.feature.people.ProfileChrome
 import com.zolie.app.feature.people.shareText
 import com.zolie.app.feature.people.toHeader
 import com.zolie.app.feature.people.toTile
@@ -331,7 +330,7 @@ fun ProfileScreen(
                 fullWidthItem("header") {
                     ProfileHero(
                         data = me.toHeader(),
-                        pullPx = pull,
+                        pullPx = { pull },
                         onFollowers = { host.openFollows(me.id, me.username, following = false) },
                         onFollowing = { host.openFollows(me.id, me.username, following = true) },
                         highlights = highlights,
@@ -381,8 +380,7 @@ fun ProfileScreen(
                 }
             }
         }
-        val progress by rememberHeroProgress(gridState)
-        val pinned by rememberTabsPinned(gridState, "tabs")
+        ProfileChrome(gridState, "tabs") { progress, pinned ->
         Column(Modifier.fillMaxWidth()) {
             ProfileTopBar(
                 progress = progress,
@@ -394,6 +392,7 @@ fun ProfileScreen(
                 }
             )
             if (pinned) ProfileTabs(tabs, tab, { tab = it })
+        }
         }
     }
 

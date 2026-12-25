@@ -40,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.derivedStateOf
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -250,12 +253,14 @@ fun ZoliePullRefresh(
                 )
             }
         } else {
+            val shown by remember { derivedStateOf { offset.value > 0.5f } }
             PullHeader(
                 phase = phase,
-                progress = progress,
-                heightPx = offset.value,
-                popScale = pop.value,
-                shakePx = shake.value,
+                shown = shown,
+                progress = { math.progress(offset.value) },
+                heightPx = { offset.value },
+                popScale = { pop.value },
+                shakePx = { shake.value },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .then(if (onPullOffset != null) Modifier.statusBarsPadding().padding(top = 48.dp) else Modifier)
@@ -267,16 +272,15 @@ fun ZoliePullRefresh(
 @Composable
 private fun PullHeader(
     phase: PullPhase,
-    progress: Float,
-    heightPx: Float,
-    popScale: Float,
-    shakePx: Float,
+    shown: Boolean,
+    progress: () -> Float,
+    heightPx: () -> Float,
+    popScale: () -> Float,
+    shakePx: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    if (heightPx <= 0.5f && phase == PullPhase.IDLE) return
+    if (!shown && phase == PullPhase.IDLE) return
     val colors = ZolieTheme.colors
-    val density = LocalDensity.current
-    val heightDp = with(density) { heightPx.toDp() }
     val label = when (phase) {
         PullPhase.ARMED -> stringResource(R.string.refresh_release)
         PullPhase.REFRESHING -> stringResource(R.string.refresh_refreshing)
@@ -285,29 +289,38 @@ private fun PullHeader(
         else -> stringResource(R.string.refresh_pull)
     }
     val loop = rememberInfiniteTransition(label = "refreshLoop")
-    val spin by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin")
-    val bounce by loop.animateFloat(1f, 1.07f, infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bounce")
+    val spin = loop.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin")
+    val bounce = loop.animateFloat(1f, 1.07f, infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bounce")
     val refreshing = phase == PullPhase.REFRESHING
     val primary = colors.brandPrimary
     val accent = colors.brandAccent
     val track = colors.borderSubtle
-    val logoScale = (0.4f + 0.6f * progress) * popScale * (if (refreshing) bounce else 1f)
-    val logoRotation = if (refreshing) 0f else (1f - progress) * -120f
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .height(heightDp)
+            .layout { measurable, constraints ->
+                val height = heightPx().roundToInt().coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            }
             .graphicsLayer {
-                translationX = shakePx * density.density
-                alpha = progress.coerceAtLeast(if (phase == PullPhase.IDLE) 0f else 0.0001f).coerceIn(0f, 1f)
+                translationX = shakePx() * density
+                alpha = progress().coerceAtLeast(if (phase == PullPhase.IDLE) 0f else 0.0001f).coerceIn(0f, 1f)
             }
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        Spacer(Modifier.height(((heightDp - 60.dp) / 2).coerceAtLeast(0.dp)))
+        Spacer(
+            Modifier.layout { measurable, constraints ->
+                val height = ((heightPx() - 60.dp.toPx()) / 2).roundToInt().coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            }
+        )
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
             Canvas(Modifier.size(44.dp)) {
+                val progress = progress()
                 val stroke = 3.dp.toPx()
                 val inset = stroke / 2 + 1.dp.toPx()
                 val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
@@ -324,7 +337,7 @@ private fun PullHeader(
                 }
                 drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
                 when (phase) {
-                    PullPhase.REFRESHING -> rotate(spin) {
+                    PullPhase.REFRESHING -> rotate(spin.value) {
                         drawArc(
                             brush = Brush.sweepGradient(listOf(Color.Transparent, accent, primary)),
                             startAngle = 0f,
@@ -364,9 +377,11 @@ private fun PullHeader(
                     modifier = Modifier
                         .size(30.dp)
                         .graphicsLayer {
+                            val p = progress()
+                            val logoScale = (0.4f + 0.6f * p) * popScale() * (if (refreshing) bounce.value else 1f)
                             scaleX = logoScale
                             scaleY = logoScale
-                            rotationZ = logoRotation
+                            rotationZ = if (refreshing) 0f else (1f - p) * -120f
                         }
                         .clip(CircleShape)
                         .background(colors.surfaceDefault)

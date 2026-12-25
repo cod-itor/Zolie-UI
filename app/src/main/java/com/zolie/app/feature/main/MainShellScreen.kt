@@ -54,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -193,12 +192,13 @@ private fun MainShellContent(
     var initialChatRequests by rememberSaveable { mutableStateOf(false) }
     var chatLaunchKey by rememberSaveable { mutableIntStateOf(0) }
     var reselected by remember { mutableStateOf<Map<MainTab, Int>>(emptyMap()) }
-    val density = LocalDensity.current
-    val dockAutoHide = remember(density) { DockAutoHide(with(density) { DOCK_HIDE_THRESHOLD.toPx() }) }
     val animationsOff = rememberAnimationsOff()
     val imeVisible = WindowInsets.isImeVisible
     val dockProgress = remember { Animatable(0f) }
-    LaunchedEffect(selectedTab) { dockAutoHide.enabled = selectedTab != MainTab.CLIPS }
+    var todayShown by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val headerAutoHide = remember(density) { DockAutoHide(with(density) { HEADER_HIDE_THRESHOLD.toPx() }) }
+    LaunchedEffect(selectedTab) { headerAutoHide.enabled = selectedTab == MainTab.HOME }
     val appContext = LocalContext.current.applicationContext
     val clipsViewStore = remember(appContext) { ClipsViewStore(appContext) }
     val dockStore = remember(appContext) { DockStore(appContext) }
@@ -209,7 +209,6 @@ private fun MainShellContent(
     val swipeOffset = remember { Animatable(0f) }
     var swipeDirection by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
-    val screenWidthPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     var clipsImmersive by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selectedTab) {
         clipsImmersive = selectedTab == MainTab.CLIPS && clipsViewStore.current()
@@ -219,7 +218,8 @@ private fun MainShellContent(
         immersive = clipsImmersive,
         covered = peopleHost.isCoveringShell()
     )
-    val dockShouldHide = (dockAutoHide.hidden || clipsHideDock) && !imeVisible
+    val todayCoversDock = todayShown && selectedTab == MainTab.HOME && overlay == MainOverlay.NONE
+    val dockShouldHide = (clipsHideDock || todayCoversDock) && !imeVisible
     LaunchedEffect(dockShouldHide, animationsOff) {
         val target = if (dockShouldHide) 1f else 0f
         if (animationsOff) dockProgress.snapTo(target)
@@ -474,7 +474,7 @@ private fun MainShellContent(
             label = "mainOverlayTransition"
         ) { currentOverlay ->
             if (currentOverlay == MainOverlay.NONE) {
-                Box(modifier = Modifier.fillMaxSize().nestedScroll(dockAutoHide)) {
+                Box(modifier = Modifier.fillMaxSize().nestedScroll(headerAutoHide)) {
                     // 4-Tab Root Shell
                     Column(Modifier.fillMaxSize()) {
                         AnimatedVisibility(visible = shownUploads.isNotEmpty()) {
@@ -510,7 +510,7 @@ private fun MainShellContent(
                                             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                             swipeDirection = if (swipePages.indexOf(target) > swipePages.indexOf(selectedTab)) 1 else -1
                                             scope.launch { swipeOffset.snapTo(0f) }
-                                            dockAutoHide.show()
+                                            headerAutoHide.show()
                                             selectedTab = target
                                         } else {
                                             scope.launch { swipeOffset.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) }
@@ -531,7 +531,8 @@ private fun MainShellContent(
                                             signedIn = me != null,
                                             homeTaps = reselected[MainTab.HOME] ?: 0,
                                             covered = peopleHost.isCoveringShell() || feedNavigator.current != null,
-                                            onOpened = dockAutoHide::show,
+                                            onOpened = headerAutoHide::show,
+                                            onPanelShownChange = { todayShown = it },
                                             onShowMessage = ::showMessage
                                         ) { homeTaps ->
                                         HomeScreen(
@@ -550,7 +551,7 @@ private fun MainShellContent(
                                             showSearchIcon = DockRules.headerShows(DockItem.EXPLORE, dockItems),
                                             showMessagesIcon = DockRules.headerShows(DockItem.MESSAGES, dockItems),
                                             showActivityIcon = DockRules.headerShows(DockItem.NOTIFICATIONS, dockItems),
-                                            chromeHidden = dockShouldHide,
+                                            chromeHidden = headerAutoHide.hidden && !imeVisible,
                                             greetingAllowed = feedNavigator.current == null && !peopleHost.isCoveringShell()
                                         )
                                         }
@@ -619,22 +620,13 @@ private fun MainShellContent(
                                 DockItem.MESSAGES to DockBadge(count = chatUnread),
                                 DockItem.NOTIFICATIONS to DockBadge(dot = notificationUnread > 0)
                             ),
-                            indicatorShift = run {
-                                val drag = swipeOffset.value
-                                val target = if (drag == 0f) null else TabSwipeRules.neighbor(swipePages, selectedTab, TabSwipeRules.directionOf(drag))
-                                if (target == null) 0f else {
-                                    val from = dockItems.indexOfFirst { it.tab == selectedTab }
-                                    val to = dockItems.indexOfFirst { it.tab == target }
-                                    (to - from) * (kotlin.math.abs(drag) / screenWidthPx).coerceIn(0f, 1f)
-                                }
-                            },
                             onSelect = { item ->
                                 swipeDirection = 0
                                 val tab = item.tab
                                 when {
                                     tab != null -> {
                                         if (tab == selectedTab) reselected = reselected + (tab to (reselected[tab] ?: 0) + 1)
-                                        dockAutoHide.show()
+                                        headerAutoHide.show()
                                         selectedTab = tab
                                     }
                                     item == DockItem.EXPLORE -> overlay = MainOverlay.SEARCH
@@ -653,7 +645,7 @@ private fun MainShellContent(
                     CreateMenu(
                         expanded = createMenuOpen,
                         onExpandedChange = { open -> if (open && me == null) showGuestPrompt = true else createMenuOpen = open },
-                        hiddenFraction = dockProgress.value,
+                        hiddenFraction = { dockProgress.value },
                         onAction = { action ->
                             when (action) {
                                 CreateAction.POST -> overlay = MainOverlay.CREATE_POST
@@ -936,5 +928,5 @@ private fun MainShellContent(
     }
 }
 
-private val DOCK_HIDE_THRESHOLD = 8.dp
 private val DOCK_HIDE_EXTRA = 24.dp
+private val HEADER_HIDE_THRESHOLD = 8.dp

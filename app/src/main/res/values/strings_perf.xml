@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lite_mode">Lite mode</string>
+    <string name="settings_lite_mode_sub">Fewer effects, lighter pictures and no video loading ahead. Smoother on older phones.</string>
+    <string name="settings_lite_mode_auto">On by default on this phone</string>
+</resources>

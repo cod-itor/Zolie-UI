@@ -1,9 +1,9 @@
 package com.zolie.app.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -113,6 +113,7 @@ import com.zolie.app.core.network.dto.MeDto
 import com.zolie.app.core.network.dto.PostDto
 import com.zolie.app.core.preferences.AppLocale
 import com.zolie.app.core.preferences.LocaleController
+import com.zolie.app.core.perf.rememberLiteMode
 import com.zolie.app.core.ui.CursorPager
 import com.zolie.app.core.ui.HoldInAppBanners
 import com.zolie.app.core.ui.RetryWhenOnline
@@ -390,12 +391,17 @@ private fun LazyListScope.homePosts(
             } else {
                 posts.forEachIndexed { index, post ->
                     item(key = POST_KEY + post.id, contentType = "post") {
-                        Crossfade(
-                            targetState = layout,
-                            animationSpec = tween(ZolieMotion.FAST_MS),
-                            label = "homeLayout",
-                            modifier = Modifier.animateItem().then(if (layout == HomeLayout.FOCUS) Modifier.fillParentMaxHeight(FOCUS_HEIGHT) else Modifier)
-                        ) { shown -> HomePostItem(post, ui, shown) }
+                        val itemModifier = Modifier.animateItem().then(if (layout == HomeLayout.FOCUS) Modifier.fillParentMaxHeight(FOCUS_HEIGHT) else Modifier)
+                        if (rememberLiteMode()) {
+                            Box(itemModifier) { HomePostItem(post, ui, layout) }
+                        } else {
+                            Crossfade(
+                                targetState = layout,
+                                animationSpec = tween(ZolieMotion.FAST_MS),
+                                label = "homeLayout",
+                                modifier = itemModifier
+                            ) { shown -> HomePostItem(post, ui, shown) }
+                        }
                     }
                     extrasAfter(index)
                 }

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.zolie.app.R
 import com.zolie.app.core.designsystem.icons.ZolieIcons
-import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
 import com.zolie.app.core.ui.rememberAnimationsOff
 
@@ -56,9 +55,9 @@ enum class CreateAction(val labelRes: Int, val icon: ImageVector) {
 }
 
 /** Where the toggle sits so it lands exactly on the empty slot at the end of the dock. */
-private val TOGGLE_SIZE = 52.dp
-private val TOGGLE_END = 22.dp
-private val TOGGLE_BOTTOM = 18.dp
+private val TOGGLE_END = 16.dp
+private val TOGGLE_BOTTOM = 12.dp
+private val MENU_INSET = 16.dp
 
 /**
  * The + in the dock opens an expressive menu: the + turns into ✕ and the choices spring up above it.
@@ -70,7 +69,7 @@ fun BoxScope.CreateMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onAction: (CreateAction) -> Unit,
-    hiddenFraction: Float,
+    hiddenFraction: () -> Float,
     modifier: Modifier = Modifier
 ) {
     val colors = ZolieTheme.colors
@@ -96,17 +95,18 @@ fun BoxScope.CreateMenu(
         modifier = modifier
             .align(Alignment.BottomEnd)
             .navigationBarsPadding()
-            .padding(end = TOGGLE_END - ZolieSpacing.lg, bottom = TOGGLE_BOTTOM - ZolieSpacing.lg)
+            .offset(x = MENU_INSET - TOGGLE_END, y = MENU_INSET - TOGGLE_BOTTOM)
             .graphicsLayer {
-                translationY = hiddenFraction * 220f * density
-                alpha = 1f - hiddenFraction
+                val hidden = hiddenFraction()
+                translationY = hidden * 220f * density
+                alpha = 1f - hidden
             },
         button = {
             ToggleFloatingActionButton(
                 checked = expanded,
                 onCheckedChange = onExpandedChange,
                 containerColor = { progress -> lerp(colors.brandPrimary, colors.brandPrimaryContainer, progress) },
-                containerSize = { TOGGLE_SIZE },
+                containerSize = { CREATE_SIZE },
                 modifier = Modifier.semantics {
                     contentDescription = menuLabel
                     stateDescription = stateText

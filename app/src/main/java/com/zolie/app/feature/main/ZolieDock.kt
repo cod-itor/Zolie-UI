@@ -6,17 +6,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,13 +21,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,14 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,12 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -78,7 +59,7 @@ import com.zolie.app.core.designsystem.icons.ZolieIcons
 import com.zolie.app.core.designsystem.theme.ZolieMotion
 import com.zolie.app.core.designsystem.theme.ZolieSpacing
 import com.zolie.app.core.designsystem.theme.ZolieTheme
-import com.zolie.app.core.ui.rememberAnimationsOff
+import com.zolie.app.core.perf.rememberLiteMode
 
 enum class MainTab(
     @param:StringRes val labelRes: Int,
@@ -90,6 +71,9 @@ enum class MainTab(
     SNEH(R.string.tab_sneh, ZolieIcons.FavoriteFilled, ZolieIcons.Favorite),
     ME(R.string.tab_me, ZolieIcons.PersonFilled, ZolieIcons.Person)
 }
+
+/** The + button's size; the create menu's toggle sits on this slot. */
+val CREATE_SIZE = 64.dp
 
 /** What a bar item shows on top of its icon: a number, or just a dot. */
 data class DockBadge(val count: Long = 0, val dot: Boolean = false)
@@ -110,13 +94,6 @@ fun ZolieDock(
     )
 }
 
-private val DOCK_HEIGHT = 64.dp
-private val CREATE_SIZE = 52.dp
-
-/**
- * The floating bar: one translucent pill that holds the tabs and the create button. A soft gradient blob
- * slides behind the active tab; only the active tab shows its name.
- */
 @Composable
 fun ZolieDock(
     items: List<DockItem>,
@@ -127,130 +104,107 @@ fun ZolieDock(
     badges: Map<DockItem, DockBadge> = emptyMap(),
     applyInsets: Boolean = true,
     compact: Boolean = false,
-    showCreate: Boolean = true,
-    indicatorShift: Float = 0f
+    showCreate: Boolean = true
 ) {
     val colors = ZolieTheme.colors
-    val haptic = LocalHapticFeedback.current
-    val reduced = rememberAnimationsOff()
-    val glow = colors.brandPrimary.copy(alpha = if (colors.isDark) 0.35f else 0.22f)
-    Box(
+    val many = items.size >= DockRules.MAX
+    val lite = rememberLiteMode()
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .then(if (applyInsets) Modifier.navigationBarsPadding() else Modifier)
-            .padding(horizontal = if (compact) ZolieSpacing.sm else ZolieSpacing.lg, vertical = ZolieSpacing.md)
+            .padding(horizontal = if (compact) ZolieSpacing.sm else ZolieSpacing.lg, vertical = ZolieSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) ZolieSpacing.sm else ZolieSpacing.md),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(DOCK_HEIGHT)
-                .shadow(elevation = 18.dp, shape = CircleShape, clip = false, ambientColor = glow, spotColor = glow)
+                .weight(1f)
+                .then(if (lite) Modifier else Modifier.shadow(elevation = 10.dp, shape = CircleShape, clip = false))
                 .clip(CircleShape)
-                .background(colors.surfaceDefault.copy(alpha = 0.94f))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.55f), Color.Transparent)
-                    )
-                )
-                .border(
-                    1.dp,
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.9f), colors.borderSubtle)),
-                    CircleShape
-                )
-                .padding(6.dp),
+                .background(colors.surfaceDefault)
+                .border(1.dp, colors.borderSubtle, CircleShape)
+                .animateContentSize()
+                .padding(ZolieSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(ZolieSpacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val slot = if (items.isEmpty()) maxWidth else maxWidth / items.size
-                val index = items.indexOf(selected)
-                val indicatorX by animateDpAsState(
-                    targetValue = slot * index.coerceAtLeast(0),
-                    animationSpec = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-                    label = "dockIndicator"
-                )
-                if (index >= 0) {
-                    Box(
-                        Modifier
-                            .offset(x = indicatorX + slot * indicatorShift)
-                            .width(slot)
-                            .fillMaxHeight()
-                            .padding(horizontal = 2.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(colors.brandPrimary.copy(alpha = 0.24f), colors.brandAccent.copy(alpha = 0.16f))
-                                )
-                            )
-                    )
-                }
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    items.forEach { item ->
-                        key(item) {
-                            DockButton(
-                                item = item,
-                                selected = item == selected,
-                                badge = badges[item],
-                                onClick = {
-                                    if (item != selected) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    onSelect(item)
-                                },
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                            )
-                        }
-                    }
+            items.forEach { item ->
+                key(item) {
+                    DockButton(item, item == selected, badges[item], showLabel = !many, onClick = { onSelect(item) })
                 }
             }
-            Spacer(Modifier.width(6.dp))
-            if (showCreate) CreateButton(onCreateClick) else Spacer(Modifier.size(CREATE_SIZE))
+        }
+
+        if (!showCreate) {
+            Spacer(Modifier.size(CREATE_SIZE))
+            return@Row
+        }
+        val fabInteraction = remember { MutableInteractionSource() }
+        val fabPressed by fabInteraction.collectIsPressedAsState()
+        val fabScale by animateFloatAsState(
+            targetValue = if (fabPressed) 0.92f else 1f,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            label = "fabScale"
+        )
+        Box(
+            modifier = Modifier
+                .size(CREATE_SIZE)
+                .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
+                }
+                .then(if (lite) Modifier else Modifier.shadow(elevation = 12.dp, shape = CircleShape, clip = false))
+                .clip(CircleShape)
+                .background(colors.brandPrimary)
+                .clickable(
+                    interactionSource = fabInteraction,
+                    indication = LocalIndication.current,
+                    onClick = onCreateClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = ZolieIcons.Add,
+                contentDescription = stringResource(R.string.composer_title),
+                tint = colors.brandOnPrimary,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun CreateButton(onClick: () -> Unit) {
+private fun RowScope.DockButton(item: DockItem, selected: Boolean, badge: DockBadge?, showLabel: Boolean, onClick: () -> Unit) {
     val colors = ZolieTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.9f else 1f, spring(stiffness = Spring.StiffnessMediumLow), label = "createScale")
-    Box(
-        modifier = Modifier
-            .size(CREATE_SIZE)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(colors.brandAccent, colors.brandPrimary)))
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(ZolieIcons.Add, contentDescription = stringResource(R.string.composer_title), tint = Color.White, modifier = Modifier.size(28.dp))
-    }
-}
-
-@Composable
-private fun DockButton(item: DockItem, selected: Boolean, badge: DockBadge?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = ZolieTheme.colors
+    val tabWeight by animateFloatAsState(
+        targetValue = if (selected && showLabel) 1.85f else 1f,
+        animationSpec = tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing),
+        label = "dockWeight"
+    )
+    val pillBg by animateColorAsState(
+        targetValue = if (selected) colors.brandPrimaryContainer else Color.Transparent,
+        animationSpec = tween(ZolieMotion.FAST_MS),
+        label = "dockPillBg"
+    )
     val contentColor by animateColorAsState(
         targetValue = if (selected) colors.brandPrimary else colors.iconInactive,
         animationSpec = tween(ZolieMotion.FAST_MS),
         label = "dockContent"
     )
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.88f else 1f, spring(stiffness = Spring.StiffnessMedium), label = "dockPress")
     val label = stringResource(item.labelRes)
-    Column(
-        modifier = modifier
+    Row(
+        modifier = Modifier
+            .weight(tabWeight)
+            .height(48.dp)
             .clip(CircleShape)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Tab, onClickLabel = label, onClick = onClick)
+            .background(pillBg)
+            .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick)
             .semantics { this.selected = selected }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(horizontal = if (selected && showLabel) 12.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
         Box {
             Icon(
@@ -261,11 +215,11 @@ private fun DockButton(item: DockItem, selected: Boolean, badge: DockBadge?, onC
             )
             when {
                 badge == null -> Unit
-                badge.count > 0 -> CountBadge(count = badge.count, modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp))
+                badge.count > 0 -> CountBadge(count = badge.count, modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
                 badge.dot -> Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-1).dp)
+                        .offset(x = 2.dp, y = (-1).dp)
                         .size(9.dp)
                         .clip(CircleShape)
                         .background(colors.brandAccent)
@@ -273,19 +227,22 @@ private fun DockButton(item: DockItem, selected: Boolean, badge: DockBadge?, onC
             }
         }
         AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn(tween(ZolieMotion.FAST_MS)) + expandVertically(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(ZolieMotion.FAST_MS)) + shrinkVertically(tween(ZolieMotion.FAST_MS, easing = FastOutSlowInEasing))
+            visible = selected && showLabel,
+            enter = fadeIn(tween(ZolieMotion.FAST_MS)) + expandHorizontally(tween(ZolieMotion.STANDARD_MS, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(ZolieMotion.FAST_MS)) + shrinkHorizontally(tween(ZolieMotion.FAST_MS, easing = FastOutSlowInEasing))
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = contentColor,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = contentColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
+

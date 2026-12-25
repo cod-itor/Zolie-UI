@@ -359,7 +359,7 @@ private fun ClipPager(
         if (!active || dataSaver) return@LaunchedEffect
         // On a slow network the clip being watched comes first.
         while (pool.playerFor(id)?.hasReserve != true) delay(250)
-        upcoming.take(videoCache.preloadLimit).forEachIndexed { index, clip ->
+        upcoming.take(videoCache.clipPreloadLimit).forEachIndexed { index, clip ->
             val url = clip.videoUrl ?: return@forEachIndexed
             videoCache.preload(url)
             if (index == 0) pool.prepareNext(clip.id, url, currentId = id)

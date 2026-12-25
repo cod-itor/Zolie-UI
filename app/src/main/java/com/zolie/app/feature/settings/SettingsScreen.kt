@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.zolie.app.R
+import com.zolie.app.core.perf.LiteMode
+import com.zolie.app.core.perf.LiteSetting
 import com.zolie.app.core.auth.SessionManager
 import com.zolie.app.core.designsystem.components.UserAvatarCircle
 import com.zolie.app.core.designsystem.components.ZolieButton
@@ -319,6 +321,20 @@ fun SettingsScreen(
                             updatingDataSaver = false
                         }
                     }
+                )
+                SettingsDivider()
+                val liteOn by LiteMode.state.collectAsState()
+                val liteSetting by LiteMode.setting.collectAsState()
+                SettingsToggleRow(
+                    icon = ZolieIcons.PhoneAndroid,
+                    title = stringResource(R.string.settings_lite_mode),
+                    subtitle = if (liteSetting == LiteSetting.AUTO && LiteMode.weakDevice) {
+                        stringResource(R.string.settings_lite_mode_auto)
+                    } else {
+                        stringResource(R.string.settings_lite_mode_sub)
+                    },
+                    checked = liteOn,
+                    onCheckedChange = { on -> LiteMode.set(context, if (on) LiteSetting.ON else LiteSetting.OFF) }
                 )
                 SettingsDivider()
                 SettingsNavRow(

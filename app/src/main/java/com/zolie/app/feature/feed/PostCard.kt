@@ -56,12 +56,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -100,6 +100,7 @@ import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.network.dto.VisibilityValues
 import com.zolie.app.core.ui.BurstOverlay
 import com.zolie.app.core.ui.MediaFrame
+import com.zolie.app.core.image.SmallBlurTransformation
 import com.zolie.app.core.ui.TrimBlackBarsTransformation
 import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.rememberPopScale
@@ -798,15 +799,23 @@ private fun PostImage(item: MediaItemDto, letterbox: Boolean, onRatio: (Float) -
             .build()
     }
     val description = item.altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_a11y_photo)
+    val backdrop = remember(item.url) {
+        ImageRequest.Builder(context)
+            .data(item.url)
+            .size(BACKDROP_PX)
+            .transformations(TrimBlackBarsTransformation(), SmallBlurTransformation())
+            .crossfade(false)
+            .build()
+    }
     Box(modifier) {
         if (letterbox) {
             AsyncImage(
-                model = request,
+                model = backdrop,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Low,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(28.dp)
                     .graphicsLayer {
                         scaleX = 1.15f
                         scaleY = 1.15f
@@ -901,3 +910,6 @@ private fun TextPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier: 
         BurstOverlay(trigger = burst, emoji = post.myReaction ?: "💜", modifier = Modifier.matchParentSize())
     }
 }
+
+/** The letterbox fill is decoded this small and blurred once; stretched, it reads like a live blur. */
+private const val BACKDROP_PX = 48
