@@ -90,6 +90,36 @@ class SnehLocationViewModel(
     }
 }
 
+/**
+ * Keeps the Sneh location current without asking: when location permission is already granted, it reads the
+ * phone's position and saves it. Without this the first location ever shared (for example an emulator's default)
+ * would stay forever and Sneh would show nobody nearby.
+ */
+class SnehLocationRefresher(
+    private val repository: SnehRepository,
+    private val source: SnehLocationSource,
+    private val hasPermission: () -> Boolean
+) {
+    /** True when a fresh location was saved. Never throws and never asks for permission. */
+    suspend fun refresh(): Boolean {
+        if (!hasPermission()) return false
+        val found = source.locate() as? SnehLocationResult.Found ?: return false
+        val lat = round(found.lat * 100.0) / 100.0
+        val lng = round(found.lng * 100.0) / 100.0
+        return repository.saveLocation(lat, lng) is ApiResult.Success
+    }
+
+    companion object {
+        fun device(repository: SnehRepository, context: Context): SnehLocationRefresher {
+            val appContext = context.applicationContext
+            return SnehLocationRefresher(repository, DeviceSnehLocationSource(appContext)) {
+                ContextCompat.checkSelfPermission(appContext, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+        }
+    }
+}
+
 class DeviceSnehLocationSource(context: Context) : SnehLocationSource {
     private val appContext = context.applicationContext
 

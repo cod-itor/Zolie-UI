@@ -47,6 +47,7 @@
     <string name="sneh_deck_nearby_empty_title">No one new nearby yet</string>
     <string name="sneh_deck_nearby_empty_body">Try a wider distance or age range, or come back tomorrow.</string>
     <string name="sneh_deck_adjust_preferences">Change preferences</string>
+    <string name="sneh_deck_update_location">Update my location</string>
     <string name="sneh_deck_check_again">Check again</string>
     <string name="sneh_deck_limit_title">You\'re done for today</string>
     <string name="sneh_deck_limit_body">You\'ve used all %1$d daily picks. New picks arrive in:</string>

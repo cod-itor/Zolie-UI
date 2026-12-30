@@ -103,7 +103,11 @@ private fun SnehMember(
         SnehRepository(container.datingApi, container.interestsApi, container.json)
     }
     val viewModel: SnehViewModel = viewModel(key = "sneh_${me.id}") {
-        SnehViewModel(repository, container.realtime.events)
+        SnehViewModel(
+            repository,
+            container.realtime.events,
+            locationRefresher = SnehLocationRefresher.device(repository, context)
+        )
     }
     val editorViewModel: SnehProfileViewModel = viewModel(key = "sneh_profile_${me.id}") {
         SnehProfileViewModel(

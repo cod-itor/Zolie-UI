@@ -100,14 +100,15 @@ internal fun SnehDeckContent(
                 onIntro = viewModel::openIntro
             )
             SnehDeckStage.LOCATION_REQUIRED -> locationPrompt(Modifier.fillMaxSize())
-            SnehDeckStage.NO_ONE_NEARBY -> SnehMessageState(
+            // Without location permission the update button could not work, so ask for it like the first time.
+            SnehDeckStage.NO_ONE_NEARBY -> if (!hasLocationPermission()) locationPrompt(Modifier.fillMaxSize()) else SnehMessageState(
                 icon = Icons.Outlined.SearchOff,
                 title = stringResource(R.string.sneh_deck_nearby_empty_title),
                 body = stringResource(R.string.sneh_deck_nearby_empty_body),
                 primaryLabel = stringResource(R.string.sneh_deck_adjust_preferences),
                 onPrimary = onOpenPreferences,
-                secondaryLabel = stringResource(R.string.sneh_deck_check_again),
-                onSecondary = { viewModel.loadDeck(showLoading = true) }
+                secondaryLabel = stringResource(R.string.sneh_deck_update_location),
+                onSecondary = { viewModel.loadDeck(showLoading = true, refreshLocation = true) }
             )
             SnehDeckStage.DAILY_LIMIT -> SnehDoneForToday(
                 nextPicksAtMillis = deck.nextPicksAtMillis,
@@ -509,4 +510,13 @@ private fun CountdownBox(value: Long, unit: String) {
         )
         Text(text = unit, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
     }
+}
+
+@Composable
+private fun hasLocationPermission(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.core.content.ContextCompat.checkSelfPermission(
+        context,
+        android.Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 }

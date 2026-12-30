@@ -23,6 +23,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class SnehSection {
     PICKS,
@@ -33,6 +34,7 @@ enum class SnehSection {
 class SnehViewModel(
     private val repository: SnehRepository,
     private val events: Flow<RealtimeEvent>,
+    private val locationRefresher: SnehLocationRefresher? = null,
     private val now: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     var gate by mutableStateOf<UiState<SnehGate>>(UiState.Loading)
@@ -73,6 +75,7 @@ class SnehViewModel(
 
     private var stack: SnehDeck? = null
     private var refreshedAt = 0L
+    private var locationRefreshedAt: Long? = null
     private var isStale = false
     private var gateJob: Job? = null
     private var deckJob: Job? = null
@@ -134,10 +137,11 @@ class SnehViewModel(
         }
     }
 
-    fun loadDeck(showLoading: Boolean = deck !is UiState.Content) {
+    fun loadDeck(showLoading: Boolean = deck !is UiState.Content, refreshLocation: Boolean = false) {
         deckJob?.cancel()
         if (showLoading) deck = UiState.Loading
         deckJob = viewModelScope.launch {
+            refreshLocationIfDue(force = refreshLocation)
             when (val result = repository.discovery(DISCOVERY_LIMIT)) {
                 is ApiResult.Success -> {
                     stack = result.data.toDeck(hiddenUserIds, inFlightUserIds)
@@ -147,6 +151,14 @@ class SnehViewModel(
                     if (deck is UiState.Content) notify(SnehNotice.Failure(result.error)) else deck = UiState.Error(result.error)
             }
         }
+    }
+
+    private suspend fun refreshLocationIfDue(force: Boolean) {
+        val refresher = locationRefresher ?: return
+        val last = locationRefreshedAt
+        if (!force && last != null && now() - last < LOCATION_REFRESH_MS) return
+        locationRefreshedAt = now()
+        withTimeoutOrNull(LOCATION_TIMEOUT_MS) { refresher.refresh() }
     }
 
     fun loadLikesCount() {
@@ -435,6 +447,8 @@ class SnehViewModel(
 
     private companion object {
         const val DISCOVERY_LIMIT = 10
+        const val LOCATION_REFRESH_MS = 30 * 60_000L
+        const val LOCATION_TIMEOUT_MS = 8_000L
         const val REFRESH_AFTER_MS = 60_000L
         const val CONVERSATION_REMOVED = "removed"
     }

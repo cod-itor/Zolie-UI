@@ -47,6 +47,7 @@
     <string name="sneh_deck_nearby_empty_title">មិនទាន់មាននរណាថ្មីនៅជិតទេ</string>
     <string name="sneh_deck_nearby_empty_body">សាកល្បងចម្ងាយ ឬអាយុឱ្យទូលាយជាងនេះ ឬត្រឡប់មកវិញថ្ងៃស្អែក។</string>
     <string name="sneh_deck_adjust_preferences">កែចំណូលចិត្ត</string>
+    <string name="sneh_deck_update_location">ធ្វើបច្ចុប្បន្នភាពទីតាំងរបស់ខ្ញុំ</string>
     <string name="sneh_deck_check_again">ពិនិត្យម្ដងទៀត</string>
     <string name="sneh_deck_limit_title">អ្នករួចរាល់សម្រាប់ថ្ងៃនេះ</string>
     <string name="sneh_deck_limit_body">អ្នកបានប្រើការជ្រើសរើសប្រចាំថ្ងៃទាំង %1$d អស់ហើយ។ ការជ្រើសរើសថ្មីនឹងមកដល់ក្នុង៖</string>
