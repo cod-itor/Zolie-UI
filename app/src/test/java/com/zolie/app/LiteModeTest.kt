@@ -2,7 +2,6 @@ package com.zolie.app
 
 import coil.size.Dimension
 import coil.size.Size
-import com.zolie.app.core.image.BoxBlur
 import com.zolie.app.core.media.videoCacheBytes
 import com.zolie.app.core.perf.DeviceClass
 import com.zolie.app.core.perf.LiteImageSizes
@@ -53,20 +52,5 @@ class LiteModeTest {
         val gb = 1024L * 1024 * 1024
         assertEquals(100L * 1024 * 1024, videoCacheBytes(10 * gb, lite = true))
         assertEquals(400L * 1024 * 1024, videoCacheBytes(10 * gb, lite = false))
-    }
-
-    @Test
-    fun boxBlurAveragesNeighboursAndKeepsFlatAreas() {
-        val white = 0xFFFFFFFF.toInt()
-        val black = 0xFF000000.toInt()
-        val flat = IntArray(9) { white }
-        val out = IntArray(9)
-        BoxBlur.horizontal(flat, out, 3, 3, 1)
-        assertTrue(out.all { it == white })
-
-        val row = intArrayOf(black, white, black)
-        val blurred = IntArray(3)
-        BoxBlur.horizontal(row, blurred, 3, 1, 1)
-        assertEquals(0x55, blurred[1] and 0xFF)
     }
 }

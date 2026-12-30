@@ -1,5 +1,6 @@
 package com.zolie.app.feature.feed
 
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -61,7 +62,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -100,7 +100,6 @@ import com.zolie.app.core.network.dto.UserSummaryDto
 import com.zolie.app.core.network.dto.VisibilityValues
 import com.zolie.app.core.ui.BurstOverlay
 import com.zolie.app.core.ui.MediaFrame
-import com.zolie.app.core.image.SmallBlurTransformation
 import com.zolie.app.core.ui.TrimBlackBarsTransformation
 import com.zolie.app.core.ui.callingName
 import com.zolie.app.core.ui.rememberPopScale
@@ -459,6 +458,7 @@ internal fun MediaCarousel(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
+            .clipToBounds()
             .background(ZolieTheme.colors.surfaceContainer)
     ) {
         HorizontalPager(
@@ -474,7 +474,6 @@ internal fun MediaCarousel(
             } else {
                 PostImage(
                     item = item,
-                    letterbox = MediaFrame.needsLetterbox(if (page == 0) raw else MediaFrame.rawRatio(item.width, item.height)),
                     onRatio = { if (page == 0) loaded = it },
                     modifier = Modifier
                         .fillMaxSize()
@@ -797,7 +796,7 @@ fun HiddenPostCard(onUndo: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PostImage(item: MediaItemDto, letterbox: Boolean, onRatio: (Float) -> Unit, modifier: Modifier = Modifier) {
+private fun PostImage(item: MediaItemDto, onRatio: (Float) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val request = remember(item.url) {
         ImageRequest.Builder(context)
@@ -806,41 +805,18 @@ private fun PostImage(item: MediaItemDto, letterbox: Boolean, onRatio: (Float) -
             .build()
     }
     val description = item.altText?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_a11y_photo)
-    val backdrop = remember(item.url) {
-        ImageRequest.Builder(context)
-            .data(item.url)
-            .size(BACKDROP_PX)
-            .transformations(TrimBlackBarsTransformation(), SmallBlurTransformation())
-            .crossfade(false)
-            .build()
-    }
-    Box(modifier) {
-        if (letterbox) {
-            AsyncImage(
-                model = backdrop,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.Low,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.15f
-                        scaleY = 1.15f
-                        alpha = 0.85f
-                    }
-            )
-        }
-        AsyncImage(
-            model = request,
-            contentDescription = description,
-            contentScale = if (letterbox) ContentScale.Fit else ContentScale.Crop,
-            onSuccess = { state ->
-                val drawable = state.result.drawable
-                MediaFrame.rawRatio(drawable.intrinsicWidth, drawable.intrinsicHeight)?.let(onRatio)
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-    }
+    // Like Instagram: the frame is held between 4:5 and 1.91:1 and the photo fills it, trimmed at the edges if it
+    // is taller or wider, so there are no bands or blurred fill around it.
+    AsyncImage(
+        model = request,
+        contentDescription = description,
+        contentScale = ContentScale.Crop,
+        onSuccess = { state ->
+            val drawable = state.result.drawable
+            MediaFrame.rawRatio(drawable.intrinsicWidth, drawable.intrinsicHeight)?.let(onRatio)
+        },
+        modifier = modifier
+    )
 }
 
 /** A text-only post, X-style: avatar on the left, then name and time, the words, and a quiet action row. */
@@ -919,4 +895,3 @@ private fun TextPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier: 
 }
 
 /** The letterbox fill is decoded this small and blurred once; stretched, it reads like a live blur. */
-private const val BACKDROP_PX = 48

@@ -13,14 +13,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.unit.dp
 
-/** How posts look on Home. CLEAN is the default; the others are picked in Settings. */
+/** How posts look on Home. FOCUS is the default; the others are picked in Settings. */
 enum class HomeLayout { CLEAN, LIVELY, PHOTO, MIXED, CLASSIC, MOSAIC, FOCUS }
 
 /** Parts of Home a person can hide. */
 enum class HomeSection { STORIES, GREETING, EVENTS, PEOPLE, CLIPS, TRENDING }
 
 data class HomePrefs(
-    val layout: HomeLayout = HomeLayout.CLEAN,
+    val layout: HomeLayout = HomeLayout.FOCUS,
     val hidden: Set<HomeSection> = emptySet()
 ) {
     fun shows(section: HomeSection): Boolean = section !in hidden
@@ -46,8 +46,8 @@ object HomePrefsRules {
     fun layoutOf(raw: String?, migrated: Boolean = true): HomeLayout = when {
         raw == "COMPACT" -> HomeLayout.MOSAIC
         raw == "GALLERY" -> HomeLayout.FOCUS
-        raw == HomeLayout.CLASSIC.name && !migrated -> HomeLayout.CLEAN
-        else -> HomeLayout.entries.firstOrNull { it.name == raw } ?: HomeLayout.CLEAN
+        raw == HomeLayout.CLASSIC.name && !migrated -> HomeLayout.FOCUS
+        else -> HomeLayout.entries.firstOrNull { it.name == raw } ?: HomeLayout.FOCUS
     }
 
     fun needsDefaultMigration(raw: String?, migrated: Boolean): Boolean = !migrated && raw == HomeLayout.CLASSIC.name

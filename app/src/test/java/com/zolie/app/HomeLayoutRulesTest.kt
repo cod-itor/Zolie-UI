@@ -14,14 +14,14 @@ class HomeLayoutRulesTest {
     @Test
     fun defaultsAreCleanWithEverythingShown() {
         val prefs = HomePrefs()
-        assertEquals(HomeLayout.CLEAN, prefs.layout)
+        assertEquals(HomeLayout.FOCUS, prefs.layout)
         HomeSection.entries.forEach { assertTrue(prefs.shows(it)) }
     }
 
     @Test
-    fun unknownOrMissingLayoutFallsBackToClean() {
-        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf(null))
-        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf("TIMELINE"))
+    fun unknownOrMissingLayoutFallsBackToFocus() {
+        assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf(null))
+        assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("TIMELINE"))
         assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("GALLERY"))
         assertEquals(HomeLayout.MOSAIC, HomePrefsRules.layoutOf("COMPACT"))
         assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("FOCUS"))

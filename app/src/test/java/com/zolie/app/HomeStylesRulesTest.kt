@@ -52,16 +52,16 @@ class HomeStylesRulesTest {
 
     // --- layoutOf & prefs rules ---
     @Test
-    fun classicNotMigratedBecomesClean() = assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf("CLASSIC", migrated = false))
+    fun classicNotMigratedBecomesFocus() = assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("CLASSIC", migrated = false))
 
     @Test
     fun classicMigratedStaysClassic() = assertEquals(HomeLayout.CLASSIC, HomePrefsRules.layoutOf("CLASSIC", migrated = true))
 
     @Test
     fun nullAndUnknownAreClean() {
-        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf(null, migrated = true))
-        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf(null, migrated = false))
-        assertEquals(HomeLayout.CLEAN, HomePrefsRules.layoutOf("NOPE", migrated = true))
+        assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf(null, migrated = true))
+        assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf(null, migrated = false))
+        assertEquals(HomeLayout.FOCUS, HomePrefsRules.layoutOf("NOPE", migrated = true))
     }
 
     @Test

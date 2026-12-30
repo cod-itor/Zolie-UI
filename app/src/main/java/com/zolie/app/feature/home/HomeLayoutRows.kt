@@ -1,5 +1,8 @@
 package com.zolie.app.feature.home
 
+import androidx.compose.foundation.layout.height
+import com.zolie.app.core.designsystem.theme.LocalZolieColors
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -217,116 +220,151 @@ private fun MosaicTile(post: PostDto, callbacks: PostCardCallbacks, big: Boolean
     }
 }
 
-/** Focus: one post fills the screen, big media and easy-to-read text, then snaps to the next. */
+/**
+ * Focus: one post fills the screen like a Reel. The photo covers the whole card, the author sits on top, the caption
+ * at the bottom and the actions in a column on the right, all in white over soft shades. Then it snaps to the next.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FocusPostCard(post: PostDto, callbacks: PostCardCallbacks, modifier: Modifier = Modifier) {
-    val colors = ZolieTheme.colors
+    val base = ZolieTheme.colors
+    val onMedia = remember(base) {
+        base.copy(
+            textPrimary = Color.White,
+            textSecondary = Color.White.copy(alpha = 0.82f),
+            iconDefault = Color.White,
+            iconInactive = Color.White
+        )
+    }
     val haptic = LocalHapticFeedback.current
     val media = post.media.filter { !it.url.isNullOrBlank() }
     val first = media.firstOrNull()
     val caption = post.caption.orEmpty().trim()
     val time = RelativeTimeFormatter.format(LocalContext.current, post.createdAt)
     var burst by remember(post.id) { mutableIntStateOf(0) }
-    Column(
+    Box(
         modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(ZolieRadius.xl))
-            .background(colors.surfaceDefault)
+            .then(if (first != null) Modifier.background(Color.Black) else Modifier.background(FeedBackgrounds.brush(post.textBackground)))
+            .combinedClickable(
+                onClick = { callbacks.onOpen?.invoke() },
+                onDoubleClick = {
+                    burst++
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact()
+                }
+            )
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = ZolieSpacing.md, end = ZolieSpacing.xs, top = ZolieSpacing.sm, bottom = ZolieSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(ZolieRadius.md)).clickable { callbacks.onAuthor?.invoke() },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                UserAvatarCircle(avatarUrl = post.author.avatarUrl, displayName = post.author.displayName, size = 40.dp)
-                Spacer(Modifier.width(ZolieSpacing.md))
-                Column {
-                    Text(
-                        post.author.displayName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(time, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                }
-            }
-            callbacks.onMenu?.let { menu ->
-                IconButton(onClick = menu) {
-                    Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = colors.iconDefault)
-                }
-            }
+        if (first != null) {
+            AsyncImage(trimmedRequest(first.previewUrl), first.altText, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Text(
+                caption,
+                style = posterStyle(post.textStyle, tileTextStyle(caption, big = true)),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = ZolieSpacing.xxl, vertical = 96.dp)
+            )
         }
         Box(
             Modifier
-                .weight(1f)
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .then(if (first != null) Modifier.background(Color.Black) else Modifier.background(FeedBackgrounds.brush(post.textBackground)))
-                .combinedClickable(
-                    onClick = { callbacks.onOpen?.invoke() },
-                    onDoubleClick = {
-                        burst++
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (!post.likedByMe && post.myReaction == null) callbacks.onQuickReact()
+                .height(FOCUS_TOP_SHADE)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(FOCUS_BOTTOM_SHADE)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
+        )
+        BurstOverlay(trigger = burst, emoji = post.myReaction ?: "💜", modifier = Modifier.matchParentSize())
+        CompositionLocalProvider(LocalZolieColors provides onMedia) {
+            Row(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .padding(start = ZolieSpacing.md, end = ZolieSpacing.xs, top = ZolieSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(ZolieRadius.md)).clickable { callbacks.onAuthor?.invoke() },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.clip(CircleShape).background(Color.White).padding(2.dp)) {
+                        UserAvatarCircle(avatarUrl = post.author.avatarUrl, displayName = post.author.displayName, size = 36.dp)
                     }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (first != null) {
-                AsyncImage(trimmedRequest(first.previewUrl), first.altText, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                MediaBadge(isVideo = first.kind == "video", many = media.size > 1, length = videoLength(first.durationMs), modifier = Modifier.align(Alignment.TopEnd))
-            } else {
+                    Spacer(Modifier.width(ZolieSpacing.sm))
+                    Column {
+                        Text(
+                            post.author.displayName,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(time, style = MaterialTheme.typography.bodySmall, color = onMedia.textSecondary)
+                    }
+                }
+                if (first != null) {
+                    MediaBadge(isVideo = first.kind == "video", many = media.size > 1, length = videoLength(first.durationMs))
+                }
+                callbacks.onMenu?.let { menu ->
+                    IconButton(onClick = menu) {
+                        Icon(ZolieIcons.MoreHoriz, contentDescription = stringResource(R.string.feed_a11y_more), tint = Color.White)
+                    }
+                }
+            }
+            if (first != null && caption.isNotEmpty()) {
                 Text(
-                    caption,
-                    style = posterStyle(post.textStyle, tileTextStyle(caption, big = true)),
+                    linkedText(caption),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     color = Color.White,
-                    textAlign = TextAlign.Center,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(ZolieSpacing.xxl)
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = ZolieSpacing.lg, end = FOCUS_RAIL_SPACE, bottom = ZolieSpacing.xl)
                 )
             }
-            BurstOverlay(trigger = burst, emoji = post.myReaction ?: "💜", modifier = Modifier.matchParentSize())
-        }
-        if (first != null && caption.isNotEmpty()) {
-            Text(
-                linkedText(caption),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.textPrimary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = ZolieSpacing.lg, end = ZolieSpacing.lg, top = ZolieSpacing.md)
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = ZolieSpacing.sm, vertical = ZolieSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ReactionPillWithPicker(
-                likedByMe = post.likedByMe,
-                myReaction = post.myReaction,
-                topReactions = post.topReactions,
-                count = post.likeCount.takeIf { !post.hideLikeCount || post.isMine },
-                accessibilityLabel = stringResource(R.string.a11y_like),
-                onQuickToggle = callbacks.onQuickReact,
-                onSelectReaction = callbacks.onReact
-            )
-            CountIcon(ZolieIcons.ChatBubble, stringResource(R.string.a11y_comment), post.commentCount, colors.iconDefault, callbacks.onComment)
-            CountIcon(ZolieIcons.Share, stringResource(R.string.a11y_share), post.shareCount, colors.iconDefault, callbacks.onShare)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = callbacks.onSave) {
-                Icon(
-                    if (post.savedByMe) ZolieIcons.BookmarkFilled else ZolieIcons.Bookmark,
-                    contentDescription = stringResource(R.string.action_save),
-                    tint = if (post.savedByMe) colors.brandPrimary else colors.iconDefault
+            Column(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = ZolieSpacing.xs, bottom = ZolieSpacing.md),
+                horizontalAlignment = Alignment.End
+            ) {
+                ReactionPillWithPicker(
+                    likedByMe = post.likedByMe,
+                    myReaction = post.myReaction,
+                    topReactions = post.topReactions,
+                    count = post.likeCount.takeIf { !post.hideLikeCount || post.isMine },
+                    accessibilityLabel = stringResource(R.string.a11y_like),
+                    onQuickToggle = callbacks.onQuickReact,
+                    onSelectReaction = callbacks.onReact,
+                    plain = true,
+                    likedTint = HomeLook.LikedDark
                 )
+                CountIcon(ZolieIcons.ChatBubble, stringResource(R.string.a11y_comment), post.commentCount, Color.White, callbacks.onComment)
+                CountIcon(ZolieIcons.Share, stringResource(R.string.a11y_share), post.shareCount, Color.White, callbacks.onShare)
+                IconButton(onClick = callbacks.onSave) {
+                    Icon(
+                        if (post.savedByMe) ZolieIcons.BookmarkFilled else ZolieIcons.Bookmark,
+                        contentDescription = stringResource(R.string.action_save),
+                        tint = Color.White
+                    )
+                }
             }
         }
     }
 }
+
+private val FOCUS_TOP_SHADE = 112.dp
+private val FOCUS_BOTTOM_SHADE = 260.dp
+private val FOCUS_RAIL_SPACE = 84.dp
 
 @Composable
 private fun MediaBadge(isVideo: Boolean, many: Boolean, length: String?, modifier: Modifier = Modifier) {

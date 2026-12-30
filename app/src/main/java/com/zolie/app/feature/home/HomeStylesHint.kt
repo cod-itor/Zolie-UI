@@ -48,7 +48,7 @@ object HomeSession {
     var id: Int = 0
 }
 
-private val HINT_PREVIEWS = listOf(HomeLayout.CLEAN, HomeLayout.LIVELY, HomeLayout.PHOTO, HomeLayout.MIXED)
+private val HINT_PREVIEWS = listOf(HomeLayout.FOCUS, HomeLayout.CLEAN, HomeLayout.LIVELY, HomeLayout.PHOTO)
 
 /** Tells people once that Home can look different, in the same style as the Cambodia Today intro. */
 @OptIn(ExperimentalMaterial3Api::class)

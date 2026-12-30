@@ -107,6 +107,8 @@ fun BoxScope.CreateMenu(
                 onCheckedChange = onExpandedChange,
                 containerColor = { progress -> lerp(colors.brandPrimary, colors.brandPrimaryContainer, progress) },
                 containerSize = { CREATE_SIZE },
+                // Always a circle, to match the round bar next to it (the default is a rounded square).
+                containerCornerRadius = { CREATE_SIZE / 2 },
                 modifier = Modifier.semantics {
                     contentDescription = menuLabel
                     stateDescription = stateText
