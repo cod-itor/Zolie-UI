@@ -1,5 +1,6 @@
 package com.zolie.app.feature.sneh
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -96,6 +97,7 @@ internal fun SnehDeckContent(
         when (deck.stage) {
             SnehDeckStage.CARDS -> SnehCardStack(
                 deck = deck,
+                dailyPicks = viewModel.dailyPicks,
                 onDecide = viewModel::decide,
                 onIntro = viewModel::openIntro
             )
@@ -111,6 +113,7 @@ internal fun SnehDeckContent(
                 onSecondary = { viewModel.loadDeck(showLoading = true, refreshLocation = true) }
             )
             SnehDeckStage.DAILY_LIMIT -> SnehDoneForToday(
+                dailyPicks = viewModel.dailyPicks,
                 nextPicksAtMillis = deck.nextPicksAtMillis,
                 likesCount = viewModel.likesCount,
                 onPicksReady = { viewModel.loadDeck(showLoading = true) },
@@ -124,6 +127,7 @@ internal fun SnehDeckContent(
 @Composable
 private fun SnehCardStack(
     deck: SnehDeck,
+    dailyPicks: Int,
     onDecide: (DatingCardDto, Boolean) -> Boolean,
     onIntro: (DatingCardDto, String?) -> Unit
 ) {
@@ -156,7 +160,7 @@ private fun SnehCardStack(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        SnehPicksBar(picksLeft = deck.picksLeft)
+        SnehPicksBar(picksLeft = deck.picksLeft, total = dailyPicks)
         key(card.userId) {
             Column(
                 modifier = Modifier
@@ -246,29 +250,48 @@ private fun SnehCardStack(
 }
 
 @Composable
-private fun SnehPicksBar(picksLeft: Int) {
+private fun SnehPicksBar(picksLeft: Int, total: Int) {
     val colors = ZolieTheme.colors
-    val left = picksLeft.coerceIn(0, SnehLimits.DAILY_PICKS)
+    val left = picksLeft.coerceIn(0, total)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ZolieSpacing.lg, vertical = ZolieSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            repeat(SnehLimits.DAILY_PICKS) { position ->
+        if (total <= SnehLimits.DAILY_PICKS) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(total) { position ->
+                    Box(
+                        modifier = Modifier
+                            .width(22.dp)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(if (position < total - left) colors.borderDefault else colors.brandAccent)
+                    )
+                }
+            }
+        } else {
+            // More picks than segments fit: one bar that empties as picks are used.
+            Box(
+                modifier = Modifier
+                    .width(126.dp)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(colors.borderDefault)
+            ) {
                 Box(
                     modifier = Modifier
-                        .width(22.dp)
-                        .height(6.dp)
+                        .fillMaxWidth(left.toFloat() / total)
+                        .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(if (position < SnehLimits.DAILY_PICKS - left) colors.borderDefault else colors.brandAccent)
+                        .background(colors.brandAccent)
                 )
             }
         }
         Spacer(modifier = Modifier.width(ZolieSpacing.sm))
         Text(
-            text = stringResource(R.string.sneh_deck_picks_left, left, SnehLimits.DAILY_PICKS),
+            text = stringResource(R.string.sneh_deck_picks_left, left, total),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textSecondary
         )
@@ -372,6 +395,7 @@ private fun RowScope.DecisionButton(
 
 @Composable
 private fun SnehDoneForToday(
+    dailyPicks: Int,
     nextPicksAtMillis: Long?,
     likesCount: Long?,
     onPicksReady: () -> Unit,
@@ -408,7 +432,7 @@ private fun SnehDoneForToday(
         )
         Spacer(modifier = Modifier.height(ZolieSpacing.xs))
         Text(
-            text = stringResource(R.string.sneh_deck_limit_body, SnehLimits.DAILY_PICKS),
+            text = stringResource(R.string.sneh_deck_limit_body, dailyPicks),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
             textAlign = TextAlign.Center

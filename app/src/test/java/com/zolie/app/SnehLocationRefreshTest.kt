@@ -78,6 +78,24 @@ class SnehLocationRefreshTest {
     }
 
     @Test
+    fun anEmptyDeckIsLoadedAgainOnceTheNewLocationIsSaved() = runTest(dispatcher) {
+        api.discoveryHandler = { DiscoveryDto(reason = "no_matches_in_range", picksLeft = 5) }
+        loaded()
+        assertEquals(1, api.savedLocations.size)
+        assertEquals(2, api.count("discovery"))
+    }
+
+    @Test
+    fun dailyPicksFollowTheServerWhenItAllowsMoreThanFive() = runTest(dispatcher) {
+        api.discoveryHandler = { DiscoveryDto(items = listOf(snehCard("a")), picksLeft = 25) }
+        val vm = loaded()
+        assertEquals(25, vm.dailyPicks)
+        api.discoveryHandler = { DiscoveryDto(items = listOf(snehCard("b")), picksLeft = 20) }
+        vm.loadDeck(); runCurrent()
+        assertEquals(25, vm.dailyPicks)
+    }
+
+    @Test
     fun refresherReportsWhetherItSaved() = runTest(dispatcher) {
         assertEquals(true, refresher.refresh())
         located = SnehLocationResult.TurnedOff

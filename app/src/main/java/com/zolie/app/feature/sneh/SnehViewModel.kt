@@ -45,6 +45,10 @@ class SnehViewModel(
         private set
     var likesCount by mutableStateOf<Long?>(null)
         private set
+
+    /** Picks per day: the server can allow more than the usual 5, so this is the most picks seen left so far. */
+    var dailyPicks by mutableStateOf(SnehLimits.DAILY_PICKS)
+        private set
     var likesCountFailed by mutableStateOf(false)
         private set
     var celebration by mutableStateOf<SnehCelebration?>(null)
@@ -76,6 +80,7 @@ class SnehViewModel(
     private var stack: SnehDeck? = null
     private var refreshedAt = 0L
     private var locationRefreshedAt: Long? = null
+    private var locationJob: Job? = null
     private var isStale = false
     private var gateJob: Job? = null
     private var deckJob: Job? = null
@@ -140,25 +145,40 @@ class SnehViewModel(
     fun loadDeck(showLoading: Boolean = deck !is UiState.Content, refreshLocation: Boolean = false) {
         deckJob?.cancel()
         if (showLoading) deck = UiState.Loading
-        deckJob = viewModelScope.launch {
-            refreshLocationIfDue(force = refreshLocation)
-            when (val result = repository.discovery(DISCOVERY_LIMIT)) {
-                is ApiResult.Success -> {
-                    stack = result.data.toDeck(hiddenUserIds, inFlightUserIds)
-                    publishDeck()
-                }
-                is ApiResult.Failure ->
-                    if (deck is UiState.Content) notify(SnehNotice.Failure(result.error)) else deck = UiState.Error(result.error)
+        deckJob = viewModelScope.launch { fetchDeck() }
+        refreshLocationInBackground(force = refreshLocation)
+    }
+
+    private suspend fun fetchDeck() {
+        when (val result = repository.discovery(DISCOVERY_LIMIT)) {
+            is ApiResult.Success -> {
+                dailyPicks = maxOf(dailyPicks, result.data.picksLeft)
+                stack = result.data.toDeck(hiddenUserIds, inFlightUserIds)
+                publishDeck()
             }
+            is ApiResult.Failure ->
+                if (deck is UiState.Content) notify(SnehNotice.Failure(result.error)) else deck = UiState.Error(result.error)
         }
     }
 
-    private suspend fun refreshLocationIfDue(force: Boolean) {
+    /**
+     * Saves the phone's current location without holding up the cards (a location fix can take many seconds).
+     * When a new location was saved and nobody was showing, the cards are loaded again for the new place.
+     */
+    private fun refreshLocationInBackground(force: Boolean) {
         val refresher = locationRefresher ?: return
+        if (locationJob?.isActive == true) return
         val last = locationRefreshedAt
         if (!force && last != null && now() - last < LOCATION_REFRESH_MS) return
         locationRefreshedAt = now()
-        withTimeoutOrNull(LOCATION_TIMEOUT_MS) { refresher.refresh() }
+        locationJob = viewModelScope.launch {
+            val saved = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { refresher.refresh() } == true
+            if (!saved) return@launch
+            deckJob?.join()
+            if (stack?.stage != SnehDeckStage.CARDS) {
+                deckJob = viewModelScope.launch { fetchDeck() }
+            }
+        }
     }
 
     fun loadLikesCount() {
@@ -394,7 +414,7 @@ class SnehViewModel(
             stack = current.copy(
                 cards = cards,
                 stage = SnehDeckStage.CARDS,
-                picksLeft = (current.picksLeft + 1).coerceAtMost(SnehLimits.DAILY_PICKS),
+                picksLeft = (current.picksLeft + 1).coerceAtMost(dailyPicks),
                 restoredCount = current.restoredCount + 1
             )
             publishDeck()
@@ -405,7 +425,7 @@ class SnehViewModel(
 
     private fun changePicksLeft(delta: Int) {
         val current = stack ?: return
-        stack = current.copy(picksLeft = (current.picksLeft + delta).coerceIn(0, SnehLimits.DAILY_PICKS))
+        stack = current.copy(picksLeft = (current.picksLeft + delta).coerceIn(0, dailyPicks))
         publishDeck()
     }
 
@@ -448,7 +468,7 @@ class SnehViewModel(
     private companion object {
         const val DISCOVERY_LIMIT = 10
         const val LOCATION_REFRESH_MS = 30 * 60_000L
-        const val LOCATION_TIMEOUT_MS = 8_000L
+        const val LOCATION_TIMEOUT_MS = 35_000L
         const val REFRESH_AFTER_MS = 60_000L
         const val CONVERSATION_REMOVED = "removed"
     }
